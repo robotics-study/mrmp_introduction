@@ -1,7 +1,7 @@
 """Push and Rotate — de Wilde, ter Mors & Witteveen (JAIR 2014): a complete decision procedure.
 
-Where Push and Swap gives up (no 2x2 block on a tree), this algorithm does not: it is the
-completion of the priority branch. The graph is first decomposed into subgraphs — nontrivial
+This repository's Push and Swap gives up where there is no free 2x2 block. This algorithm swaps at
+any suitable vertex of degree >= 3. The graph is first decomposed into subgraphs — nontrivial
 biconnected components plus singleton junctions, merged while join vertices sit within distance
 m−2 of each other (the paper's Kornhauser-style feasibility condition) — agents are assigned to
 subgraphs by start AND goal (a mismatch means the instance is not solvable at all), and priority
@@ -11,7 +11,8 @@ of the walker's still-open trail one step forward when the walker's next step la
 
 Completeness here means DECISION procedure (the paper's Theorem 1): with at least two empty
 vertices the algorithm finds a move sequence whenever one exists and reports failure otherwise —
-a head-on swap on a tree stays honestly unsolvable, because no subgraph hosts an exchange there.
+a head-on swap in a width-1 corridor is reported as unsolvable, because no vertex of degree >= 3
+exists to host an exchange there.
 
 Grid reading of the paper's pseudocode (Algorithms 1-8 for the pipeline, 10-13 for the
 primitives; the paper's Algorithm 9 move-smoothing post-processing is NOT implemented — costs are
@@ -28,9 +29,10 @@ raw move counts):
   agent belongs to Sj; the relation is transitively closed, and a self-relation means unsolvable.
 - Alg 8 solve: agents are walked one at a time (assigned first by priority closure, lowest index
   among candidates; unassigned agents last). Finished agents' cells block path BFS only on polygon
-  graphs (line 5); otherwise push may shove even finished agents off their goals and the unwind
-  phase walks them back. When the walker's next step lands on the still-open trail q of a
-  resolving agent, rotate fires instead of push/swap.
+  graphs (line 5). Push never moves a finished agent: their cells block its search for a hole. When
+  a finished agent is in the way, swap or rotate displaces it and the unwind phase walks it back.
+  When the walker's next step lands on the still-open trail q of a resolving agent, rotate fires
+  instead of push/swap.
 
 Every tie-break is pinned (neighbor order up/down/left/right everywhere, row-major scans for
 clear_vertex hole candidates and subgraph vertex iteration, BFS enqueue order for path and merge
@@ -245,8 +247,8 @@ class PushAndRotate(MultiAgentPlanner):
 
     def _push(self, sim: _Sim, r: int, v: Cell, U: frozenset[Cell]) -> bool:
         """Walk r one step onto v. If v is occupied, clear_vertex first (its blocked set is the
-        finished agents' cells plus r's own cell — a parked agent can only be shoved when the
-        walker has already made it unreachable-as-a-hole); if no hole reaches v, push fails."""
+        finished agents' cells plus r's own cell, so finished agents are never pushed); if no
+        hole reaches v, push fails."""
         if _occupant(sim, v) is not None:
             u2 = frozenset(set(U) | {sim.A[r]})
             if not self._clear_vertex(sim, None, v, u2):
@@ -397,12 +399,12 @@ class PushAndRotate(MultiAgentPlanner):
 
     def _swap(self, sim: _Sim, r0: int, s0: int, sub_cells: frozenset[Cell] | None) -> bool:
         """Exchange two adjacent agents at a degree >= 3 vertex of r's subgraph (none exists when
-        f(r) is None — an unassigned agent can never swap, which is what makes tree maps honestly
-        unsolvable). Candidates are evaluated nearest-first (BFS dequeue from A(r)); the exchange
-        itself is Algorithm 12 + Algorithm 13. Speculative candidates roll back (assignment AND
-        trace history); only the successful candidate's exchange moves survive, plus the reversed
-        replay of everything before them with r/s roles exchanged — that replay carries every
-        displaced bystander (finished agents included) back home."""
+        f(r) is None, so an unassigned agent can never swap). Candidates are evaluated
+        nearest-first (BFS dequeue from A(r)); the exchange itself is Algorithm 12 + Algorithm 13.
+        Speculative candidates roll back (assignment AND trace history); only the successful
+        candidate's exchange moves survive, plus the reversed replay of everything before them
+        with r/s roles exchanged — that replay carries every displaced bystander (finished agents
+        included) back home."""
         if sub_cells is None:
             return False
         par = self._bfs_parent(sim, sim.A[r0])  # pinned candidate order: BFS dequeue from A(r)

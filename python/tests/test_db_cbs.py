@@ -1,10 +1,10 @@
 """db-CBS: CBS whose low level has momentum. The pins below ARE the lattice — at
 delta < 1 (floor 0) a move is exactly x' = x + v' with |v' - v| <= 1 per axis, so a
-vmax=1 agent moves like the search branch's 4-connected... no: like its 8-connected
-cousin (every axis independently steps), while a vmax=2 agent visibly ramps (the
-first step off rest is ONE cell, never two). At delta >= 1 physics negotiates: the
-landing may miss the ideal landing by one Manhattan unit and velocity jumps by up to
-one — the pinned single-agent path moves two cells on its very first step.
+vmax=1 agent steps to any of the 8 neighbors (but needs a velocity-0 step to reverse
+an axis), while a vmax=2 agent visibly ramps (the first step off rest is ONE cell,
+never two). At delta >= 1 the landing may miss the ideal landing by one Manhattan
+unit and velocity jumps by up to one — the pinned single-agent path moves two cells
+on its very first step.
 
 The branch's conflict semantics differ from the search branch on purpose: only
 co-presence at a sampled step is a conflict (kind "vertex" always; there is no edge

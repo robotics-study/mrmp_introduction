@@ -30,8 +30,8 @@ const KinodynamicPlanning = () => {
                     <p>
                         The setting is still a graph <InlineMath math="G = (V, E)"/> with <InlineMath math="k"/> point agents and fixed
                         goals. Agent <InlineMath math="i"/> now has a velocity limit <InlineMath math="v_i"/>, and a solution gives each
-                        agent a route with arrival times. The agent stays on cell <InlineMath math="c_j"/> until{" "}
-                        <InlineMath math="D_j = t(c_{j+1}) - 1/v_i"/> and then moves at <InlineMath math="v_i"/>. Since agents are between
+                        agent a route with arrival times. A move takes at least{" "}
+                        <InlineMath math="1/v_i"/>, and an agent that has to wait crosses part of the edge more slowly. Since agents are between
                         cells most of the time, checking that no two of them share a cell at the same step is not enough. MAPF-POST
                         instead places a protected neighborhood around each location and makes sure that one agent has left it before the
                         next one enters.
@@ -46,8 +46,8 @@ const KinodynamicPlanning = () => {
                     <p>
                         그래프 <InlineMath math="G = (V, E)"/> 위에 점 agent <InlineMath math="k"/>대와 고정된 goal이 있는 설정은 그대로다.
                         여기에 agent <InlineMath math="i"/>마다 속도 한계 <InlineMath math="v_i"/>가 생기고, 해는 agent별 route와 도착
-                        시각이 된다. agent는 셀 <InlineMath math="c_j"/>에 <InlineMath math="D_j = t(c_{j+1}) - 1/v_i"/>까지 머문 뒤{" "}
-                        <InlineMath math="v_i"/>로 이동한다. agent가 셀과 셀 사이에 있는 시간이 길어지므로, 같은 스텝에 같은 셀을 쓰지
+                        시각이 된다. 이동 한 번에 적어도 <InlineMath math="1/v_i"/>가 걸리고, 기다려야 하는 agent는 간선의 일부를 천천히
+                        지난다. agent가 셀과 셀 사이에 있는 시간이 길어지므로, 같은 스텝에 같은 셀을 쓰지
                         않는지만 확인해서는 부족하다. MAPF-POST는 위치마다 보호 영역을 두고, 한 agent가 그 영역을 떠난 뒤에 다음 agent가
                         들어가게 한다.
                     </p>

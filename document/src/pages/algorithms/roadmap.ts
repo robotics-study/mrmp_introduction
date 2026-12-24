@@ -148,9 +148,8 @@ export const ALGO_BLURBS: AlgoBlurb[] = [
 // planner 타입으로 나누는 그대로다: search-based(그래프 위 열거 탐색)와
 // sampling-based(연속 configuration space의 표본 채취). 세 번째 갈래 decentralized는
 // 분류 축이 한 칸 더 내려간다 — 오프라인 계획이라는 매개체 자체를 버리고 실행 시간의
-// 스텝별 협상만 남긴다. 네 번째 갈래 kinodynamic은 반대로 닫는다 — 계획을 되돌려 받고 그
-// 위에 속도 한계와 dwell semantics을 싣고(MAPF-POST), 이어 계획이 운동 자체를 탐색하도록
-// 좁혀진다(db-CBS: 상태가 (cell, velocity)로 바뀐다). 각 섹션 안의 알고리즘 배치는 항상 계보순 — search는 결합 축을
+// 스텝별 협상만 남긴다. 네 번째 갈래 kinodynamic은 속도 한계를 다룬다. MAPF-POST는
+// 완성된 계획에 시각을 붙이고, db-CBS는 (cell, velocity) 상태를 탐색한다. 각 섹션 안의 알고리즘 배치는 항상 계보순 — search는 결합 축을
 // 따라 decoupled → coupled → hybrid(CBS) → 그 hybrid가 시간축 자체로 접힌 자리(RHCR) 순서로 읽는다.
 // 소스 코드 트리(python/mrmp/<section>/)와 configs(<section>/<slug>.yaml)도 이 구분을 따른다.
 export const SECTIONS: Array<{

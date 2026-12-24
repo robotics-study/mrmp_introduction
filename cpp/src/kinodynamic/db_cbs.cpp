@@ -78,17 +78,15 @@ core::MultiPlanResult DbCbs::plan(const DiscreteSpace& space,
     auto [paths, n] = rung(free_cells, tasks, delta, max_ct, recorder);
     expanded += n;
     // This rung died (verdict or budget). Looser rungs are not easier (a looser bound
-    // fattens the constraint volume too), so this stops nothing — the answer stays
-    // whatever an earlier rung solved, and a ladder with no survivor is an honest
-    // failure.
+    // widens the constraint volume too), so this stops nothing — the answer stays
+    // whatever an earlier rung solved, and a ladder with no survivor is a failure.
     if (!paths.has_value()) continue;
     solved = std::move(paths);
     answered_delta = delta;
   }
 
   if (!solved.has_value()) {
-    // The delta an honest failure names is the tightest rung ever attempted — the
-    // model whose every branch died.
+    // A failure names the delta of the tightest rung attempted.
     if (recorder != nullptr) {
       recorder->planning_finished(false, {{"delta", ladder.back()},
                                           {"expanded_nodes", static_cast<double>(expanded)},
@@ -172,9 +170,10 @@ std::pair<std::optional<std::vector<std::vector<core::Cell>>>, int> DbCbs::rung(
 
     const auto conflict = first_conflict(node.paths);
     if (!conflict.has_value()) {
-      // Best-first pops solutions by increasing sum-of-arrival-steps and every node's
-      // paths are individually optimal under their constraints — the first
-      // conflict-free node IS jointly optimal at this rung's delta. Done.
+      // Best-first pops nodes by increasing sum-of-arrival-steps and every node's paths
+      // are individually optimal under their constraints, so at delta < 1 the first
+      // conflict-free node is jointly optimal. At delta >= 1 a cheaper solution may have
+      // been cut off by a branch.
       return {node.paths, expanded};
     }
     const Cell cell = std::get<0>(*conflict);
@@ -212,14 +211,14 @@ std::pair<std::optional<std::vector<core::Cell>>, int> DbCbs::plan_one(
   const Cell start = task.start;
   const Cell goal = task.goal;
   const int vmax = static_cast<int>(task.vmax);
-  // Being born inside a forbidden volume is not undoable — no move can erase step 0.
-  // The instance itself is malformed for this rung's delta.
+  // A step-0 conflict means two agents share a start cell. No move can avoid a
+  // constraint on the start itself, so this child has no path.
   for (const auto& c : constraints) {
     if (c.t == 0 && manhattan(c.cell, start) <= f) return {std::nullopt, 0};
   }
 
   const std::set<Cell> reach = reachable(free, start, vmax + f);
-  if (!reach.count(goal)) return {std::nullopt, 0};  // statically unreachable — honest fail
+  if (!reach.count(goal)) return {std::nullopt, 0};  // statically unreachable
   int constrained_until = 0;
   for (const auto& c : constraints) constrained_until = std::max(constrained_until, c.t);
   // Finiteness: the state space over reachable cells is exactly |reach| x (2*vmax+1)^2

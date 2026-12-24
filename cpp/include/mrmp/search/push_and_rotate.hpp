@@ -15,8 +15,9 @@
 namespace mrmp::search {
 
 // Push and Rotate — de Wilde, ter Mors & Witteveen (JAIR 2014): the completion of
-// the priority branch, a complete DECISION procedure. Where Push and Swap gives up
-// (no 2x2 block on a tree), this algorithm does not: the graph is first decomposed
+// the priority branch, a complete DECISION procedure. This repository's Push and Swap
+// gives up where there is no free 2x2 block; this algorithm swaps at any suitable
+// vertex of degree >= 3. The graph is first decomposed
 // into subgraphs — nontrivial biconnected components plus singleton junctions,
 // merged while join vertices sit within distance m−2 of each other (the paper's
 // Kornhauser-style feasibility condition) — agents are assigned to subgraphs by
@@ -26,9 +27,9 @@ namespace mrmp::search {
 // and ROTATE rotates every rider on a cycle of the walker's still-open trail one
 // step forward when the walker's next step lands on it. With at least two empty
 // vertices it finds a move sequence whenever one exists and reports failure
-// otherwise — a head-on swap on a tree stays honestly unsolvable, because no
-// subgraph hosts an exchange there. (Algorithm 9 move-smoothing is NOT implemented
-// — costs are raw move counts.)
+// otherwise — a head-on swap in a width-1 corridor is reported as unsolvable, because
+// no vertex of degree >= 3 exists to host an exchange there. (Algorithm 9
+// move-smoothing is NOT implemented — costs are raw move counts.)
 //
 // Every tie-break is pinned (neighbor order up/down/left/right everywhere,
 // row-major scans for clear_vertex hole candidates and subgraph vertex iteration,
@@ -113,8 +114,8 @@ class PushAndRotate final : public core::MultiAgentPlanner {
                     const std::set<core::Cell>& blocked) const;
 
   // Algorithm 4: walk r one step onto v. If v is occupied, clear_vertex first (its
-  // blocked set is the finished agents' cells plus r's own cell — a parked agent can
-  // only be shoved when the walker has already made it unreachable-as-a-hole).
+  // blocked set is the finished agents' cells plus r's own cell, so finished agents
+  // are never pushed).
   bool push(Sim& sim, int r, const core::Cell& v, const std::set<core::Cell>& u_set) const;
 
   // Algorithm 11: bring the adjacent pair (r0, s0) to candidate vertex v — the
@@ -130,10 +131,9 @@ class PushAndRotate final : public core::MultiAgentPlanner {
   void exchange(Sim& sim, int rp, int sp, const core::Cell& v) const;
 
   // Algorithm 5: exchange two adjacent agents at a degree >= 3 vertex of r's
-  // subgraph (no subgraph — an unassigned agent can never swap, which is what makes
-  // tree maps honestly unsolvable); candidates nearest-first (BFS dequeue from
-  // A[r0]); speculative candidates roll back, the successful one replays its segment
-  // reversed with r/s roles exchanged.
+  // subgraph (an unassigned agent has no subgraph and can never swap); candidates
+  // nearest-first (BFS dequeue from A[r0]); speculative candidates roll back, the
+  // successful one replays its segment reversed with r/s roles exchanged.
   bool swap(Sim& sim, int r0, int s0, const std::optional<std::set<core::Cell>>& sub_cells) const;
 
   // Algorithm 6: move every agent on cycle c one step forward. Phase 1 cascades from

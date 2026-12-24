@@ -44,9 +44,8 @@ const data: ISectionIntro[] = [
             {en: "What Is Written, and What Comes Next", ko: "이 섹션의 알고리즘"},
         ],
     },
-    // 네 번째 갈래 — 계보의 종착점. 계획을 되돌려 받고 시간(속도 한계·dwell)을 실는다.
-    // search 갈래의 CBS가 아래에서 조용히 계속 돌고, MAPF-POST가 TPG → STN 변환으로
-    // 가장 빠른 실행 스케줄을 낸다.
+    // 네 번째 갈래 — 속도 한계를 다룬다. MAPF-POST는 CBS의 계획을 TPG → STN으로 바꿔 가장
+    // 이른 실행 스케줄을 구하고, db-CBS는 속도를 탐색 상태에 넣는다.
     {
         key: "kinodynamic",
         contents: lazy(() => import("./KinodynamicPlanning")),

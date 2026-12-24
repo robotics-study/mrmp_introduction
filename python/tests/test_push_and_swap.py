@@ -126,9 +126,9 @@ def test_maze01_two_solved_through_one_corridor_gap() -> None:
 
 
 def test_head_on_corridor_swap_is_honestly_unsolvable() -> None:
-    # One-wide corridor, agents swapping ends: a swap physically needs a free 2x2
-    # block (grid graphs have no triangles), and a width-1 corridor has none — the
-    # planner fails honestly even though n = |V| - 2 holds here.
+    # One-wide corridor, agents swapping ends: this planner swaps only on a free 2x2
+    # block, and a width-1 corridor has none (nor any vertex of degree >= 3), so it
+    # fails even though n = |V| - 2 holds here.
     planner = PushAndSwap(config("push_and_swap"))
     grid = grid_from(["#######", "#.....#", "#######"])
     tasks = [AgentTask((1, 1), (1, 5)), AgentTask((1, 5), (1, 1))]

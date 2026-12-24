@@ -18,7 +18,7 @@ Multi-robot planning 알고리즘 구현체와 demo 모음. 네 갈래(search-ba
 - `search`: Prioritized A*(Erdmann & Lozano-Pérez 1987) → Push and Swap(Luna & Bekris, IJCAI 2011) → Push and Rotate(de Wilde, ter Mors & Witteveen, JAIR 2014) → Joint-space A*(baseline) → CBS(Sharon et al. 2015) → RHCR(Li et al., AAAI-21). 논문의 Push and Swap은 degree 3 이상 정점에서 swap하지만, 이 구현은 빈 2×2 block에서만 swap하므로 폭 1 통로에서 실패할 수 있다. Push and Rotate는 biconnected subgraph + plank 분해와 degree-3 junction의 rotate로 이를 해결한다. 빈 정점이 둘 이상이면 완전하고, 해가 없으면 없다고 보고한다.
 - `sampling`: MA-RRT*(Čáp et al. 2013, G-RRT* 이산화로 `DiscreteSpace` 위에서 구현) → sRRT(Wagner, Kang & Choset 2012, individual policy + collision set, `DiscreteSpace`) → dRRT(Solovey, Salzman & Halperin 2016, robot을 disc로 다루는 `ContinuousSpace`) → dRRT*(Shome et al., Autonomous Robots 2020, PRM* connection radius + cost-to-come rewiring + branch-and-bound).
 - `decentralized`: PIBT(Okumura et al., Artificial Intelligence 310, 2022 / IJCAI 2019) → winPIBT(Okumura, Tamura & Défago, IJCAI-20 MAPF workshop, arXiv:1905.10149). pocket01_swap은 PIBT와 winPIBT(w≤2)가 풀고, w=3에서는 실패한다.
-- `kinodynamic`: MAPF-POST(Hönig et al., ICAPS 2016) → db-CBS(Moldagalieva et al., ICRA 2024). MAPF-POST는 공유 셀의 통과 순서를 안전 마커 사이의 precedence로 바꾸고, acyclic STN에서 가장 이른 스케줄을 구한다. agent는 출발 시각까지 머문 뒤 자기 속도 한계로 이동한다.
+- `kinodynamic`: MAPF-POST(Hönig et al., ICAPS 2016) → db-CBS(Moldagalieva et al., ICRA 2024). MAPF-POST는 공유 셀의 통과 순서를 안전 마커 사이의 precedence로 바꾸고, acyclic STN에서 가장 이른 스케줄을 구한다. agent는 안전 마커로 나눈 각 간선을 등속으로 지난다. 기다려야 하면 셀 위에 멈추지 않고 마커 사이에서 느려진다.
 
 모든 알고리즘은 추상 클래스 기반으로 다음 세 가지가 자동으로 성립해야 한다:
 1. **Performance estimate** — 공통 metric(sum_of_costs, makespan, expanded nodes, success)을 benchmark runner가 수집.

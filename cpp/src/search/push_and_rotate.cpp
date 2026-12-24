@@ -300,12 +300,12 @@ void PushAndRotate::exchange(Sim& sim, int rp, int sp, const Cell& v) const {
 
 bool PushAndRotate::swap(Sim& sim, int r0, int s0,
                          const std::optional<std::set<Cell>>& sub_cells) const {
-  // Exchange two adjacent agents at a degree >= 3 vertex of r's subgraph (no
-  // subgraph — an unassigned agent can never swap, which is what makes tree maps
-  // honestly unsolvable). Candidates nearest-first (BFS dequeue from A[r0]); the
-  // exchange itself is Algorithm 12 + Algorithm 13. Speculative candidates roll back
-  // (assignment AND trace history); only the successful candidate's exchange moves
-  // survive, plus the reversed replay with r/s roles exchanged.
+  // Exchange two adjacent agents at a degree >= 3 vertex of r's subgraph (an
+  // unassigned agent has no subgraph and can never swap). Candidates nearest-first
+  // (BFS dequeue from A[r0]); the exchange itself is Algorithm 12 + Algorithm 13.
+  // Speculative candidates roll back (assignment AND trace history); only the
+  // successful candidate's exchange moves survive, plus the reversed replay with r/s
+  // roles exchanged.
   if (!sub_cells.has_value()) return false;
   BfsResult par = bfs_parent(sim, sim.A[static_cast<size_t>(r0)], {});
   std::vector<Cell> cands;

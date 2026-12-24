@@ -104,12 +104,12 @@ VO/RVO/ORCA 같은 로컬 회피는 navigation_basic의 local_planning에서 다
 ```bash
 # Python (>= 3.10): mrmp 패키지 + viz/dev extras
 python3 -m venv .venv && .venv/bin/pip install -e "python[dev,viz]"
-PYTHONPATH=$PWD/python .venv/bin/python -m pytest python/tests -q   # 200 passed
+PYTHONPATH=$PWD/python .venv/bin/python -m pytest python/tests -q   # 215 passed
 
 # C++ (C++20, CMake >= 3.20, GoogleTest 는 FetchContent 자동)
 cmake -S cpp -B cpp/build -DCMAKE_BUILD_TYPE=Release
 cmake --build cpp/build -j
-ctest --test-dir cpp/build     # 193 tests
+ctest --test-dir cpp/build     # 194 tests
 ```
 
 ### 데모 실행 (두 언어의 CLI 인자가 같다)

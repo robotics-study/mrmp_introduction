@@ -13,21 +13,21 @@ import cppHeader from "../../../../../cpp/include/mrmp/kinodynamic/db_cbs.hpp?ra
 import cppImpl from "../../../../../cpp/src/kinodynamic/db_cbs.cpp?raw";
 
 // 라이브 sandbox의 엔진 — 모듈 상수여야 identity가 안정적이라 SandboxScene이 map/agents/vmax/δ에
-// 반응해 다시 돈다. 라이브는 단일 rung(사다리 없이 지금 고른 δ 하나)로 돌리고, 수출 트레이스는
-// config 기본 사다리 [1.5, 0.5]를 쓴다 — 답은 항상 0.5 칸이라 고정 수치와 일치한다.
+// 반응해 다시 돈다. 칩으로 고른 δ 하나로만 실행해야 δ의 영향이 보이므로 기본 순서
+// [1.5, 0.5]를 쓰지 않는다. preset에서는 두 방식의 답이 모두 δ = 0.5의 해다.
 const runLive = (map: GridMap, tasks: Array<[Cell, Cell]>, vmax: number[], _win: number,
                  delta: number): TraceEvent[] =>
     runDbCbs(map, tasks, vmax, {delta_start: delta, delta_end: delta, max_ct_expansions: 256})
 
 // 시나리오 preset — cell 좌표는 데모/parity와 동일한 좌표계. 다섯 전부 timed이고 vmax가 정수인
-// 것만 쓴다(maze01_two_timed의 0.25는 이 갈래가 거부한다). cross는 agent 1이 두 배 빨라 관성이
-// 보이는 시나리오, 넷은 둘 다 단위 속도.
+// 것만 쓴다(maze01_two_timed의 0.25는 planner가 거부한다). cross만 agent 1의 vmax가 2이고 나머지는
+// 모두 1이다.
 const PRESETS: ScenarioPreset[] = [
-    {name: "open01_cross_timed", map: "open01", agents: [[[10, 1], [10, 17]], [[1, 9], [18, 9]]], vmax: [1, 2]},
-    {name: "open01_swap_timed", map: "open01", agents: [[[10, 2], [10, 16]], [[10, 16], [10, 2]]], vmax: [1, 1]},
-    {name: "pocket01_swap_timed", map: "pocket01", agents: [[[1, 1], [1, 5]], [[1, 5], [1, 1]]], vmax: [1, 1]},
-    {name: "tee01_head_on_timed", map: "tee01", agents: [[[1, 1], [1, 5]], [[1, 5], [1, 1]]], vmax: [1, 1]},
-    {name: "corridor01_head_on_timed", map: "corridor01", agents: [[[1, 1], [1, 5]], [[1, 5], [1, 1]]], vmax: [1, 1]},
+    {name: "open01_cross_timed", map: "open01", agents: [[[10, 1], [10, 17]], [[1, 9], [18, 9]]], vmax: [1, 2], delta: 0.5},
+    {name: "open01_swap_timed", map: "open01", agents: [[[10, 2], [10, 16]], [[10, 16], [10, 2]]], vmax: [1, 1], delta: 0.5},
+    {name: "pocket01_swap_timed", map: "pocket01", agents: [[[1, 1], [1, 5]], [[1, 5], [1, 1]]], vmax: [1, 1], delta: 0.5},
+    {name: "tee01_head_on_timed", map: "tee01", agents: [[[1, 1], [1, 5]], [[1, 5], [1, 1]]], vmax: [1, 1], delta: 0.5},
+    {name: "corridor01_head_on_timed", map: "corridor01", agents: [[[1, 1], [1, 5]], [[1, 5], [1, 1]]], vmax: [1, 1], delta: 0.5},
 ]
 
 const REPO = "https://github.com/robotics-study/mrmp_introduction"
@@ -394,8 +394,8 @@ const DbCbs = () => {
                 en={<>
                     <p>
                         The sandbox below runs the planner in your browser. Draw walls, drag endpoints or add agents, and it re-plans and
-                        replays from step 0. It runs with δ = 0.5, so motion is the exact double integrator. The vmax chips double the limit on each click and go from 4 back to 0.25.
-                        Non-integer limits are rejected with an error card.
+                        replays from step 0. It starts with δ = 0.5, where motion is the exact double integrator, and the δ chip changes it.
+                        Non-integer velocity limits are rejected with an error message. The numbers below are for δ = 0.5.
                     </p>
                     <ul>
                         <li><code>open01_cross_timed</code>: agent 1 has vmax 2 and starts with one cell per step before moving two. The two
@@ -411,8 +411,8 @@ const DbCbs = () => {
                 ko={<>
                     <p>
                         아래 sandbox는 planner를 브라우저에서 직접 실행한다. 벽을 그리거나 endpoint를 끌거나 agent를 추가하면 다시 계획하고 스텝
-                        0부터 재생한다. δ = 0.5로 실행하므로 운동은 정확한 이중 적분자를 따른다. vmax 칩은 누를 때마다 두 배가 되고 4 다음에는 0.25로 돌아간다. 정수가 아닌 한계는
-                        거부되고 error 카드가 나온다.
+                        0부터 재생한다. 처음에는 δ = 0.5로 실행하고 이때 운동은 정확한 이중 적분자를 따른다. δ는 칩으로 바꾼다. 정수가 아닌 속도
+                        한계는 거부되고 오류 메시지가 나온다. 아래 수치는 δ = 0.5일 때의 값이다.
                     </p>
                     <ul>
                         <li><code>open01_cross_timed</code>: agent 1은 vmax가 2이고, 첫 스텝에 한 칸을 간 뒤 두 칸씩 움직인다. 각자의 최적
@@ -426,11 +426,11 @@ const DbCbs = () => {
                 </>}
             />
             <Sandbox label={t(
-                "Live db-CBS sandbox. Draw walls, drag endpoints, add agents or change vmax, and the planner re-runs and replays the result",
-                "라이브 db-CBS sandbox. 벽을 그리거나 endpoint를 끌거나 agent를 추가하거나 vmax를 바꾸면 다시 계획하고 재생한다",
+                "Live db-CBS sandbox. Draw walls, drag endpoints, add agents or change vmax or δ, and the planner re-runs and replays the result",
+                "라이브 db-CBS sandbox. 벽을 그리거나 endpoint를 끌거나 agent를 추가하거나 vmax나 δ를 바꾸면 다시 계획하고 재생한다",
             )} presets={PRESETS} run={runLive} deltaHint={{
-                en: "δ cycles through 0.5, 1 and 1.5. Only floor(δ) matters: at 0.5 motion is the exact double integrator, while 1 and 1.5 both allow one cell of landing offset and a velocity offset of one",
-                ko: "δ는 0.5, 1, 1.5 순으로 바뀐다. floor(δ)만 의미가 있다. 0.5에서는 정확한 이중 적분자이고, 1과 1.5에서는 똑같이 착지 한 칸과 속도 1만큼의 어긋남을 허용한다",
+                en: "The δ chip cycles through 0.5, 1 and 1.5. Only floor(δ) matters: at 0.5 motion is the exact double integrator, while 1 and 1.5 both allow one cell of landing offset and a velocity offset of one per axis.",
+                ko: "δ 칩을 누르면 0.5, 1, 1.5 순으로 바뀐다. floor(δ)만 의미가 있다. 0.5에서는 정확한 이중 적분자이고, 1과 1.5에서는 똑같이 착지 한 칸, 축마다 속도 1까지의 어긋남을 허용한다.",
             }}/>
 
             <h2>Implementation</h2>
@@ -439,12 +439,12 @@ const DbCbs = () => {
                     The Python and C++ implementations have the same structure, and the sandbox above runs a TypeScript port of them. All
                     three use the same successor order, heap tie-breaking and conflict order. Velocities and steps are integers, so costs and
                     heap keys are exact in every language. The Python and C++ demos use the default sequence [1.5, 0.5], while the sandbox runs
-                    only δ = 0.5.
+                    once with the δ on the chip.
                 </p>}
                 ko={<p>
                     Python과 C++ 구현은 구조가 같고, 위 sandbox는 이를 TypeScript로 옮긴 엔진을 실행한다. 셋 모두 successor 순서, heap의 동률
                     처리, 충돌을 고르는 순서가 같다. 속도와 스텝이 정수라 비용과 heap key는 어느 언어에서나 오차가 없다. Python과 C++ 데모는
-                    기본 순서 [1.5, 0.5]로 실행하고, sandbox는 δ = 0.5로만 실행한다.
+                    기본 순서 [1.5, 0.5]로 실행하고, sandbox는 칩에 표시된 δ로 한 번만 실행한다.
                 </p>}
             />
             <CodeTabs

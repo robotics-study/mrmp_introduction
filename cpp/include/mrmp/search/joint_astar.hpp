@@ -14,10 +14,11 @@ namespace mrmp::search {
 //
 // The earlier page's single-robot A*, applied to the whole team at once: the
 // search state is the TUPLE of all agent positions at one instant, and ONE
-// search (not one per agent) finds a jointly optimal plan. This is the honest
-// baseline — complete and sum-of-costs optimal by construction — paid for with
-// a state space of |V|^k; it exists to show exactly what the decoupled and
-// hybrid poles trade away.
+// search (not one per agent) finds a jointly optimal plan. It is complete and
+// sum-of-costs optimal within the model fixed below, where an agent is pinned at its
+// goal from its first arrival. Plans in which an agent passes through its goal, or
+// steps off it to let another agent by, are not in the search space, so an instance
+// that needs one is reported as unsolvable. The state space is |V|^k.
 //
 // Semantics fixed here (identical in Python/TS):
 //

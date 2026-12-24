@@ -148,8 +148,7 @@ const clearVertex = (sim: Sim, segment: Move[] | null, v: Cell, blocked: Set<str
 };
 
 // 알고리즘 4(push): r을 v로 한 칸 걷힌다. v가 점유돼 있으면 먼저 clear_vertex — blocked 집합은
-// 끝난 agent들의 셀에 r 자기 셀까지(주차된 agent는 walker가 그 cell을 unreachable-as-a-hole로
-// 만든 뒤에야 밀린다).
+// 끝난 agent들의 셀에 r 자기 셀까지다. 따라서 이미 도착한 agent는 밀리지 않는다.
 const push = (sim: Sim, r: number, v: Cell, uSet: Set<string>): boolean => {
     if (occupant(sim, v) !== null) {
         const blocked = new Set(uSet);
@@ -304,8 +303,7 @@ const exchange = (sim: Sim, rp: number, sp: number, v: Cell): void => {
 };
 
 // 알고리즘 5(swap): 인접한 agent 둘을 r의 subgraph에 속한 degree ≥ 3 vertex에서 맞바꾼다
-// (subgraph가 없으면 — 배정되지 않은 agent는 결코 swap될 수 없다 — 트리 맵이 정직하게
-// 풀리지 않는 이유가 바로 이것이다). 후보는 A[r0]에서 BFS dequeue 순서, 즉 가장 가까운 것부터.
+// (배정된 subgraph가 없는 agent는 swap할 수 없다). 후보는 A[r0]에서 BFS dequeue 순서, 즉 가장 가까운 것부터.
 // 투기적 후보는 rollback되고(배정도 trace도), 성공한 후보의 exchange 이동들과 r/s 역할을 바꾼
 // 역순 replay만 남는다 — 그 replay가 밀려난 구경꾼들까지 집으로 되돌린다.
 const swap = (sim: Sim, r0: number, s0: number, subCells: Set<string> | null): boolean => {
