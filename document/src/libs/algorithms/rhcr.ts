@@ -1,5 +1,7 @@
 import {GridMap} from "../grid";
 import {Cell, TraceEvent} from "../trace/types";
+import {cellEq, cellKey, cellLt, manhattan, occupiedAt} from "./cells";
+import {byCostThenSeq, byFThenSeq, MinHeap} from "./min_heap";
 
 // 브라우저 라이브 데모용 RHCR. python/mrmp/search/rhcr.py의 정확한 미러 — 창 달린 CBS를
 // 매 갱신 주기 h마다 실제 위치에서 다시 돌린다(창 w 안의 도착 스텝만 충돌로 본다).
@@ -33,110 +35,11 @@ interface SpaceTimeNode {
     t: number;
 }
 
-// (f, seq) lexicographic min-heap — low level space-time A*용.
-class SpaceTimeHeap {
-    private a: SpaceTimeNode[] = [];
-
-    get size(): number { return this.a.length }
-
-    push(n: SpaceTimeNode): void {
-        const a = this.a;
-        a.push(n);
-        let i = a.length - 1;
-        while (i > 0) {
-            const p = (i - 1) >> 1;
-            if (this.less(a[i], a[p])) {
-                [a[i], a[p]] = [a[p], a[i]];
-                i = p;
-            } else break;
-        }
-    }
-
-    pop(): SpaceTimeNode {
-        const a = this.a;
-        const top = a[0];
-        const last = a.pop()!;
-        if (a.length > 0) {
-            a[0] = last;
-            let i = 0;
-            for (;;) {
-                const l = 2 * i + 1, r = l + 1;
-                let m = i;
-                if (l < a.length && this.less(a[l], a[m])) m = l;
-                if (r < a.length && this.less(a[r], a[m])) m = r;
-                if (m === i) break;
-                [a[i], a[m]] = [a[m], a[i]];
-                i = m;
-            }
-        }
-        return top;
-    }
-
-    private less(x: SpaceTimeNode, y: SpaceTimeNode): boolean {
-        return x.f !== y.f ? x.f < y.f : x.seq < y.seq;
-    }
-}
-
 interface CtEntry {
     cost: number;
     seq: number;
     node: CtNode;
 }
-
-// (cost, seq) lexicographic min-heap — 에피소드 안의 constraint tree 큐. 에피소드가
-// 바뀌면 counter도 새로 돈다(Python의 itertools.count가 에피소드마다 생성된다).
-class CtHeap {
-    private a: CtEntry[] = [];
-
-    get size(): number { return this.a.length }
-
-    push(n: CtEntry): void {
-        const a = this.a;
-        a.push(n);
-        let i = a.length - 1;
-        while (i > 0) {
-            const p = (i - 1) >> 1;
-            if (this.less(a[i], a[p])) {
-                [a[i], a[p]] = [a[p], a[i]];
-                i = p;
-            } else break;
-        }
-    }
-
-    pop(): CtEntry {
-        const a = this.a;
-        const top = a[0];
-        const last = a.pop()!;
-        if (a.length > 0) {
-            a[0] = last;
-            let i = 0;
-            for (;;) {
-                const l = 2 * i + 1, r = l + 1;
-                let m = i;
-                if (l < a.length && this.less(a[l], a[m])) m = l;
-                if (r < a.length && this.less(a[r], a[m])) m = r;
-                if (m === i) break;
-                [a[i], a[m]] = [a[m], a[i]];
-                i = m;
-            }
-        }
-        return top;
-    }
-
-    private less(x: CtEntry, y: CtEntry): boolean {
-        return x.cost !== y.cost ? x.cost < y.cost : x.seq < y.seq;
-    }
-}
-
-const ck = (c: Cell): string => `${c[0]},${c[1]}`;
-const cellEq = (a: Cell, b: Cell): boolean => a[0] === b[0] && a[1] === b[1];
-// Cell의 정렬 순서 — conflict 선택의 tie-break (row, 그다음 col).
-const cellLt = (a: Cell, b: Cell): boolean => a[0] !== b[0] ? a[0] < b[0] : a[1] < b[1];
-const manhattan = (a: Cell, b: Cell): number => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]);
-
-// 도착 후에도 그 셀을 계속 점유하는 Python과 동일한 stay-at-goal 점유 판정.
-const occupiedAt = (path: Cell[], t: number): Cell =>
-    t < path.length ? path[t] : path[path.length - 1];
 
 // edge 제약은 양방향 금지: 정준화된 쌍 {cell, to}를 어느 방향으로든 넘는 것을 막는다.
 const matchesEdge = (c: Constraint, fromCell: Cell, toCell: Cell): boolean =>
@@ -183,14 +86,14 @@ export function runRhcr(
     // 정적 flood fill — 제약과 무관한 도달 가능 셀 집합. size가 유한 horizon의
     // |reachable|이고, 순서는 결과 집합에 영향이 없다 (FIFO로 고정).
     const reachable = (start: Cell): Set<string> => {
-        const seen = new Set<string>([ck(start)]);
+        const seen = new Set<string>([cellKey(start)]);
         const queue: Cell[] = [[start[0], start[1]]];
         let head = 0;
         while (head < queue.length) {
             const cell = queue[head++];
             for (const succ of neighbors(cell)) {
-                if (!seen.has(ck(succ))) {
-                    seen.add(ck(succ));
+                if (!seen.has(cellKey(succ))) {
+                    seen.add(cellKey(succ));
                     queue.push([succ[0], succ[1]]);
                 }
             }
@@ -203,8 +106,8 @@ export function runRhcr(
     // Well-formed instance: distinct starts, distinct goals, passable cells. A
     // t=0 collision is history rather than a conflict the window could resolve —
     // an ill-formed input is not an instance of this problem at all.
-    if (new Set(starts.map(ck)).size < starts.length
-        || new Set(goals.map(ck)).size < goals.length
+    if (new Set(starts.map(cellKey)).size < starts.length
+        || new Set(goals.map(cellKey)).size < goals.length
         || [...starts, ...goals].some((c) => !free(c))) {
         emit({event: "planning_finished", success: false,
             metrics: {expanded_nodes: 0, makespan: 0, sum_of_costs: 0}});
@@ -222,7 +125,7 @@ export function runRhcr(
             if (c.kind === "vertex" && cellEq(c.cell, start) && c.t <= tNow) return {path: null, expanded: 0};
         }
         const reach = reachable(start);
-        if (!reach.has(ck(goal))) {
+        if (!reach.has(cellKey(goal))) {
             // 현재 위치에서 정적으로 도달 불가: 어떤 제약 집합도 도울 수 없으므로 이
             // 에피소드(그리고 전체 instance)가 여기서 정직하게 실패한다.
             return {path: null, expanded: 0};
@@ -231,10 +134,10 @@ export function runRhcr(
         for (const c of constraints) constrainedUntil = Math.max(constrainedUntil, c.t);
         const horizon = constrainedUntil + reach.size;
 
-        const frontier = new SpaceTimeHeap();
+        const frontier = new MinHeap<SpaceTimeNode>(byFThenSeq);
         let counter = 0;
         frontier.push({f: tNow + manhattan(start, goal), seq: counter++, cell: [start[0], start[1]], t: tNow});
-        const seen = new Set<string>([`${ck(start)}|${tNow}`]);
+        const seen = new Set<string>([`${cellKey(start)}|${tNow}`]);
         const parent = new Map<string, Cell>();
         let expanded = 0;
 
@@ -257,7 +160,7 @@ export function runRhcr(
                 let curCell: Cell = [cur.cell[0], cur.cell[1]];
                 let curT = cur.t;
                 while (curT > tNow) {
-                    const prev = parent.get(`${ck(curCell)}|${curT}`)!;
+                    const prev = parent.get(`${cellKey(curCell)}|${curT}`)!;
                     path.push([prev[0], prev[1]]);
                     curCell = [prev[0], prev[1]];
                     curT -= 1;
@@ -278,7 +181,7 @@ export function runRhcr(
                     }
                 }
                 if (blocked) continue;
-                const key = `${ck(succ)}|${t2}`;
+                const key = `${cellKey(succ)}|${t2}`;
                 if (seen.has(key)) continue;
                 seen.add(key);
                 parent.set(key, [cur.cell[0], cur.cell[1]]);
@@ -302,7 +205,7 @@ export function runRhcr(
                 for (let j = i + 1; j < paths.length; j++) {
                     const nowI = occupiedAt(paths[i], t), nowJ = occupiedAt(paths[j], t);
                     if (cellEq(nowI, nowJ)) {
-                        kinds.set(`${ck(nowI)}|${i}|${j}`, {kind: "vertex"});
+                        kinds.set(`${cellKey(nowI)}|${i}|${j}`, {kind: "vertex"});
                         if (best === null || cellLt(nowI, best.cell)
                             || (cellEq(nowI, best.cell) && (i < best.i || (i === best.i && j < best.j)))) {
                             best = {cell: [nowI[0], nowI[1]], i, j};
@@ -314,7 +217,7 @@ export function runRhcr(
                     if (cellEq(nowI, prevJ) && cellEq(nowJ, prevI)) {
                         const lo: Cell = cellLt(nowI, nowJ) ? [nowI[0], nowI[1]] : [nowJ[0], nowJ[1]];
                         const hi: Cell = cellLt(nowI, nowJ) ? [nowJ[0], nowJ[1]] : [nowI[0], nowI[1]];
-                        kinds.set(`${ck(lo)}|${i}|${j}`, {kind: "edge", to: hi});
+                        kinds.set(`${cellKey(lo)}|${i}|${j}`, {kind: "edge", to: hi});
                         if (best === null || cellLt(lo, best.cell)
                             || (cellEq(lo, best.cell) && (i < best.i || (i === best.i && j < best.j)))) {
                             best = {cell: lo, i, j};
@@ -323,7 +226,7 @@ export function runRhcr(
                 }
             }
             if (best !== null) {
-                const k = kinds.get(`${ck(best.cell)}|${best.i}|${best.j}`)!;
+                const k = kinds.get(`${cellKey(best.cell)}|${best.i}|${best.j}`)!;
                 return {kind: k.kind, cell: [best.cell[0], best.cell[1]], t, agents: [best.i, best.j], to: k.to};
             }
         }
@@ -345,7 +248,7 @@ export function runRhcr(
         let counter = 0; // 에피소드마다 새로 도는 CT 큐의 FIFO tie-break 카운터
         let rootCost = 0;
         for (const p of rootPaths) rootCost += p.length - 1;
-        const queue = new CtHeap();
+        const queue = new MinHeap<CtEntry>(byCostThenSeq);
         queue.push({cost: rootCost, seq: counter++, node: {constraints: goals.map(() => [] as Constraint[]), paths: rootPaths}});
 
         while (queue.size > 0) {

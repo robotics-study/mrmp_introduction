@@ -1,5 +1,6 @@
 import {GridMap} from "../grid";
 import {Cell, TraceEvent} from "../trace/types";
+import {cellEq, jointEq, jointKey, manhattan} from "./cells";
 
 // 브라우저 라이브 데모용 sRRT. python/mrmp/sampling/srrt.py의 정확한 미러 — MINSTD
 // Lehmer PRNG(16807·s mod 2³¹−1)가 같은 seed에서 byte-단위로 동일한 표본 열을 뽑고,
@@ -8,16 +9,6 @@ import {Cell, TraceEvent} from "../trace/types";
 // 결정은 정수 산술(Manhattan 합, 셀 동등) — float는 rng 추첨 외에는 개입하지 않아
 // 언어 간 parity가 구조적으로 정확하다. 시각화용이 아니라 parity 검증의 한 축이다
 // (scripts/check-engine-parity.mjs).
-
-const cellEq = (a: Cell, b: Cell): boolean => a[0] === b[0] && a[1] === b[1];
-const jointEq = (a: Cell[], b: Cell[]): boolean =>
-    a.every((c, i) => cellEq(c, b[i]));
-// joint 상태의 map key — Python tuple hash 대신 쓰는 문자열 키.
-const keyOf = (s: Cell[]): string => s.map((c) => `${c[0]},${c[1]}`).join(";");
-
-// Manhattan 거리 — 정수 산술이라 모든 언어에서 동일하다.
-const manhattan = (a: Cell, b: Cell): number =>
-    Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]);
 
 export function runSrrt(
     map: GridMap,
@@ -85,21 +76,21 @@ export function runSrrt(
     // goal이 start에서 도달 불가 — instance 판정.
     const policies: Map<string, Cell>[] = [];
     for (let i = 0; i < k; i++) {
-        const tree = new Map<string, Cell>([[keyOf([goals[i]]), goals[i]]]);
+        const tree = new Map<string, Cell>([[jointKey([goals[i]]), goals[i]]]);
         let frontier: Cell[] = [goals[i]];
         while (frontier.length > 0) {
             const nxtFrontier: Cell[] = [];
             for (const c of frontier) {
                 for (const n of neighbors(c)) {
-                    if (!tree.has(keyOf([n]))) {   // 고정 순서 ⇒ 첫 parent가 승리 (BFS tie-break)
-                        tree.set(keyOf([n]), c);
+                    if (!tree.has(jointKey([n]))) {   // 고정 순서 ⇒ 첫 parent가 승리 (BFS tie-break)
+                        tree.set(jointKey([n]), c);
                         nxtFrontier.push(n);
                     }
                 }
             }
             frontier = nxtFrontier;
         }
-        if (!tree.has(keyOf([start[i]]))) {
+        if (!tree.has(jointKey([start[i]]))) {
             emit({
                 event: "planning_finished", success: false,
                 metrics: {expanded_nodes: 0, makespan: 0, sum_of_costs: 0},
@@ -122,7 +113,7 @@ export function runSrrt(
     const parentsJoint: number[] = [-1];
     const colsets: Set<number>[] = [new Set<number>()];
     const segments: Cell[][][] = [start.map((c) => [c])];
-    const indexOf = new Map<string, number>([[keyOf(start), 0]]);
+    const indexOf = new Map<string, number>([[jointKey(start), 0]]);
 
     let goalIndex: number | null = jointEq(start, goals) ? 0 : null;
 
@@ -162,7 +153,7 @@ export function runSrrt(
         for (let i = 0; i < k; i++) {
             // lookup은 항상 hitts: walk이 도달하는 모든 셀은 start와 같은 free
             // component에 있고 BFS 트리는 그 전체를 덮는다.
-            targets.push(colset.has(i) ? sample[i] : policies[i].get(keyOf([states[nearestIdx][i]]))!);
+            targets.push(colset.has(i) ? sample[i] : policies[i].get(jointKey([states[nearestIdx][i]]))!);
         }
         let cur = states[nearestIdx];
         const seg: Cell[][] = cur.map((c) => [c]);   // agent별 셀, 두 끝점 포함
@@ -244,13 +235,13 @@ export function runSrrt(
         if (aborted) continue;
 
         const newState = cur;
-        if (indexOf.has(keyOf(newState))) continue;   // duplicate vertex — no-op(트리로 남긴다)
+        if (indexOf.has(jointKey(newState))) continue;   // duplicate vertex — no-op(트리로 남긴다)
         const newIdx = states.length;
         states.push(newState);
         parentsJoint.push(nearestIdx);
         colsets.push(colset);   // nearest 노드의 갱신 후 set 그대로
         segments.push(seg);
-        indexOf.set(keyOf(newState), newIdx);
+        indexOf.set(jointKey(newState), newIdx);
         emit({event: "node_expanded", state: flat(newState)});
 
         // goal check — joint goal tuple이 정확히 vertex가 됐다. 루프 상단이

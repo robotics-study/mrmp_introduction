@@ -1,5 +1,7 @@
 import {GridMap} from "../grid";
 import {Cell, TraceEvent} from "../trace/types";
+import {cellEq, jointKey, manhattan} from "./cells";
+import {byFThenSeq, MinHeap} from "./min_heap";
 
 // 브라우저 라이브 데모용 joint-space A*. python/mrmp/search/joint_astar.py의 정확한
 // 미러 — lazy-deletion A*, (f, seq) tie-break(seq는 1부터), itertools.product와
@@ -15,58 +17,6 @@ interface HeapNode {
     seq: number;
     state: Cell[];
 }
-
-// (f, seq) lexicographic min-heap. 이진 힙이고 비교가 전순위가 아니라도 된다 —
-// pop 순서만 같으면 되므로. seq가 유일하므로 state는 비교된 적이 없다.
-class Heap {
-    private a: HeapNode[] = [];
-
-    get size(): number { return this.a.length }
-
-    push(n: HeapNode): void {
-        const a = this.a;
-        a.push(n);
-        let i = a.length - 1;
-        while (i > 0) {
-            const p = (i - 1) >> 1;
-            if (this.less(a[i], a[p])) {
-                [a[i], a[p]] = [a[p], a[i]];
-                i = p;
-            } else break;
-        }
-    }
-
-    pop(): HeapNode {
-        const a = this.a;
-        const top = a[0];
-        const last = a.pop()!;
-        if (a.length > 0) {
-            a[0] = last;
-            let i = 0;
-            for (;;) {
-                const l = 2 * i + 1, r = l + 1;
-                let m = i;
-                if (l < a.length && this.less(a[l], a[m])) m = l;
-                if (r < a.length && this.less(a[r], a[m])) m = r;
-                if (m === i) break;
-                [a[i], a[m]] = [a[m], a[i]];
-                i = m;
-            }
-        }
-        return top;
-    }
-
-    private less(x: HeapNode, y: HeapNode): boolean {
-        return x.f !== y.f ? x.f < y.f : x.seq < y.seq;
-    }
-}
-
-const cellEq = (a: Cell, b: Cell): boolean => a[0] === b[0] && a[1] === b[1];
-
-// joint state의 키 — 평면화된 [r,c|r,c|...] 문자열. Python의 tuple 동등성과 동일.
-const keyOf = (state: Cell[]): string => state.map((c) => `${c[0]},${c[1]}`).join("|");
-
-const manhattan = (a: Cell, b: Cell): number => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]);
 
 export function runJointAStar(
     map: GridMap,
@@ -117,17 +67,17 @@ export function runJointAStar(
         return total;
     };
 
-    const frontier = new Heap();
+    const frontier = new MinHeap<HeapNode>(byFThenSeq);
     let counter = 1; // Python의 itertools.count(1) — 시작 노드가 seq 1을 받는다.
     frontier.push({f: h(starts), seq: counter++, state: starts});
-    const gScore = new Map<string, number>([[keyOf(starts), 0]]);
+    const gScore = new Map<string, number>([[jointKey(starts), 0]]);
     const parent = new Map<string, Cell[]>();
     const closed = new Set<string>();
     let expanded = 0;
 
     while (frontier.size > 0) {
         const cur = frontier.pop();
-        const key = keyOf(cur.state);
+        const key = jointKey(cur.state);
         // stale heap entry — 이미 pop된 상태는 절대 다시 확장되지 않는다.
         if (closed.has(key)) continue;
         closed.add(key);
@@ -140,7 +90,7 @@ export function runJointAStar(
             // 스텝 t의 joint 위치. agent k의 경로는 FIRST 도착까지다 — 그 뒤로 고정됐으니.
             const chain: Cell[][] = [cur.state];
             while (!chain[chain.length - 1].every((c, k) => cellEq(c, starts[k]))) {
-                chain.push(parent.get(keyOf(chain[chain.length - 1]))!);
+                chain.push(parent.get(jointKey(chain[chain.length - 1]))!);
             }
             chain.reverse();
             const paths: Cell[][] = [];
@@ -199,7 +149,7 @@ export function runJointAStar(
 
             if (!vertex && !edge) {
                 const g2 = gNow + stepCost;
-                const sk = keyOf(succ);
+                const sk = jointKey(succ);
                 const prev = gScore.get(sk);
                 // 개선 없음 — heuristic이 consistent하므로 그 상태는 더 나은 g로
                 // (이미 또는 나중에) settle된다. push를 건너뛴다.

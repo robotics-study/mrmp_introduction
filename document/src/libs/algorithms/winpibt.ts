@@ -1,5 +1,7 @@
 import {GridMap} from "../grid";
 import {Cell, TraceEvent} from "../trace/types";
+import {cellEq, cellKey, distancesTo, freeNeighbors} from "./cells";
+import {MinHeap} from "./min_heap";
 
 // 브라우저 라이브 데모용 winPIBT. python/mrmp/decentralized/winpibt.py의 정확한 미러 —
 // 고정 이웃 순서(up/down/left/right), ε_i=(k-1-i)/k(IEEE-754 나눗셈은 언어 간 동일),
@@ -21,90 +23,14 @@ interface Sim {
     calls: number;
 }
 
-const ck = (c: Cell): string => `${c[0]},${c[1]}`;
-const cellEq = (a: Cell, b: Cell): boolean => a[0] === b[0] && a[1] === b[1];
 // 도달 불가 거리의 값 — Python의 float('inf')와 동일하게 모든 도달 가능 거리 뒤에 정렬된다.
 const INF = Number.POSITIVE_INFINITY;
-
-// 고정 순서 4-이웃. Python의 _nbrs(free, c)와 동일한 순서다. wait self-loop은 이
-// 알고리즘의 액션이 아니다 — 제자리는 이상 경로가 셀을 반복해 표현한다(논문의 wait padding).
-const nbrs = (free: (c: Cell) => boolean, c: Cell): Cell[] => {
-    const out: Cell[] = [];
-    for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
-        const n: Cell = [c[0] + dr, c[1] + dc];
-        if (free(n)) out.push(n);
-    }
-    return out;
-};
-
-// goal에서 시작하는 정적 BFS 거리 테이블(고정 이웃 순서). 도달성만 — 거리는 설계상 다른 모든 agent를 무시한다.
-const bfs = (sim: Sim, goal: Cell): Map<string, number> => {
-    const dist = new Map<string, number>([[ck(goal), 0]]);
-    const queue: Cell[] = [goal];
-    let head = 0;
-    while (head < queue.length) {
-        const c = queue[head++];
-        for (const n of nbrs(sim.free, c)) {
-            if (!dist.has(ck(n))) {
-                dist.set(ck(n), dist.get(ck(c))! + 1);
-                queue.push(n);
-            }
-        }
-    }
-    return dist;
-};
 
 interface HeapEntry {
     f: number;
     negT: number;  // -step — 동률에서 더 늦은 스텝이 먼저 popped된다 (Python 튜플의 두 번째 항)
     seq: number;   // 삽입 순서 — 마지막 tie-break(FIFO)
     cell: Cell;
-}
-
-// (f, negT, seq) 사전식 min-heap — Python heapq의 튜플 비교와 동일한 전순서.
-class Heap {
-    private a: HeapEntry[] = [];
-
-    get size(): number { return this.a.length }
-
-    push(n: HeapEntry): void {
-        const a = this.a;
-        a.push(n);
-        let i = a.length - 1;
-        while (i > 0) {
-            const p = (i - 1) >> 1;
-            if (this.less(a[i], a[p])) {
-                [a[i], a[p]] = [a[p], a[i]];
-                i = p;
-            } else break;
-        }
-    }
-
-    pop(): HeapEntry {
-        const a = this.a;
-        const top = a[0];
-        const last = a.pop()!;
-        if (a.length > 0) {
-            a[0] = last;
-            let i = 0;
-            for (;;) {
-                const l = 2 * i + 1, r = l + 1;
-                let m = i;
-                if (l < a.length && this.less(a[l], a[m])) m = l;
-                if (r < a.length && this.less(a[r], a[m])) m = r;
-                if (m === i) break;
-                [a[i], a[m]] = [a[m], a[i]];
-                i = m;
-            }
-        }
-        return top;
-    }
-
-    private less(x: HeapEntry, y: HeapEntry): boolean {
-        if (x.f !== y.f) return x.f < y.f;
-        if (x.negT !== y.negT) return x.negT < y.negT;
-        return x.seq < y.seq;
-    }
 }
 
 // 유효성 규칙 — τ에 v2로 들어가는 스텝은, ℓ_j ≥ τ인 다른 agent j가 v2를 [τ, min(β, ℓ_j)]
@@ -141,12 +67,16 @@ const idealPath = (sim: Sim, i: number, t1: number, beta: number): Cell[] | null
     const start = sim.paths[i][t1];
     const dist = sim.dists[i];
     let seq = 0;
-    const heap = new Heap();
+    const heap = new MinHeap<HeapEntry>((x, y) => {
+        if (x.f !== y.f) return x.f < y.f;
+        if (x.negT !== y.negT) return x.negT < y.negT;
+        return x.seq < y.seq;
+    });
     // parent는 상태 (셀, 스텝) → 부모 상태. 시작의 부모는 null — 체인의 끝.
     const parent = new Map<string, { cell: Cell; t: number } | null>();
-    parent.set(`${ck(start)},${t1}`, null);
+    parent.set(`${cellKey(start)},${t1}`, null);
     const closed = new Set<string>();
-    heap.push({f: dist.has(ck(start)) ? dist.get(ck(start))! : INF, negT: -t1, seq: seq++, cell: start});
+    heap.push({f: dist.has(cellKey(start)) ? dist.get(cellKey(start))! : INF, negT: -t1, seq: seq++, cell: start});
 
     // 체인을 시작 스텝까지 거슬러 오른다 — 인덱스 0이 시작 스텝이다.
     const chain = (state: { cell: Cell; t: number }): Cell[] => {
@@ -154,7 +84,7 @@ const idealPath = (sim: Sim, i: number, t1: number, beta: number): Cell[] | null
         let cur: { cell: Cell; t: number } | null = state;
         while (cur !== null && cur !== undefined) {
             cells.push(cur.cell);
-            cur = parent.get(`${ck(cur.cell)},${cur.t}`)!;
+            cur = parent.get(`${cellKey(cur.cell)},${cur.t}`)!;
         }
         return cells.reverse();
     };
@@ -166,13 +96,13 @@ const idealPath = (sim: Sim, i: number, t1: number, beta: number): Cell[] | null
         if (gT >= beta) return chain({cell: v, t: gT});  // 지평선까지 생존 — 체인을 되짚는다
         // 고정 정적 경로: start에서 goal까지 BFS parent 체인(wait로 pad / β에 truncate).
         let seg: Cell[] | null = null;
-        if (dist.has(ck(v))) {
+        if (dist.has(cellKey(v))) {
             const cells: Cell[] = [v];
             let c = v;
             while (!cellEq(c, sim.goals[i])) {
-                const d = dist.get(ck(c))!;
+                const d = dist.get(cellKey(c))!;
                 // 고정 순서가 parent를 결정 — 구성상 고정된다. 도달 가능 non-goal은 항상 거리 감소 이웃이 있다.
-                const nxt = nbrs(sim.free, c).find((n) => (dist.has(ck(n)) ? dist.get(ck(n))! : INF) === d - 1)!;
+                const nxt = freeNeighbors(sim.free, c).find((n) => (dist.has(cellKey(n)) ? dist.get(cellKey(n))! : INF) === d - 1)!;
                 c = nxt;
                 cells.push(c);
             }
@@ -185,16 +115,16 @@ const idealPath = (sim: Sim, i: number, t1: number, beta: number): Cell[] | null
             for (let s = 1; s < seg.length; s++) out.push(seg[s]);
             return out;
         }
-        closed.add(`${ck(v)},${gT}`);
-        const moves = nbrs(sim.free, v);
+        closed.add(`${cellKey(v)},${gT}`);
+        const moves = freeNeighbors(sim.free, v);
         moves.push(v);  // 고정 순서, wait은 마지막
         for (const m of moves) {
-            const stateKey = `${ck(m)},${gT + 1}`;
+            const stateKey = `${cellKey(m)},${gT + 1}`;
             if (closed.has(stateKey) || parent.has(stateKey)) continue;
             if (!validStep(sim, i, v, m, gT + 1, beta)) continue;
             parent.set(stateKey, {cell: v, t: gT});
             heap.push({
-                f: (gT + 1) + (dist.has(ck(m)) ? dist.get(ck(m))! : INF),
+                f: (gT + 1) + (dist.has(cellKey(m)) ? dist.get(cellKey(m))! : INF),
                 negT: -(gT + 1), seq: seq++, cell: m,
             });
         }
@@ -228,8 +158,8 @@ export function runWinpibt(
     const starts = tasks.map(([s]) => [s[0], s[1]] as Cell);
     const goals = tasks.map(([, g]) => [g[0], g[1]] as Cell);
     // 논문의 인스턴스는 정의상 well-formed (단사 start/goal, 통과 가능 셀). 위반 입력은 이 문제의 인스턴스가 아니다.
-    if (new Set(starts.map(ck)).size < starts.length
-        || new Set(goals.map(ck)).size < goals.length
+    if (new Set(starts.map(cellKey)).size < starts.length
+        || new Set(goals.map(cellKey)).size < goals.length
         || [...starts, ...goals].some((c) => !free(c))) {
         emit({event: "planning_finished", success: false,
             metrics: {expanded_nodes: 0, makespan: 0, sum_of_costs: 0}});
@@ -240,7 +170,7 @@ export function runWinpibt(
     const w = params.window as number;
     const maxSteps = params.max_steps as number;
     const sim: Sim = {free, goals, dists: [], paths: [], ell: new Array(k).fill(0), eps: [], calls: 0};
-    for (const g of goals) sim.dists.push(bfs(sim, g));
+    for (const g of goals) sim.dists.push(distancesTo(sim.free, g));
     for (const s of starts) sim.paths.push([[s[0], s[1]]]);
     // 고정 우선순위: agent 0 최고 (ε가 1에 가장 가까움). 구성상 서로 다르다.
     for (let i = 0; i < k; i++) sim.eps.push((k - 1 - i) / k);

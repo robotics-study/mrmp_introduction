@@ -1,5 +1,5 @@
 import {freePoint, GridMap, segmentFree} from "../grid";
-import {movingPairDistance, pointSegmentDistance} from "../geometry";
+import {movingPairDistance, pointDistance, pointSegmentDistance} from "../geometry";
 import {Point, TraceEvent} from "../trace/types";
 
 // 브라우저 라이브 데모용 dRRT. python/mrmp/sampling/drrt.py의 정확한 미러 — Solovey,
@@ -8,12 +8,6 @@ import {Point, TraceEvent} from "../trace/types";
 // float 판정(point-segment 거리, cosine oracle, moving-pair 거리, free/segment predicate,
 // 고정 순서 산술)과 MINSTD Lehmer 추첨 열이 Python/C++과 bit-identical — parity 검증의
 // 한 축이다 (scripts/check-engine-parity.mjs).
-
-const dist = (a: Point, b: Point): number => {
-    const dx = b[0] - a[0];
-    const dy = b[1] - a[1];
-    return Math.sqrt(dx * dx + dy * dy);
-};
 
 // oracle의 각도 ranking: ρ(c,q)와 ρ(c,v) ray 사이 코사인. 고정 산술 순서이고
 // argmax(cos) == argmin(angle). 퇴화 ray(양 끝점이 같은 점 — start가 goal과 같을 때만
@@ -69,8 +63,8 @@ export function runDrrt(
     }
     for (let i = 0; i < m; i++) {
         for (let j = i + 1; j < m; j++) {
-            if (dist(starts[i], starts[j]) < radii[i] + radii[j] ||
-                dist(goals[i], goals[j]) < radii[i] + radii[j]) {
+            if (pointDistance(starts[i], starts[j]) < radii[i] + radii[j] ||
+                pointDistance(goals[i], goals[j]) < radii[i] + radii[j]) {
                 fail(0);
                 return events;
             }
@@ -107,7 +101,7 @@ export function runDrrt(
         for (let v = 0; v < vi.length; v++) {
             const cands: Array<[number, number]> = [];
             for (let w = 0; w < vi.length; w++) {
-                if (w !== v) cands.push([dist(vi[v], vi[w]), w]);
+                if (w !== v) cands.push([pointDistance(vi[v], vi[w]), w]);
             }
             cands.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
             for (const [, w] of cands.slice(0, kFanout)) {

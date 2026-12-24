@@ -1,6 +1,7 @@
 import {GridMap} from "../grid";
 import {Cell, TraceEvent} from "../trace/types";
 import {cbsPlan} from "./cbs";
+import {cellEq} from "./cells";
 
 // 브라우저 라이브 데모용 MAPF-POST. python/mrmp/kinodynamic/mapf_post.py의 정확한 미러 —
 // 계획을 새로 만들지 않는다. search 갈래의 CBS(cbsPlan을 emit 없이 조용히 호출)가 이산
@@ -20,8 +21,6 @@ interface StnEdge {
     dst: number;
     lb: number;
 }
-
-const cellEq = (a: Cell, b: Cell): boolean => a[0] === b[0] && a[1] === b[1];
 
 export function runMapfPost(
     map: GridMap,

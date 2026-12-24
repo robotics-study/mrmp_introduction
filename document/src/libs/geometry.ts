@@ -5,6 +5,12 @@
 // 작을 때 충돌한다.
 import {Point} from "./trace/types";
 
+export function pointDistance(a: Point, b: Point): number {
+    const dx = b[0] - a[0]
+    const dy = b[1] - a[1]
+    return Math.sqrt(dx * dx + dy * dy)
+}
+
 // 점 p에서 세그먼트 a→b까지의 거리 — clamp한 t로 closest point를 재구성하는 것까지
 // 계약의 일부다(python point_segment_distance와 동일 순서).
 export function pointSegmentDistance(p: Point, a: Point, b: Point): number {
