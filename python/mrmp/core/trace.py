@@ -151,8 +151,8 @@ class TraceRecorder:
         # One timed route per agent (kinodynamic branch only): `cells` is the route
         # with wait actions removed (consecutive cells are adjacent), `times` the
         # earliest arrival time at each retained location — times[0] is 0 for every
-        # agent. Execution replays the uniform velocity model: dwell on a cell until
-        # departure (next arrival minus l(e)/vmax), traverse at exactly vmax.
+        # agent. With planning_started's vmax and params.delta these fix the motion
+        # (types.timed_position).
         self._emit(
             "schedule_found",
             {"agent": agent, "cells": [list(c) for c in cells], "times": list(times)},

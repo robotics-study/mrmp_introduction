@@ -6,22 +6,23 @@ location (waits dropped), one Type-2 precedence per shared location running from
 earlier visitor's safety marker to the later one's, and a max-relaxation pass over the
 resulting STN whose fixed point is the earliest schedule.
 
-The pinned numbers ARE the algorithm: at unit velocity every scenario reproduces its
-discrete plan's own costs exactly (this branch's baseline), a faster agent is held at a
+The pinned numbers ARE the algorithm: at unit velocity a plan whose agents never bind
+keeps its discrete costs (this branch's baseline), a faster agent is held at a
 crossing until the slower one's marker clears, a slow agent stretches everything behind
 it, and one scenario shows the opposite — compression, where a whole step of discrete
 waiting turned out to be unnecessary. The failure case is inherited: no plan to
 post-process is reported as a failure with zeroed metrics, never as an empty schedule.
 
-Safety is checked on the schedules themselves rather than trusted (the paper's Theorem 2
-restated): for every cell two routes share, the visitors' protected clouds are disjoint
-in time, and equivalently the grid-graph distance between the robots never falls under
-2*delta*v_min/v_max — exactly tight where a Type-2 edge binds.
+Safety is checked on the executed motion rather than trusted (the paper's Theorem 2):
+for every cell two routes share, the visitors' protected clouds are disjoint in time, and
+the distance between two robots never falls under 2*delta*v_min/v_max, with v_min and
+v_max the slowest and fastest speeds actually driven.
 """
 
 from __future__ import annotations
 
 import io
+import itertools
 import json
 from dataclasses import replace
 from pathlib import Path
@@ -32,7 +33,7 @@ from conftest import REPO_ROOT, config, grid_from, write_config
 from mrmp.core.capabilities import Capability
 from mrmp.core.params import ParamSet
 from mrmp.core.trace import TraceRecorder
-from mrmp.core.types import AgentTask, Cell, TimedPlanResult
+from mrmp.core.types import AgentTask, Cell, TimedPlanResult, timed_position
 from mrmp.kinodynamic import MapfPost
 from mrmp.maps.loader import load_map, load_scenario
 from mrmp.maps.occupancy_grid import OccupancyGrid2D
@@ -60,43 +61,12 @@ def _at(result: TimedPlanResult, agent: int, cell: Cell) -> float:
     return result.times[agent][result.routes[agent].index(cell)]
 
 
-def _departure(result: TimedPlanResult, agent: int, cell: Cell, v: float) -> float:
-    """When that agent leaves the cell (the next arrival minus its own traversal l/v).
-    The Type-2 precedence reads this instant plus delta/v, never the arrival itself."""
-    route = result.routes[agent]
-    return result.times[agent][route.index(cell) + 1] - 1.0 / v
-
-
-def _position(route: list[Cell], times: list[float], v: float, tau: float) -> tuple[float, float]:
-    """Where an agent is at time tau under the uniform velocity model: dwell on a cell
-    until its departure (the NEXT arrival minus this agent's own traversal time l/v), then
-    traverse at exactly v. Cell indices are used as coordinates — grid distance and
-    position space are the same metric here."""
-    if tau <= 0:
-        return (float(route[0][0]), float(route[0][1]))
-    if tau >= times[-1]:
-        return (float(route[-1][0]), float(route[-1][1]))
-    for i in range(len(route) - 1):
-        arrive = times[i + 1]
-        depart = arrive - 1.0 / v
-        if tau < depart:
-            return (float(route[i][0]), float(route[i][1]))
-        if tau < arrive:
-            frac = (tau - depart) * v
-            a, b = route[i], route[i + 1]
-            return (a[0] + (b[0] - a[0]) * frac, a[1] + (b[1] - a[1]) * frac)
-    raise AssertionError("unreachable: tau lies inside the schedule")
-
-
 def _cloud(times: list[float], v: float, delta: float, index: int) -> tuple[float, float]:
     """The open time interval during which that agent lies strictly INSIDE the radius-
-    delta cloud of one retained location: from delta/v before its arrival until delta/v
-    after it leaves (a final cell never leaves, so its interval is unbounded)."""
-    enter = times[index] - delta / v
-    if index + 1 >= len(times):
-        return (enter, float("inf"))
-    depart = times[index + 1] - 1.0 / v
-    return (enter, depart + delta / v)
+    delta cloud of one retained location: from the entry marker before it to the exit
+    marker after it (a final cell never leaves, so its interval is unbounded)."""
+    leave = times[index] + delta / v if index + 1 < len(times) else float("inf")
+    return (times[index] - delta / v, leave)
 
 
 def cloud_gap(result: TimedPlanResult, vmax: list[float], delta: float) -> float:
@@ -118,28 +88,49 @@ def cloud_gap(result: TimedPlanResult, vmax: list[float], delta: float) -> float
 
 
 def min_graph_distance(
-    result: TimedPlanResult, vmax: list[float]
+    result: TimedPlanResult, vmax: list[float], delta: float
 ) -> tuple[float, float]:
-    """Exact minimum grid-graph distance over the whole execution and when it happens.
+    """Exact minimum distance |drow| + |dcol| over the whole execution and when it happens.
 
-    A position is piecewise-linear in time with breakpoints ONLY at arrivals (and at the
-    departures they imply), so evaluating every breakpoint is exact rather than sampled:
-    between consecutive breakpoints each coordinate is affine, so a sum of absolutes cannot
-    dip below its endpoint values."""
-    horizon = max(times[-1] for times in result.times)
+    Positions are piecewise linear in time with breakpoints only at arrivals and markers.
+    Between two breakpoints the distance is a sum of absolute values of linear functions,
+    so its minimum lies at an end or where one of the two coordinates changes sign."""
     points: set[float] = {0.0}
     for k, times in enumerate(result.times):
-        points.update(float(t) for t in times)
-        points.update(times[i] - 1.0 / vmax[k] for i in range(1, len(times)))
+        margin = delta / vmax[k]
+        points.update(times)
+        points.update(t + margin for t in times[:-1])
+        points.update(t - margin for t in times[1:])
+    taus = sorted(points)
+
+    def offset(i: int, j: int, tau: float) -> tuple[float, float]:
+        a = timed_position(result.routes[i], result.times[i], vmax[i], delta, tau)
+        b = timed_position(result.routes[j], result.times[j], vmax[j], delta, tau)
+        return (a[0] - b[0], a[1] - b[1])
+
     best, at = float("inf"), 0.0
-    for tau in sorted(p for p in points if p <= horizon):
-        pos = [_position(result.routes[k], result.times[k], vmax[k], tau) for k in range(len(vmax))]
-        for i in range(len(pos)):
-            for j in range(i + 1, len(pos)):
-                d = abs(pos[i][0] - pos[j][0]) + abs(pos[i][1] - pos[j][1])
-                if d < best:
-                    best, at = d, tau
+    for i, j in itertools.combinations(range(len(vmax)), 2):
+        for lo, hi in zip(taus, taus[1:], strict=False):
+            at_lo, at_hi = offset(i, j, lo), offset(i, j, hi)
+            candidates = [lo, hi]
+            for u, w in zip(at_lo, at_hi, strict=True):
+                if u * w < 0:
+                    candidates.append(lo + (hi - lo) * u / (u - w))
+            for tau in candidates:
+                d_row, d_col = offset(i, j, tau)
+                if abs(d_row) + abs(d_col) < best:
+                    best, at = abs(d_row) + abs(d_col), tau
     return best, at
+
+
+def speed_ratio(result: TimedPlanResult, vmax: list[float], delta: float) -> float:
+    """Slowest over fastest speed on any piece of any edge. Theorem 2's v_min and v_max are
+    the speeds actually driven; a wait slows the middle of an edge below the limit."""
+    speeds = list(vmax)
+    for times, v in zip(result.times, vmax, strict=True):
+        for a, b in zip(times, times[1:], strict=False):
+            speeds.append((1.0 - 2.0 * delta) / (b - a - 2.0 * delta / v))
+    return min(speeds) / max(speeds)
 
 
 def _config(tmp_path: Path, delta: float) -> ParamSet:
@@ -168,10 +159,11 @@ def test_contract_matches_config() -> None:
     assert config("mapf_post").get_int("max_ct_expansions") == 256
 
 
-def test_delta_zero_is_refused_rather_than_silently_unsafe(tmp_path: Path) -> None:
-    # The declared range includes 0 (a config may declare it), but a collapsed marker voids
-    # the safety bound, so the planner itself refuses it instead of scheduling unsafely.
-    planner = MapfPost(_config(tmp_path, 0.0))
+@pytest.mark.parametrize("delta", [0.0, 0.5])
+def test_delta_at_either_end_of_the_range_is_refused(tmp_path: Path, delta: float) -> None:
+    # Config ranges are inclusive, but 0 puts every marker on its cell and 0.5 puts both
+    # markers of an edge on its midpoint. Neither leaves a positive distance bound.
+    planner = MapfPost(_config(tmp_path, delta))
     grid, tasks = _scenario("pocket01_swap_timed")
     with pytest.raises(ValueError):
         planner.plan(grid, tasks)
@@ -216,22 +208,21 @@ def test_waits_are_dropped_and_steps_only_order_the_edges() -> None:
     result = planner.plan(grid, tasks)
     assert result.routes[0] == [(1, 1), (1, 2), (1, 3), (1, 4), (1, 5)]
     # ...and dropping the wait is exactly what continuous execution buys back: agent 1
-    # leaves (1,3) at t = 2 and its marker clears a delta later, so agent 0 arrives at 2.5
+    # passes (1,3) at t = 2 and its marker clears a delta later, so agent 0 arrives at 2.5
     # instead of step 3 — the pair sums to 10.5 where the discrete plan cost 11.
     assert result.times[0] == [0.0, 1.0, 2.5, 3.5, 4.5]
     assert result.cost == pytest.approx(10.5)
     assert result.makespan == pytest.approx(6.0)
 
 
-def test_a_wider_marker_gives_the_discrete_timing_back(tmp_path: Path) -> None:
-    # The same instance with delta = 0.5 (the largest legal value): the two markers around a
-    # shared cell now need 2 * 0.5 = 1 time unit of separation at v = 1 — exactly the whole
-    # step the discrete plan had already spent waiting. The schedule relaxes back to those
-    # steps, which is what "this constraint no longer binds" means physically.
+def test_a_wider_marker_gives_back_part_of_the_wait(tmp_path: Path) -> None:
+    # The same instance with delta = 0.375: the two markers around a shared cell need
+    # 2 * 0.375 = 0.75 time units of separation at v = 1, so agent 0 reaches (1,3) at 2.75.
+    # As delta approaches 0.5 the arrival approaches the discrete plan's step 3.
     grid, tasks = _scenario("tee01_head_on_timed")
-    result = MapfPost(_config(tmp_path, 0.5)).plan(grid, tasks)
-    assert result.times[0] == [0.0, 1.0, 3.0, 4.0, 5.0]
-    assert result.cost == pytest.approx(11.0)
+    result = MapfPost(_config(tmp_path, 0.375)).plan(grid, tasks)
+    assert result.times[0] == [0.0, 1.0, 2.75, 3.75, 4.75]
+    assert result.cost == pytest.approx(10.75)
 
 
 def test_the_fast_agent_is_held_until_the_slow_one_clears() -> None:
@@ -248,9 +239,9 @@ def test_the_fast_agent_is_held_until_the_slow_one_clears() -> None:
     # Agent 0 is never held: its own chain (one cell per unit time) stays tight.
     assert result.times[0] == [float(t) for t in range(17)]
     assert _at(result, 1, (9, 9)) == pytest.approx(4.0)
-    # Agent 0 leaves the shared cell at T(next) - l/v = 9 - 1 = 8 and its marker clears at
-    # 8 + delta/1; agent 1 needs another delta/v of its own on top of that.
-    assert _departure(result, 0, (10, 9), 1.0) == pytest.approx(8.0)
+    # Agent 0 passes the shared cell at 8 and its exit marker at 8 + delta/1; agent 1
+    # needs another delta/v of its own on top of that.
+    assert _at(result, 0, (10, 9)) == pytest.approx(8.0)
     assert _at(result, 1, (10, 9)) == pytest.approx(8.375)
     # Sum 28.375 against the discrete plan's 33: the fast agent finishes in 12.375 of its
     # own time units while the slow one still needs its full 16 — makespan is the slower clock.
@@ -262,7 +253,7 @@ def test_the_fast_agent_is_held_until_the_slow_one_clears() -> None:
 def test_a_slow_agent_stretches_everything_behind_it() -> None:
     # The same maze swap at v = 1 and v = 1/4. The slow agent needs four time units per
     # cell, so its marker leaves a shared cell a whole unit after it does — the fast one's
-    # arrival there is pushed from step 23 to 89.25 (the slow agent departs at 88 and its
+    # arrival there is pushed from step 23 to 89.25 (the slow agent passes at 88 and its
     # marker clears at 88 + 0.25/0.25 = 89). The fast agent still finishes in 99.25 of ITS
     # units; the makespan is the slow agent's 132 = 4 x 33.
     planner = MapfPost(config("mapf_post"))
@@ -293,11 +284,9 @@ def test_scaling_both_velocities_scales_time_and_nothing_else() -> None:
 
 
 def test_every_shared_cell_stays_protected() -> None:
-    # Theorem 2, checked on the schedules instead of trusted: for every cell two routes
-    # share, the two visitors' protected clouds are disjoint in time (a negative gap would
-    # mean overlap), and equivalently the grid-graph distance never falls under
-    # 2*delta*v_min/v_max. Both are evaluated at every breakpoint of the piecewise-linear
-    # motion, so they are exact minima rather than samples.
+    # Theorem 2, checked on the motion instead of trusted: for every cell two routes share,
+    # the two visitors' protected clouds are disjoint in time (a negative gap would mean
+    # overlap), and the distance never falls under 2*delta*v_min/v_max.
     planner = MapfPost(config("mapf_post"))
     delta = config("mapf_post").get_float("delta")
     for name in (
@@ -313,27 +302,46 @@ def test_every_shared_cell_stays_protected() -> None:
         vmax = [t.vmax for t in tasks]
         gap = cloud_gap(result, vmax, delta)
         assert gap >= 0.0, f"{name}: protected clouds overlap by {-gap}"
-        bound = 2 * delta * min(vmax) / max(vmax)
-        distance, at = min_graph_distance(result, vmax)
+        bound = 2 * delta * speed_ratio(result, vmax, delta)
+        distance, at = min_graph_distance(result, vmax, delta)
         assert distance >= bound - 1e-9, f"{name}: {distance} < {bound} at t={at}"
 
 
-def test_the_bound_is_tight_exactly_where_a_type_2_edge_binds() -> None:
-    # On the unit-velocity tee junction the minimum distance is EXACTLY 2*delta (0.5): the
-    # later visitor reaches its marker at the instant the earlier one passes its own, which
-    # is what "this precedence binds" means physically. The crossing pair's bound is looser
-    # (v_min/v_max = 1/2) and not even reached — safety there comes with margin, and the
-    # test says so instead of pretending every constraint binds.
+def test_a_waiting_agent_leaves_the_cell_before_the_next_one_enters() -> None:
+    # Three agents in a line, slowest in front. Agent 1 has to wait for agent 0 right after
+    # (10,5), and agent 2 is scheduled into (10,5) as soon as agent 1 passes its exit
+    # marker. If agent 1 spent the wait standing on the cell, agent 2 would run into it at
+    # t = 2; slowing down between the markers keeps the clouds apart, and the closest
+    # approach meets Theorem 2's bound with equality.
+    planner = MapfPost(config("mapf_post"))
+    delta = config("mapf_post").get_float("delta")
+    grid, _ = _scenario("open01_cross_timed")
+    tasks = [
+        AgentTask((10, 5), (10, 13), vmax=0.25),
+        AgentTask((10, 4), (10, 12), vmax=1.0),
+        AgentTask((10, 3), (10, 11), vmax=1.0),
+    ]
+    result = planner.plan(grid, tasks)
+    vmax = [t.vmax for t in tasks]
+    assert _at(result, 1, (10, 5)) == pytest.approx(1.25)
+    assert _at(result, 1, (10, 6)) == pytest.approx(5.25)
+    assert _at(result, 2, (10, 5)) == pytest.approx(2.0)
+    assert cloud_gap(result, vmax, delta) >= 0.0
+    distance, _ = min_graph_distance(result, vmax, delta)
+    assert distance == pytest.approx(1.0 / 14.0)
+    assert distance == pytest.approx(2 * delta * speed_ratio(result, vmax, delta))
+
+
+def test_a_wait_slows_the_middle_of_the_edge() -> None:
+    # tee01: agent 0 has 1.5 time units for the edge (1,2) -> (1,3). It covers the first and
+    # last quarter at v = 1 and the half in between in the remaining 1.0.
     planner = MapfPost(config("mapf_post"))
     grid, tasks = _scenario("tee01_head_on_timed")
     result = planner.plan(grid, tasks)
-    distance, at = min_graph_distance(result, [t.vmax for t in tasks])
-    assert distance == pytest.approx(0.5) and at == pytest.approx(2.0)
-
-    grid, tasks = _scenario("open01_cross_timed")
-    crossed = planner.plan(grid, tasks)
-    distance, _ = min_graph_distance(crossed, [t.vmax for t in tasks])
-    assert distance > 2 * 0.25 * (1.0 / 2.0)
+    route, times = result.routes[0], result.times[0]
+    where = [timed_position(route, times, 1.0, 0.25, t) for t in (0.0, 1.25, 1.75, 2.25, 2.5)]
+    assert where == [(1.0, 1.0), (1.0, 2.25), (1.0, 2.5), (1.0, 2.75), (1.0, 3.0)]
+    assert timed_position(route, times, 1.0, 0.25, 99.0) == (1.0, 5.0)
 
 
 def test_no_plan_to_post_process_is_reported_as_a_failure() -> None:

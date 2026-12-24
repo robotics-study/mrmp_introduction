@@ -48,17 +48,18 @@ const MapfPost = () => {
                     The search and sampling pages end with a path for each agent. MAPF-POST, from “Multi-Agent Path Finding with
                     Kinematic Constraints” (Hönig et al., ICAPS 2016), does not plan new paths. It takes a collision-free
                     discrete plan (here from CBS) and converts it into an execution schedule. Waits are removed from each
-                    agent's path, and every location that remains gets its earliest arrival time. In this implementation a
-                    robot stays on its cell until its departure time and then moves at its own velocity limit, so a move takes{" "}
-                    <InlineMath math="1/v_k"/> instead of one step. Around each location there is an open protected cloud of
+                    agent's path, and every location that remains gets its earliest arrival time. A move takes at
+                    least <InlineMath math="1/v_k"/> instead of one step, and a robot that has to wait drives part of the edge more
+                    slowly instead of stopping on a cell. Around each location there is an open protected cloud of
                     radius <InlineMath math="\delta"/>, and the schedule fixes the order in which agents pass through it.
                 </p>}
                 ko={<p>
                     search와 sampling 페이지의 결과물은 agent별 경로였다. MAPF-POST는 “Multi-Agent Path Finding with Kinematic
                     Constraints”(Hönig et al., ICAPS 2016)에서 나온 방법으로, 경로를 새로 계획하지 않는다. 충돌 없는 이산
                     계획(여기서는 CBS의 결과)을 받아 실행 스케줄로 바꾼다. agent별 경로에서 대기를 지우고, 남은 위치마다 가장 이른
-                    도착 시각을 정한다. 이 구현에서 robot은 출발 시각까지 셀에 머문 뒤 자기 속도 한계로 이동한다. 그래서 이동
-                    한 번에 한 스텝이 아니라 <InlineMath math="1/v_k"/>만큼의 시간이 걸린다. 각 위치 둘레에는 반지름{" "}
+                    도착 시각을 정한다. 이동 한 번에 한 스텝이 아니라 적어도{" "}
+                    <InlineMath math="1/v_k"/>만큼의 시간이 걸리고, 기다려야 하는 robot은 셀에 멈추지 않고 간선의 일부를 천천히
+                    지난다. 각 위치 둘레에는 반지름{" "}
                     <InlineMath math="\delta"/>의 열린 protected cloud가 있고, 스케줄은 agent들이 이 영역을 지나는 순서를 지킨다.
                 </p>}
             />
@@ -71,8 +72,10 @@ const MapfPost = () => {
                         the robot enters the cell, how long it stays, or when it leaves. It also assumes that all robots move at
                         the same speed and stay synchronized, which real robots do not. The conversion deletes every wait,
                         keeping the first occurrence of each location, and assigns the earliest arrival time to every location
-                        that is left. One rule then determines the execution: stay until the departure time{" "}
-                        <InlineMath math="D_i = t(c_{i+1}) - 1/v_k"/>, then move at <InlineMath math="v_k"/>. The discrete step
+                        that is left. The arrival times determine the motion. A robot leaves each cell at{" "}
+                        <InlineMath math="v_k"/> until it is <InlineMath math="\delta"/> away, crosses the middle of the edge at
+                        the constant speed that uses up the available time, and covers the last{" "}
+                        <InlineMath math="\delta"/> at <InlineMath math="v_k"/> again. The discrete step
                         numbers are used only to decide which visitor of a shared cell comes first.
                     </p>
                     <p>
@@ -88,8 +91,9 @@ const MapfPost = () => {
                         이산 계획은 agent 0이 스텝 7에 셀 <InlineMath math="c"/>를 점유한다고만 말한다. robot이 언제 들어오고,
                         얼마나 머물고, 언제 떠나는지는 알 수 없다. 게다가 모든 robot이 같은 속도로 박자를 맞춰 움직인다고 가정하는데
                         실제 robot은 그렇지 않다. 변환은 각 위치에 처음 도착한 시점만 남기고 대기를 모두 지운 뒤, 남은 위치마다 가장
-                        이른 도착 시각을 정한다. 실행은 규칙 하나로 정해진다. 출발 시각{" "}
-                        <InlineMath math="D_i = t(c_{i+1}) - 1/v_k"/>까지 머물고, 그다음 <InlineMath math="v_k"/>로 이동한다. 이산
+                        이른 도착 시각을 정한다. 도착 시각이 정해지면 운동도 정해진다. robot은 셀에서 <InlineMath math="\delta"/>만큼
+                        벗어날 때까지 <InlineMath math="v_k"/>로 움직이고, 간선의 가운데는 남은 시간에 맞춘 일정한 속도로 지나고,
+                        마지막 <InlineMath math="\delta"/>는 다시 <InlineMath math="v_k"/>로 움직인다. 이산
                         스텝 번호는 공유 셀에 누가 먼저 오는지 정할 때만 쓴다.
                     </p>
                     <p>
@@ -118,11 +122,11 @@ const MapfPost = () => {
                             collision-free plan (Theorem 1 below).
                         </li>
                         <li>
-                            <strong>Agents keep a positive distance under the paper's motion model.</strong> If each agent moves at
-                            constant speed on every edge of the augmented graph, any two agents stay at graph distance at least{" "}
-                            <InlineMath math="2\delta \cdot v_{\min}/v_{\max} > 0"/> (Theorem 2 below). This page's
-                            implementation executes the schedule by staying and then moving, which is a different model. The note
-                            after Theorem 2 explains when the bound does not carry over.
+                            <strong>Agents keep a positive distance.</strong> Each agent moves at constant speed on every edge of
+                            the augmented graph, and any two agents stay at graph distance at least{" "}
+                            <InlineMath math="2\delta \cdot v_{\min}/v_{\max} > 0"/> (Theorem 2 below). Here{" "}
+                            <InlineMath math="v_{\min}"/> and <InlineMath math="v_{\max}"/> are the slowest and fastest speeds
+                            actually driven, so a long wait lowers the bound.
                         </li>
                         <li>
                             <strong>Flow time and makespan are minimal for the given plan.</strong> The earliest schedule minimizes
@@ -159,10 +163,11 @@ const MapfPost = () => {
                             하한만 있다. 따라서 충돌 없는 계획이 있으면 스케줄도 반드시 존재한다(아래 정리 1).
                         </li>
                         <li>
-                            <strong>논문의 운동 모델에서는 agent 사이에 양의 거리가 유지된다.</strong> 증강된 그래프의 각 간선을
-                            일정한 속도로 지나면 두 agent의 그래프 거리는 항상{" "}
-                            <InlineMath math="2\delta \cdot v_{\min}/v_{\max} > 0"/> 이상이다(아래 정리 2). 이 페이지의 구현은 머물렀다가
-                            이동하는 방식으로 스케줄을 실행하므로 모델이 다르다. 하한이 성립하지 않는 경우는 정리 2 뒤에 적었다.
+                            <strong>agent 사이에 양의 거리가 유지된다.</strong> agent는 증강된 그래프의 각 간선을 일정한 속도로
+                            지나고, 두 agent의 그래프 거리는 항상{" "}
+                            <InlineMath math="2\delta \cdot v_{\min}/v_{\max} > 0"/> 이상이다(아래 정리 2).{" "}
+                            <InlineMath math="v_{\min}"/>과 <InlineMath math="v_{\max}"/>는 실제로 움직인 속도의 최솟값과 최댓값이므로,
+                            오래 기다리는 agent가 있으면 하한도 작아진다.
                         </li>
                         <li>
                             <strong>주어진 계획에 대해 flow time과 makespan이 최소다.</strong> 가장 이른 스케줄은 제약을 지키는 모든
@@ -204,7 +209,7 @@ const MapfPost = () => {
                     <Terms items={[
                         ["u, v", <>event vertices. Each stands for one event “agent enters a cell at discrete step s”. Waits are deleted, so an agent has one vertex per location it keeps</>],
                         ["m_1, m_2", <>safety markers, extra points on a move edge. <InlineMath math="m_1"/> lies <InlineMath math="\delta"/> past the cell being left and <InlineMath math="m_2"/> lies <InlineMath math="\delta"/> before the cell being entered</>],
-                        ["\\delta", <>distance of a safety marker from its cell, 1/4 here. The paper requires <InlineMath math="2\delta"/> to be smaller than the edge length 1. This implementation also accepts <InlineMath math="\delta = 1/2"/>, since open clouds may touch at the boundary. It rejects <InlineMath math="\delta = 0"/>, where the distance bound becomes 0</>],
+                        ["\\delta", <>distance of a safety marker from its cell, 1/4 here. It must be greater than 0, and the paper requires <InlineMath math="2\delta"/> to be smaller than the edge length 1. At <InlineMath math="\delta = 1/2"/> both markers fall on the midpoint of the edge, and an agent waiting there can be hit by the one behind it</>],
                         ["v_k", <>velocity limit of agent k in cells per time unit. The lower bound of each move constraint is a length divided by this velocity</>],
                         ["X_S \\xrightarrow{[0,0]} v_{\\mathrm{first}}", <>the constraint that fixes each agent's first event relative to the start event <InlineMath math="X_S"/>. The interval <InlineMath math="[0,0]"/> makes its time 0</>],
                         ["[\\mathrm{LB}, \\infty]", <>a simple temporal constraint: the time of the tail plus the lower bound is at most the time of the head. The three type-1 pieces use length divided by velocity, and type-2 edges use 0</>],
@@ -224,7 +229,7 @@ const MapfPost = () => {
                     <Terms items={[
                         ["u, v", <>사건 정점. “agent가 이산 스텝 s에 셀로 들어간다”는 사건 하나를 나타낸다. 대기를 지웠으므로 남은 위치마다 하나씩 있다</>],
                         ["m_1, m_2", <>안전 마커. 이동 간선 위에 추가한 점이다. <InlineMath math="m_1"/>은 떠나는 셀에서 <InlineMath math="\delta"/>만큼 지난 곳, <InlineMath math="m_2"/>는 들어갈 셀의 <InlineMath math="\delta"/> 앞에 있다</>],
-                        ["\\delta", <>셀에서 안전 마커까지의 거리. 여기서는 1/4이다. 논문은 <InlineMath math="2\delta"/>가 간선 길이 1보다 작아야 한다고 정한다. 이 구현은 <InlineMath math="\delta = 1/2"/>도 받는다. 열린 cloud끼리는 경계가 닿아도 되기 때문이다. 거리 하한이 0이 되는 <InlineMath math="\delta = 0"/>은 거부한다</>],
+                        ["\\delta", <>셀에서 안전 마커까지의 거리. 여기서는 1/4이다. 0보다 커야 하고, 논문의 조건에 따라 <InlineMath math="2\delta"/>가 간선 길이 1보다 작아야 한다. <InlineMath math="\delta = 1/2"/>이면 두 마커가 간선의 중점에서 겹치고, 거기서 기다리는 agent에 뒤따르는 agent가 부딪힐 수 있다</>],
                         ["v_k", <>agent k의 속도 한계(단위 시간당 칸 수). 이동 제약의 하한은 길이를 이 속도로 나눈 값이다</>],
                         ["X_S \\xrightarrow{[0,0]} v_{\\mathrm{first}}", <>각 agent의 첫 사건을 시작 사건 <InlineMath math="X_S"/>에 고정하는 제약. 구간이 <InlineMath math="[0,0]"/>이므로 시각은 0이다</>],
                         ["[\\mathrm{LB}, \\infty]", <>simple temporal constraint. 꼬리의 시각에 하한을 더한 값이 머리의 시각을 넘지 않아야 한다. type-1의 세 조각은 길이를 속도로 나눈 값을 하한으로 쓰고, type-2의 하한은 0이다</>],
@@ -246,8 +251,8 @@ const MapfPost = () => {
    improves nothing stops the loop. expanded_nodes counts strict improvements only.
    (−∞ + lb stays −∞, so an edge out of an unrelaxed vertex never fires.)
 # ── execute: uniform velocity model ────────────────────────────────────────
-7  dwell at c_i until D_i = t(c_{i+1}) − 1/v_k, then traverse at exactly v_k;
-   a final cell is dwelled in forever`}
+7  pass m1 at t(c_i) + δ/v_k and m2 at t(c_{i+1}) − δ/v_k, at constant speed on each
+   piece; stay on the final cell`}
             />
             <T
                 en={<ol>
@@ -269,8 +274,9 @@ const MapfPost = () => {
                     <li>All edges are relaxed in construction order until a pass changes nothing. The graph is acyclic (Theorem 1),
                         so this ends with a finite time at every vertex. The result is{" "}
                         <InlineMath math="t(v) = -\mathrm{dist}(v, X_S)"/>, the earliest schedule.</li>
-                    <li>In execution an agent stays on its cell until the next arrival time minus its own travel time, moves at{" "}
-                        <InlineMath math="v_k"/>, and stays on its last cell. The paper also extends the method to robots that must
+                    <li>In the earliest schedule a marker time follows directly from the arrival next to it. An agent therefore drives
+                        at <InlineMath math="v_k"/> near cells and at <InlineMath math="v_k"/> or slower between the two markers. It
+                        stays on its last cell. The paper also extends the method to robots that must
                         turn in place, with orientation vertices and rotate actions. That extension is not implemented here.</li>
                 </ol>}
                 ko={<ol>
@@ -290,8 +296,9 @@ const MapfPost = () => {
                     <li>한 패스에서 아무것도 바뀌지 않을 때까지 모든 간선을 만든 순서대로 완화한다. 그래프가 acyclic이므로(정리 1) 모든
                         정점의 시각이 유한한 값으로 정해지고 끝난다. 결과는{" "}
                         <InlineMath math="t(v) = -\mathrm{dist}(v, X_S)"/>, 즉 가장 이른 스케줄이다.</li>
-                    <li>실행할 때 agent는 다음 도착 시각에서 자기 이동 시간을 뺀 시각까지 셀에 머물고, <InlineMath math="v_k"/>로
-                        이동하며, 마지막 셀에 도착하면 계속 머문다. 논문은 제자리에서 회전해야 하는 robot을 위해 orientation 정점과
+                    <li>가장 이른 스케줄에서는 마커를 지나는 시각이 옆 셀의 도착 시각에서 바로 나온다. 그래서 agent는 셀 근처에서{" "}
+                        <InlineMath math="v_k"/>로, 두 마커 사이에서는 <InlineMath math="v_k"/>나 그보다 느린 속도로 움직인다. 마지막
+                        셀에 도착하면 계속 머문다. 논문은 제자리에서 회전해야 하는 robot을 위해 orientation 정점과
                         rotate 동작을 넣은 확장도 다루지만 여기서는 구현하지 않았다.</li>
                 </ol>}
             />
@@ -381,14 +388,13 @@ const MapfPost = () => {
                         <InlineMath math="\blacksquare"/>
                     </p>
                     <p>
-                        <strong>Execution on this page.</strong> The implementation lets an agent stay on its cell and then move at its
-                        velocity limit. If the earlier visitor has to stay on a shared cell, it is still there when its scheduled marker
-                        time <InlineMath math="T(m_1^{j})"/> passes, and the argument above fails. The presets contain no such case, and on{" "}
-                        <code>tee01_head_on_timed</code> the smallest distance is 0.5, equal to <InlineMath math="2\delta"/>. It does
-                        happen when three agents follow each other. Put agents at (10,5), (10,4) and (10,3) on <code>open01</code>, all
-                        moving right by 8 cells, with velocities 1/4, 1 and 1. The third agent reaches (10,5) at time 2, while the second
-                        stays there until 4.25. The paper's model avoids this because the second agent leaves the cloud on time and
-                        crosses the middle of the edge slowly.
+                        <strong>Why waiting on a cell is not allowed.</strong> The proof needs <InlineMath math="j"/> to pass its marker at
+                        the scheduled time. An agent that stays on a shared cell and then moves at full speed would reach the next cell on
+                        time too, but it would still be on the shared cell when <InlineMath math="k"/> is let in. Take three agents at
+                        (10,5), (10,4) and (10,3) on <code>open01</code>, all moving right by 8 cells, with velocities 1/4, 1 and 1. The
+                        third agent reaches (10,5) at time 2. The second must not reach (10,6) before 5.25, so if it waited on (10,5) the
+                        two would collide. Leaving the cloud at once and crossing the middle of the edge slowly keeps them at distance at
+                        least 1/14, which equals the bound for the speeds driven here.
                     </p>
                     </>}
                     ko={<>
@@ -425,13 +431,12 @@ const MapfPost = () => {
                         <InlineMath math="\blacksquare"/>
                     </p>
                     <p>
-                        <strong>이 페이지의 실행 방식.</strong> 구현에서는 agent가 셀에 머물다가 속도 한계로 이동한다. 먼저 온 agent가 공유
-                        셀에 머물러야 하면, 스케줄상 마커 시각 <InlineMath math="T(m_1^{j})"/>가 지나도 아직 셀에 남아 있어 위 논리가 성립하지
-                        않는다. preset에는 이런 경우가 없고, <code>tee01_head_on_timed</code>에서 가장 작은 거리는{" "}
-                        <InlineMath math="2\delta"/>와 같은 0.5다. 하지만 세 agent가 줄지어 가면 이런 일이 생긴다. <code>open01</code>의 (10,5),
-                        (10,4), (10,3)에서 속도 1/4, 1, 1인 agent가 각각 오른쪽으로 8칸 이동한다고 하자. 세 번째 agent는 시각 2에 (10,5)에
-                        도착하는데 두 번째 agent는 4.25까지 그 셀에 머문다. 논문의 모델에서는 두 번째 agent가 제때 cloud를 벗어나 간선 가운데를
-                        천천히 지나므로 이런 충돌이 없다.
+                        <strong>셀 위에서 기다리면 안 되는 이유.</strong> 증명에는 <InlineMath math="j"/>가 예정된 시각에 마커를 지난다는
+                        조건이 필요하다. 공유 셀에 머물다가 최고 속도로 이동해도 다음 셀에는 제시간에 도착한다. 하지만{" "}
+                        <InlineMath math="k"/>가 들어올 때 아직 공유 셀에 남아 있게 된다. <code>open01</code>의 (10,5), (10,4), (10,3)에서
+                        속도 1/4, 1, 1인 agent가 각각 오른쪽으로 8칸 이동한다고 하자. 세 번째 agent는 시각 2에 (10,5)에 도착한다. 두 번째
+                        agent는 5.25 전에 (10,6)에 도착할 수 없으므로, (10,5)에서 기다린다면 둘은 충돌한다. 바로 cloud를 벗어나 간선의
+                        가운데를 천천히 지나면 거리는 1/14 이상으로 유지된다. 이 값은 여기서 실제로 움직인 속도로 계산한 하한과 같다.
                     </p>
                     </>}
                 />
@@ -443,19 +448,18 @@ const MapfPost = () => {
                     <p>
                         The sandbox below runs the planner in your browser. Draw walls, drag a numbered dot or its ring to move a
                         start or goal, or add agents, and it re-plans and replays from time 0. The planning phase is compressed into the
-                        first few seconds. The schedule is then played in a fixed time window, with agents standing still or moving at
-                        their own velocity.
+                        first few seconds. The schedule is then played in a fixed time window. An agent that has to wait slows down between
+                        two cells.
                     </p>
                     <ul>
                         <li><code>open01_swap_timed</code>: both agents move one cell per time unit and the schedule equals the discrete
                             plan, with sum 30 and makespan 16 as in CBS. One agent takes a detour to avoid the head-on swap.</li>
-                        <li><code>open01_cross_timed</code>: agent 1 is twice as fast. It stays at (9,9) until 7.875 and reaches the
+                        <li><code>open01_cross_timed</code>: agent 1 is twice as fast. It passes (9,9) at 4, slows down, and reaches the
                             shared cell (10,9) at <InlineMath math="8 + \delta/1 + \delta/2 = 8.375"/>. The slower agent never waits. The sum
                             is 28.375, against 33 for the discrete plan, and the makespan is the slower agent's 16.</li>
                         <li><code>tee01_head_on_timed</code>: the discrete plan makes agent 0 wait one full step at (1,2). Here agent 1
-                            leaves (1,3) at t = 2 and passes its marker at 2.25, so agent 0 arrives at 2.5 instead of 3. The sum is 10.5
-                            instead of 11, and the smallest distance is <InlineMath math="0.5 = 2\delta"/>, first reached at{" "}
-                            <InlineMath math="t = 2"/>.</li>
+                            passes (1,3) at t = 2 and then its marker at 2.25, so agent 0 arrives at 2.5 instead of 3. The sum is 10.5
+                            instead of 11, and the smallest distance between the agents is 0.375, at <InlineMath math="t = 2"/>.</li>
                         <li><code>pocket01_swap_timed</code>: one agent takes the detour through the pocket at unit velocity, with sum 10.
                             Doubling both velocities halves every time.</li>
                         <li><code>maze01_two_timed</code>: velocities 1 and 1/4 through one gap. The slower agent determines the makespan,
@@ -467,17 +471,17 @@ const MapfPost = () => {
                     <p>
                         아래 sandbox는 planner를 브라우저에서 직접 실행한다. 벽을 그리거나, 번호가 적힌 점이나 링을 끌어 start/goal을 옮기거나,
                         agent를 추가하면 다시 계획하고 시각 0부터 재생한다. 계획 과정은 처음 몇 초로 압축되고, 이어서 스케줄이 정해진 길이의
-                        시간 안에 재생된다. agent는 셀에 머물거나 자기 속도로 이동한다.
+                        시간 안에 재생된다. 기다려야 하는 agent는 두 셀 사이에서 느려진다.
                     </p>
                     <ul>
                         <li><code>open01_swap_timed</code>: 둘 다 단위 시간당 한 칸을 가고 스케줄이 이산 계획과 같다. 합 30, makespan 16으로
                             CBS와 같은 값이다. 한 agent가 우회해 정면 교환을 피한다.</li>
-                        <li><code>open01_cross_timed</code>: agent 1이 두 배 빠르다. (9,9)에 7.875까지 머물다가{" "}
+                        <li><code>open01_cross_timed</code>: agent 1이 두 배 빠르다. 시각 4에 (9,9)를 지난 뒤 느려져서{" "}
                             <InlineMath math="8 + \delta/1 + \delta/2 = 8.375"/>에 공유 셀 (10,9)에 도착한다. 느린 agent는 한 번도 기다리지
                             않는다. 합은 28.375로 이산 계획의 33보다 작고, makespan은 느린 agent의 16이다.</li>
                         <li><code>tee01_head_on_timed</code>: 이산 계획에서는 agent 0이 (1,2)에서 한 스텝을 통째로 기다린다. 여기서는 agent 1이
-                            t = 2에 (1,3)을 떠나 2.25에 마커를 지나므로 agent 0이 3이 아니라 2.5에 도착한다. 합은 11에서 10.5로 줄고, 가장 작은
-                            거리는 <InlineMath math="0.5 = 2\delta"/>로 <InlineMath math="t = 2"/>에 처음 나온다.</li>
+                            t = 2에 (1,3)을 지나고 2.25에 마커를 지나므로 agent 0이 3이 아니라 2.5에 도착한다. 합은 11에서 10.5로 줄고, 두 agent의
+                            거리는 <InlineMath math="t = 2"/>에 0.375로 가장 작다.</li>
                         <li><code>pocket01_swap_timed</code>: 한 agent가 단위 속도로 pocket을 거쳐 우회하고 합은 10이다. 두 속도를 모두 두 배로
                             올리면 모든 시각이 절반이 된다.</li>
                         <li><code>maze01_two_timed</code>: 속도 1과 1/4인 agent가 gap 하나를 지난다. 느린 agent가 makespan 132 = 4 × 33을

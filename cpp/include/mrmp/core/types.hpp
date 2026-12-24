@@ -86,10 +86,8 @@ struct ContinuousPlanResult {
 // wait actions removed (consecutive cells are adjacent; every move edge has unit
 // length). times[k][i] is the earliest arrival time at routes[k][i]; times[k][0]
 // is 0 for every agent (every start event is pinned to t = 0 by the STN source).
-// Execution under the uniform velocity model: an agent dwells on a cell until its
-// departure (arrival of the next location minus l(e)/vmax) and traverses at exactly
-// vmax — so arrival lands exactly on the scheduled time. cost is the sum over
-// agents of their goal arrival times (the flow-time analogue), makespan t(X_F).
+// timed_position below turns a route and its times into a motion. cost is the sum
+// over agents of their goal arrival times (the flow time), makespan t(X_F).
 struct TimedPlanResult {
   bool success = false;
   std::vector<std::vector<Cell>> routes;
@@ -98,6 +96,43 @@ struct TimedPlanResult {
   double makespan = 0.0;
   PlanStats stats;
 };
+
+// (row, col) of an agent at time tau, in cell units, while it executes a timed route.
+//
+// Safety markers sit `delta` after the start and `delta` before the end of every unit
+// edge, and the agent crosses each of the three pieces at a constant speed: the two
+// outer ones at vmax, the middle one in whatever time is left. A wait therefore becomes
+// a slower middle piece and never a stop on a cell, because an agent stopped there would
+// still be inside the cell's safety zone when the next visitor is let in.
+//
+// `times` alone fixes the marker times: in the earliest schedule the exit marker depends
+// only on the arrival before it, and an arrival only on the entry marker before it, so
+// both lie exactly delta / vmax away from an arrival.
+inline Point timed_position(const std::vector<Cell>& route, const std::vector<double>& times,
+                            double vmax, double delta, double tau) {
+  const auto point = [](const Cell& c) {
+    return Point{static_cast<double>(c.row), static_cast<double>(c.col)};
+  };
+  if (tau <= times.front()) return point(route.front());
+  for (size_t i = 0; i + 1 < times.size(); ++i) {
+    const double arrive = times[i + 1];
+    if (tau >= arrive) continue;
+    const double exit_marker = times[i] + delta / vmax;
+    const double entry_marker = arrive - delta / vmax;
+    double frac = 0.0;
+    if (tau < exit_marker) {
+      frac = (tau - times[i]) * vmax;
+    } else if (tau < entry_marker) {
+      frac = delta + (1.0 - 2.0 * delta) * (tau - exit_marker) / (entry_marker - exit_marker);
+    } else {
+      frac = 1.0 - (arrive - tau) * vmax;
+    }
+    const Point a = point(route[i]);
+    const Point b = point(route[i + 1]);
+    return Point{a.x + (b.x - a.x) * frac, a.y + (b.y - a.y) * frac};
+  }
+  return point(route.back());
+}
 
 // A state serializes to trace as a numeric JSON array of two numbers (cell pair
 // for grid algorithms, world-point pair when planning_started says coords=world);

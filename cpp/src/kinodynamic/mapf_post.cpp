@@ -18,17 +18,17 @@ core::TimedPlanResult MapfPost::plan(const DiscreteSpace& space,
                                      const std::vector<core::AgentTask>& tasks,
                                      core::TraceRecorder* recorder) {
   const double delta = params_.get_float("delta");
-  // The config range already clamps into [0.0, 0.5]; the paper's condition is strict
-  // positivity — delta = 0 would collapse every safety marker onto its location vertex and
-  // void Theorem 2's positive bound.
-  if (!(delta > 0.0)) {
-    throw std::runtime_error("mapf_post: delta must be > 0");
+  // Config ranges are inclusive, the paper's condition is not: delta = 0 collapses every
+  // safety marker onto its location, delta = 0.5 collapses the two markers of an edge onto
+  // each other, and either one voids Theorem 2's positive bound.
+  if (!(delta > 0.0 && delta < 0.5)) {
+    throw std::runtime_error("mapf_post: delta must be in (0, 0.5)");
   }
 
   // The underlying discrete plan: CBS runs SILENTLY (recorder = nullptr) — this branch's
   // trace carries only the schedule it produces, and its own metric counts STN relaxations,
-  // not the base search's expansions. A budget hit or an exhausted tree is inherited
-  // honestly as "no plan to post-process".
+  // not the base search's expansions. A budget hit or an exhausted tree is reported
+  // as "no plan to post-process".
   core::MultiPlanResult base = search::Cbs(params_).plan(space, tasks, nullptr);
   if (!base.success) {
     if (recorder != nullptr) {

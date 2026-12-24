@@ -1,7 +1,6 @@
-// MAPF-POST: what a plan is worth once it has a clock — the byte-exact mirror of
-// python/tests/test_mapf_post.py. Same pinned numbers (dyadic rationals everywhere, so both
-// languages round nothing), same safety property checked on the schedules themselves, same
-// honest failure. Mirrors the Python case for case.
+// MAPF-POST: what a plan is worth once it has a clock. Mirrors python/tests/test_mapf_post.py
+// case for case: same pinned numbers (dyadic rationals everywhere, so the times round
+// nothing), same safety property checked on the executed motion, same failure report.
 
 #include <gtest/gtest.h>
 
@@ -78,50 +77,14 @@ double at(const core::TimedPlanResult& r, size_t agent, const core::Cell& cell) 
   throw std::runtime_error("cell is not on that route");
 }
 
-// When that agent leaves the cell (the next arrival minus its own traversal l/v). The Type-2
-// precedence reads this instant plus delta/v, never the arrival itself.
-double departure(const core::TimedPlanResult& r, size_t agent, const core::Cell& cell, double v) {
-  for (size_t i = 0; i + 1 < r.routes[agent].size(); ++i) {
-    if (r.routes[agent][i] == cell) return r.times[agent][i + 1] - 1.0 / v;
-  }
-  throw std::runtime_error("cell is not a departed location on that route");
-}
-
-// Where an agent is at time tau under the uniform velocity model: dwell until its departure,
-// then traverse at exactly v. Cell indices are coordinates (grid distance = position
-// distance here), and a position is piecewise-linear with breakpoints only at arrivals and
-// departures — so evaluating every breakpoint is exact, not sampled.
-core::Point position(const core::TimedPlanResult& r, size_t agent, double v, double tau) {
-  const auto& route = r.routes[agent];
-  const auto& times = r.times[agent];
-  if (tau <= 0.0)
-    return core::Point{static_cast<double>(route.front().row), static_cast<double>(route.front().col)};
-  if (tau >= times.back())
-    return core::Point{static_cast<double>(route.back().row), static_cast<double>(route.back().col)};
-  for (size_t i = 0; i + 1 < route.size(); ++i) {
-    const double arrive = times[i + 1];
-    const double depart = arrive - 1.0 / v;
-    if (tau < depart)
-      return core::Point{static_cast<double>(route[i].row), static_cast<double>(route[i].col)};
-    if (tau < arrive) {
-      const double frac = (tau - depart) * v;
-      const double dr = static_cast<double>(route[i + 1].row - route[i].row);
-      const double dc = static_cast<double>(route[i + 1].col - route[i].col);
-      return core::Point{static_cast<double>(route[i].row) + dr * frac,
-                         static_cast<double>(route[i].col) + dc * frac};
-    }
-  }
-  throw std::runtime_error("unreachable: tau lies inside the schedule");
-}
-
 // The open time interval during which that agent lies strictly INSIDE the radius-delta cloud
-// of one retained location (a final cell never leaves, so it stays unbounded).
+// of one retained location: from the entry marker before it to the exit marker after it (a
+// final cell never leaves, so it stays unbounded).
 std::pair<double, double> cloud(const core::TimedPlanResult& r, size_t agent, double v,
                                size_t index) {
   const double enter = r.times[agent][index] - kDelta / v;
   if (index + 1 >= r.times[agent].size()) return {enter, std::numeric_limits<double>::infinity()};
-  const double depart = r.times[agent][index + 1] - 1.0 / v;
-  return {enter, depart + kDelta / v};
+  return {enter, r.times[agent][index] + kDelta / v};
 }
 
 // Tightest gap between the two visitors' cloud intervals over every shared cell. Negative
@@ -145,35 +108,65 @@ double cloud_gap(const core::TimedPlanResult& r, const std::vector<double>& vmax
   return worst;
 }
 
+// Exact minimum distance |drow| + |dcol| over the whole execution and when it happens.
+// Positions are piecewise linear in time with breakpoints only at arrivals and markers.
+// Between two breakpoints the distance is a sum of absolute values of linear functions, so
+// its minimum lies at an end or where one of the two coordinates changes sign.
 std::pair<double, double> min_graph_distance(const core::TimedPlanResult& r,
                                              const std::vector<double>& vmax) {
-  std::vector<double> points{0.0};
-  double horizon = 0.0;
+  std::vector<double> taus{0.0};
   for (size_t k = 0; k < r.times.size(); ++k) {
-    for (size_t i = 0; i < r.times[k].size(); ++i) {
-      points.push_back(r.times[k][i]);
-      if (i > 0) points.push_back(r.times[k][i] - 1.0 / vmax[k]);
+    const double margin = kDelta / vmax[k];
+    for (double t : r.times[k]) {
+      taus.push_back(t);
+      if (t < r.times[k].back()) taus.push_back(t + margin);
+      if (t > 0.0) taus.push_back(t - margin);
     }
-    horizon = std::max(horizon, r.times[k].back());
   }
-  std::sort(points.begin(), points.end());
+  std::sort(taus.begin(), taus.end());
+  const auto offset = [&](size_t i, size_t j, double tau) {
+    const core::Point a = core::timed_position(r.routes[i], r.times[i], vmax[i], kDelta, tau);
+    const core::Point b = core::timed_position(r.routes[j], r.times[j], vmax[j], kDelta, tau);
+    return core::Point{a.x - b.x, a.y - b.y};
+  };
   double best = std::numeric_limits<double>::infinity();
   double at_time = 0.0;
-  for (double tau : points) {
-    if (tau > horizon) continue;
-    for (size_t i = 0; i < r.routes.size(); ++i) {
-      for (size_t j = i + 1; j < r.routes.size(); ++j) {
-        const core::Point a = position(r, i, vmax[i], tau);
-        const core::Point b = position(r, j, vmax[j], tau);
-        const double d = std::abs(a.x - b.x) + std::abs(a.y - b.y);
-        if (d < best) {
-          best = d;
-          at_time = tau;
+  for (size_t i = 0; i < r.routes.size(); ++i) {
+    for (size_t j = i + 1; j < r.routes.size(); ++j) {
+      for (size_t n = 0; n + 1 < taus.size(); ++n) {
+        const double lo = taus[n];
+        const double hi = taus[n + 1];
+        const core::Point at_lo = offset(i, j, lo);
+        const core::Point at_hi = offset(i, j, hi);
+        std::vector<double> candidates{lo, hi};
+        if (at_lo.x * at_hi.x < 0) candidates.push_back(lo + (hi - lo) * at_lo.x / (at_lo.x - at_hi.x));
+        if (at_lo.y * at_hi.y < 0) candidates.push_back(lo + (hi - lo) * at_lo.y / (at_lo.y - at_hi.y));
+        for (double tau : candidates) {
+          const core::Point d = offset(i, j, tau);
+          if (std::abs(d.x) + std::abs(d.y) < best) {
+            best = std::abs(d.x) + std::abs(d.y);
+            at_time = tau;
+          }
         }
       }
     }
   }
   return {best, at_time};
+}
+
+// Slowest over fastest speed on any piece of any edge. Theorem 2's v_min and v_max are the
+// speeds actually driven; a wait slows the middle of an edge below the limit.
+double speed_ratio(const core::TimedPlanResult& r, const std::vector<double>& vmax) {
+  double slowest = *std::min_element(vmax.begin(), vmax.end());
+  double fastest = *std::max_element(vmax.begin(), vmax.end());
+  for (size_t k = 0; k < r.times.size(); ++k) {
+    for (size_t i = 0; i + 1 < r.times[k].size(); ++i) {
+      const double span = r.times[k][i + 1] - r.times[k][i] - 2.0 * kDelta / vmax[k];
+      slowest = std::min(slowest, (1.0 - 2.0 * kDelta) / span);
+      fastest = std::max(fastest, (1.0 - 2.0 * kDelta) / span);
+    }
+  }
+  return slowest / fastest;
 }
 
 }  // namespace
@@ -187,12 +180,14 @@ TEST(MapfPost, ContractMatchesConfig) {
   EXPECT_EQ(config().get_int("max_ct_expansions"), 256);
 }
 
-TEST(MapfPost, DeltaZeroIsRefusedRatherThanSilentlyUnsafe) {
-  // The declared range includes 0 (a config may declare it), but a collapsed marker voids
-  // the safety bound, so the planner itself refuses it instead of scheduling unsafely.
-  kinodynamic::MapfPost planner(config_with_delta(0.0));
+TEST(MapfPost, DeltaAtEitherEndOfTheRangeIsRefused) {
+  // Config ranges are inclusive, but 0 puts every marker on its cell and 0.5 puts both
+  // markers of an edge on its midpoint. Neither leaves a positive distance bound.
   ScenarioSetup s = scenario("pocket01_swap_timed");
-  EXPECT_THROW(planner.plan(s.grid, s.tasks, nullptr), std::runtime_error);
+  for (const double delta : {0.0, 0.5}) {
+    kinodynamic::MapfPost planner(config_with_delta(delta));
+    EXPECT_THROW(planner.plan(s.grid, s.tasks, nullptr), std::runtime_error) << delta;
+  }
 }
 
 TEST(MapfPost, SingleAgentScalesTimeByItsOwnVelocity) {
@@ -235,7 +230,7 @@ TEST(MapfPost, UnitVelocityReproducesTheDiscretePlanExactly) {
 TEST(MapfPost, WaitsAreDroppedAndStepsOnlyOrderTheEdges) {
   // The discrete plan behind tee01_head_on spends a whole step waiting at (1,2); the route
   // keeps one entry per LOCATION and its arrival times stop counting steps. And dropping the
-  // wait is exactly what continuous execution buys back: agent 1 leaves (1,3) at t = 2 and
+  // wait is exactly what continuous execution buys back: agent 1 passes (1,3) at t = 2 and
   // its marker clears a delta later, so agent 0 arrives at 2.5 instead of step 3 — the pair
   // sums to 10.5 where the discrete plan cost 11.
   kinodynamic::MapfPost planner(config());
@@ -248,17 +243,16 @@ TEST(MapfPost, WaitsAreDroppedAndStepsOnlyOrderTheEdges) {
   EXPECT_DOUBLE_EQ(r.makespan, 6.0);
 }
 
-TEST(MapfPost, AWiderMarkerGivesTheDiscreteTimingBack) {
-  // The same instance with delta = 0.5 (the largest legal value): the two markers around a
-  // shared cell now need 2 * 0.5 = 1 time unit of separation at v = 1 — exactly the whole
-  // step the discrete plan had already spent waiting. The schedule relaxes back to those
-  // steps, which is what "this constraint no longer binds" means physically.
-  kinodynamic::MapfPost planner(config_with_delta(0.5));
+TEST(MapfPost, AWiderMarkerGivesBackPartOfTheWait) {
+  // The same instance with delta = 0.375: the two markers around a shared cell need
+  // 2 * 0.375 = 0.75 time units of separation at v = 1, so agent 0 reaches (1,3) at 2.75.
+  // As delta approaches 0.5 the arrival approaches the discrete plan's step 3.
+  kinodynamic::MapfPost planner(config_with_delta(0.375));
   ScenarioSetup s = scenario("tee01_head_on_timed");
   core::TimedPlanResult r = planner.plan(s.grid, s.tasks, nullptr);
   ASSERT_TRUE(r.success);
-  EXPECT_EQ(r.times[0], (std::vector<double>{0.0, 1.0, 3.0, 4.0, 5.0}));
-  EXPECT_DOUBLE_EQ(r.cost, 11.0);
+  EXPECT_EQ(r.times[0], (std::vector<double>{0.0, 1.0, 2.75, 3.75, 4.75}));
+  EXPECT_DOUBLE_EQ(r.cost, 10.75);
 }
 
 TEST(MapfPost, TheFastAgentIsHeldUntilTheSlowOneClears) {
@@ -278,9 +272,9 @@ TEST(MapfPost, TheFastAgentIsHeldUntilTheSlowOneClears) {
   for (int t = 0; t <= 16; ++t) tight.push_back(static_cast<double>(t));
   EXPECT_EQ(r.times[0], tight);
   EXPECT_DOUBLE_EQ(at(r, 1, core::Cell{9, 9}), 4.0);
-  // Agent 0 leaves the shared cell at T(next) - l/v = 9 - 1 = 8 and its marker clears at
-  // 8 + delta/1; agent 1 needs another delta/v of its own on top of that.
-  EXPECT_DOUBLE_EQ(departure(r, 0, core::Cell{10, 9}, s.tasks[0].vmax), 8.0);
+  // Agent 0 passes the shared cell at 8 and its exit marker at 8 + delta/1; agent 1 needs
+  // another delta/v of its own on top of that.
+  EXPECT_DOUBLE_EQ(at(r, 0, core::Cell{10, 9}), 8.0);
   EXPECT_DOUBLE_EQ(at(r, 1, core::Cell{10, 9}), 8.375);
   // Sum 28.375 against the discrete plan's 33: the fast agent finishes in 12.375 of its own
   // time units while the slow one still needs its full 16 — makespan is the slower clock.
@@ -292,7 +286,7 @@ TEST(MapfPost, TheFastAgentIsHeldUntilTheSlowOneClears) {
 TEST(MapfPost, ASlowAgentStretchesEverythingBehindIt) {
   // The same maze swap at v = 1 and v = 1/4. The slow agent needs four time units per cell,
   // so its marker leaves a shared cell a whole unit after it does — the fast one's arrival
-  // there is pushed from step 23 to 89.25 (the slow agent departs at 88 and its marker
+  // there is pushed from step 23 to 89.25 (the slow agent passes at 88 and its marker
   // clears at 88 + 0.25/0.25 = 89). The fast agent still finishes in 99.25 of ITS units; the
   // makespan is the slow agent's 132 = 4 x 33.
   kinodynamic::MapfPost planner(config());
@@ -333,11 +327,9 @@ TEST(MapfPost, ScalingBothVelocitiesScalesTimeAndNothingElse) {
 }
 
 TEST(MapfPost, EverySharedCellStaysProtected) {
-  // Theorem 2, checked on the schedules instead of trusted: for every cell two routes share,
-  // the two visitors' protected clouds are disjoint in time (a negative gap would mean
-  // overlap), and equivalently the grid-graph distance never falls under 2*delta*v_min/v_max.
-  // Both are evaluated at every breakpoint of the piecewise-linear motion, so they are exact
-  // minima rather than samples.
+  // Theorem 2, checked on the motion instead of trusted: for every cell two routes share, the
+  // two visitors' protected clouds are disjoint in time (a negative gap would mean overlap),
+  // and the distance never falls under 2*delta*v_min/v_max.
   kinodynamic::MapfPost planner(config());
   for (const std::string name : {"open01_cross_timed", "open01_swap_timed", "pocket01_swap_timed",
                                  "tee01_head_on_timed", "maze01_two_timed"}) {
@@ -346,31 +338,50 @@ TEST(MapfPost, EverySharedCellStaysProtected) {
     ASSERT_TRUE(r.success) << name;
     const std::vector<double> vmax = vmax_of(s.tasks);
     EXPECT_GE(cloud_gap(r, vmax), 0.0) << name;
-    const double bound =
-        2 * kDelta * std::min(vmax[0], vmax[1]) / std::max(vmax[0], vmax[1]);
+    const double bound = 2 * kDelta * speed_ratio(r, vmax);
     const auto [distance, when] = min_graph_distance(r, vmax);
     EXPECT_GE(distance, bound - 1e-9) << name << " at t=" << when;
   }
 }
 
-TEST(MapfPost, TheBoundIsTightExactlyWhereAType2EdgeBinds) {
-  // On the unit-velocity tee junction the minimum distance is EXACTLY 2*delta (0.5): the
-  // later visitor reaches its marker at the instant the earlier one passes its own, which is
-  // what "this precedence binds" means physically. The crossing pair's bound is looser
-  // (v_min/v_max = 1/2) and not even reached — safety there comes with margin, and the test
-  // says so instead of pretending every constraint binds.
+TEST(MapfPost, AWaitingAgentLeavesTheCellBeforeTheNextOneEnters) {
+  // Three agents in a line, slowest in front. Agent 1 has to wait for agent 0 right after
+  // (10,5), and agent 2 is scheduled into (10,5) as soon as agent 1 passes its exit marker.
+  // If agent 1 spent the wait standing on the cell, agent 2 would run into it at t = 2;
+  // slowing down between the markers keeps the clouds apart, and the closest approach meets
+  // Theorem 2's bound with equality.
   kinodynamic::MapfPost planner(config());
-  ScenarioSetup tee = scenario("tee01_head_on_timed");
-  core::TimedPlanResult t = planner.plan(tee.grid, tee.tasks, nullptr);
-  ASSERT_TRUE(t.success);
-  const auto tight = min_graph_distance(t, vmax_of(tee.tasks));
-  EXPECT_DOUBLE_EQ(tight.first, 0.5);
-  EXPECT_DOUBLE_EQ(tight.second, 2.0);
+  ScenarioSetup s = scenario("open01_cross_timed");
+  const std::vector<core::AgentTask> tasks{
+      core::AgentTask{core::Cell{10, 5}, core::Cell{10, 13}, 0.25},
+      core::AgentTask{core::Cell{10, 4}, core::Cell{10, 12}, 1.0},
+      core::AgentTask{core::Cell{10, 3}, core::Cell{10, 11}, 1.0}};
+  core::TimedPlanResult r = planner.plan(s.grid, tasks, nullptr);
+  ASSERT_TRUE(r.success);
+  const std::vector<double> vmax = vmax_of(tasks);
+  EXPECT_DOUBLE_EQ(at(r, 1, core::Cell{10, 5}), 1.25);
+  EXPECT_DOUBLE_EQ(at(r, 1, core::Cell{10, 6}), 5.25);
+  EXPECT_DOUBLE_EQ(at(r, 2, core::Cell{10, 5}), 2.0);
+  EXPECT_GE(cloud_gap(r, vmax), 0.0);
+  const double distance = min_graph_distance(r, vmax).first;
+  EXPECT_NEAR(distance, 1.0 / 14.0, 1e-12);
+  EXPECT_NEAR(distance, 2 * kDelta * speed_ratio(r, vmax), 1e-12);
+}
 
-  ScenarioSetup cross = scenario("open01_cross_timed");
-  core::TimedPlanResult c = planner.plan(cross.grid, cross.tasks, nullptr);
-  ASSERT_TRUE(c.success);
-  EXPECT_GT(min_graph_distance(c, vmax_of(cross.tasks)).first, 2 * kDelta * (1.0 / 2.0));
+TEST(MapfPost, AWaitSlowsTheMiddleOfTheEdge) {
+  // tee01: agent 0 has 1.5 time units for the edge (1,2) -> (1,3). It covers the first and
+  // last quarter at v = 1 and the half in between in the remaining 1.0.
+  kinodynamic::MapfPost planner(config());
+  ScenarioSetup s = scenario("tee01_head_on_timed");
+  core::TimedPlanResult r = planner.plan(s.grid, s.tasks, nullptr);
+  ASSERT_TRUE(r.success);
+  const std::vector<std::pair<double, double>> expected{
+      {0.0, 1.0}, {1.25, 2.25}, {1.75, 2.5}, {2.25, 2.75}, {2.5, 3.0}, {99.0, 5.0}};
+  for (const auto& [tau, col] : expected) {
+    const core::Point p = core::timed_position(r.routes[0], r.times[0], 1.0, kDelta, tau);
+    EXPECT_DOUBLE_EQ(p.x, 1.0) << tau;
+    EXPECT_DOUBLE_EQ(p.y, col) << tau;
+  }
 }
 
 TEST(MapfPost, NoPlanToPostProcessIsReportedAsAFailure) {

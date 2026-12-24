@@ -2,7 +2,7 @@ import {Fragment, useMemo, useRef} from "react";
 import {Circle, Group, Layer, Line, Rect, Shape, Stage, Text} from "react-konva";
 import Konva from "konva";
 import {GridMap, worldToCellFloat} from "../../libs/grid";
-import {AGENT_COLORS, CONFLICT_COLOR, MultiTimeline} from "../../libs/trace/timeline";
+import {AGENT_COLORS, CONFLICT_COLOR, MultiTimeline, timedPosition} from "../../libs/trace/timeline";
 import {Cell, Point} from "../../libs/trace/types";
 import {useCanvasColors} from "../../libs/useTheme";
 
@@ -142,7 +142,7 @@ const GridCanvas = ({map, panel, timeline, step = Infinity, execStep = null,
                                    ])
                                }}>
                             <Circle x={0} y={0} radius={isStart ? cell * 0.3 : cell * 0.36}
-                                    fill={isStart ? color : "none"} stroke={color}
+                                    fill={isStart ? color : "transparent"} stroke={color}
                                     strokeWidth={Math.max(1.2, cell * (isStart ? 0.09 : 0.08))}
                                     dash={isStart ? undefined : [cell * 0.3, cell * 0.24]}
                                     hitStrokeWidth={cell * 0.9}/>
@@ -167,25 +167,6 @@ const GridCanvas = ({map, panel, timeline, step = Infinity, execStep = null,
         const f = tau - t
         const a = path[t], b = path[t + 1]
         return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]
-    }
-
-    // timed 실행 재생 — uniform velocity model(replay.py의 timed_position 미러): departure
-    // (D_i = times[i+1] − 1/vmax)까지 cells[i]에 체류하고 그 다음에만 정확히 vmax로 이동.
-    // departure 이전에는 외삽 없이 셀 그대로다.
-    const scheduleAt = (cells: Cell[], times: number[], v: number, tau: number): Point => {
-        if (tau <= times[0]) return [cells[0][0], cells[0][1]]
-        for (let i = 0; i < times.length - 1; i++) {
-            const arrive = times[i + 1]
-            const depart = arrive - 1 / v
-            if (tau < depart) return [cells[i][0], cells[i][1]]
-            if (tau < arrive) {
-                const f = (tau - depart) * v
-                const a = cells[i], b = cells[i + 1]
-                return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]
-            }
-        }
-        const last = cells[cells.length - 1]
-        return [last[0], last[1]]
     }
 
     return (
@@ -256,13 +237,14 @@ const GridCanvas = ({map, panel, timeline, step = Infinity, execStep = null,
                     <Shape key={`e${color}`} listening={false}
                            sceneFunc={(ctx, shape) => {
                                for (const p of points) {
-                                   if (!world) {
-                                       ctx.fillRect(p[1] * cell, p[0] * cell, cell, cell)
-                                       continue
-                                   }
-                                   const [x, y] = toXY(p)
                                    ctx.beginPath()
-                                   ctx.arc(x, y, Math.max(1.6, cell * 0.18), 0, Math.PI * 2)
+                                   if (world) {
+                                       const [x, y] = toXY(p)
+                                       ctx.arc(x, y, Math.max(1.6, cell * 0.18), 0, Math.PI * 2)
+                                   } else {
+                                       ctx.rect(p[1] * cell, p[0] * cell, cell, cell)
+                                   }
+                                   // shape의 fill 색은 fillStrokeShape를 거쳐야 적용된다.
                                    ctx.fillStrokeShape(shape)
                                }
                            }}
@@ -292,7 +274,7 @@ const GridCanvas = ({map, panel, timeline, step = Infinity, execStep = null,
                     const color = AGENT_COLORS[c.agent % AGENT_COLORS.length]
                     return [c.cell, ...(c.to ? [c.to] : [])].map((cc, j) => (
                         <Rect key={`c${i}-${j}`} x={cc[1] * cell} y={cc[0] * cell}
-                              width={cell} height={cell} fill="none" stroke={color} listening={false}
+                              width={cell} height={cell} stroke={color} listening={false}
                               strokeWidth={1.4} dash={[cell * 0.3, cell * 0.24]}/>
                     ))
                 })}
@@ -310,7 +292,7 @@ const GridCanvas = ({map, panel, timeline, step = Infinity, execStep = null,
                 {agents?.map((a, i) => marker(a, i))}
                 {/* 실행 재생: agent 디스크 — world는 진짜 반지름(미터), discrete/timed는 셀 크기.
                     경로 끝에 도착하면 거기 고정이고, world의 소수 τ는 웨이포인트 선형 보간,
-                    timed는 scheduleAt의 dwell→traverse (속도는 timeline.vmax). */}
+                    schedule은 timedPosition이 시각 τ의 위치를 준다. */}
                 {execStep !== null && visiblePaths.map((p) => {
                     const color = AGENT_COLORS[p.agent % AGENT_COLORS.length]
                     const rPx = world && timeline?.radius
@@ -327,12 +309,13 @@ const GridCanvas = ({map, panel, timeline, step = Infinity, execStep = null,
                         </Fragment>
                     )
                 })}
-                {execStep !== null && timeline?.timed && visibleSchedules.map((s) => {
+                {execStep !== null && timeline?.delta !== undefined && visibleSchedules.map((s) => {
                     const color = AGENT_COLORS[s.agent % AGENT_COLORS.length]
                     const vmax = timeline.vmax ?? [1]
+                    const delta = timeline.delta ?? 0
                     const rPx = cell * 0.38
-                    const [x, y] = toXY(scheduleAt(s.cells, s.times,
-                        vmax[s.agent % vmax.length], execStep))
+                    const [x, y] = toXY(timedPosition(s.cells, s.times,
+                        vmax[s.agent % vmax.length], delta, execStep))
                     return (
                         <Fragment key={`sd${s.agent}`}>
                             <Circle x={x} y={y} radius={rPx} fill={color} listening={false}
