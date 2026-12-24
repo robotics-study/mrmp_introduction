@@ -4,7 +4,7 @@ import {Point, TraceEvent} from "../trace/types";
 
 // 브라우저 라이브 데모용 dRRT*. python/mrmp/sampling/drrt_star.py의 정확한 미러 —
 // Shome, Solovey, Dobson, Halperin & Bekris 2020: dRRT와 같은 implicit tensor roadmap이되
-// 개별 roadmap은 k-nearest 대신 PRM* connection radius r(n) = (1+eta)^2 * sqrt(mu(C_f)
+// 개별 roadmap은 k-nearest 대신 PRM* connection radius r(n) = 2 * (1+eta) * sqrt(mu(C_f)
 // log n / (2 pi n))로 연결되고(self-loop 포함 — 대기가 graph의 edge다), tree 탐색은
 // cost-to-come rewiring + branch-and-bound. oracle은 I_d: goal-biased draw는 robot마다
 // argmin-H(goal vertex까지의 최단경로 길이), unbiased draw는 균일 random neighbor. 모든
@@ -120,7 +120,7 @@ export function runDrrtStar(
 
     // Theorem 1의 radius, d = 2 (zeta_2 = pi), 고정 산술 순서 그대로.
     const nf = nSamples;
-    const radiusR = ((1.0 + eta) * (1.0 + eta)) * Math.sqrt((area * Math.log(nf)) / (2 * Math.PI * nf));
+    const radiusR = (2.0 * (1.0 + eta)) * Math.sqrt((area * Math.log(nf)) / (2 * Math.PI * nf));
 
     // --- 개별 roadmap G_i: [start, goal]이 먼저, rejection sample이 그다음. edge는
     // dist < r(n)이고 swept-disc 판정은 먼저 삽입된 끝점에서 한 번만 평가된다.

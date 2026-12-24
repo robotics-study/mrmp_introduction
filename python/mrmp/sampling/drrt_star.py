@@ -7,7 +7,7 @@ tensor-product roadmap as dRRT — each robot keeps its OWN PRM over the continu
 free space — but both halves change:
 
 * The individual roadmaps G_i switch from k-nearest to the PRM* CONNECTION RADIUS
-  r(n) = (1+eta)^2 * sqrt(mu(C_f) * log n / (d * zeta_d * n)) at d = 2, zeta_2 = pi
+  r(n) = 2 * (1+eta) * sqrt(mu(C_f) * log n / (d * zeta_d * n)) at d = 2, zeta_2 = pi
   (Theorem 1's bound; mu(C_f) is the raster's own free-cell measure). And Adj(v_i,
   G_i) now INCLUDES v_i itself: a tensor edge may move a subset of the robots —
   waiting is native to the graph, so dRRT's decoupled local connector is gone. The
@@ -172,11 +172,11 @@ class DrrtStar(ContinuousMultiAgentPlanner):
         rng = _Lehmer(seed)
         x_min, y_min, x_max, y_max = space.extent()
 
-        # Theorem 1's radius at d = 2 (zeta_2 = pi), verbatim: r(n) = gamma *
-        # sqrt(log n / n) with gamma = (1+eta)^2 * sqrt(mu(C_f) / (2*pi)) folded
-        # into one factor. Fixed expression order — identical bits in every engine.
+        # Theorem 1's radius at d = 2 (zeta_2 = pi): r(n) = gamma * sqrt(log n / n) with
+        # gamma = 2 * (1+eta) * sqrt(mu(C_f) / (2*pi)) folded into one factor. Fixed expression
+        # order — identical bits in every engine.
         nf = float(n_samples)
-        radius_r = ((1.0 + eta) * (1.0 + eta)) * math.sqrt(
+        radius_r = (2.0 * (1.0 + eta)) * math.sqrt(
             (space.area() * math.log(nf)) / (2.0 * math.pi * nf)
         )
 

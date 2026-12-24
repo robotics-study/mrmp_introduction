@@ -190,16 +190,6 @@ class MaRrtStar(MultiAgentPlanner):
                 cost += step_cost
             return seg, cost, tuple(cur) == tuple(target)
 
-        def segment_cost(segment: list[list[Cell]]) -> float:
-            """Σ over steps of Σ_i [0 if both endpoints are agent i's goal else 1]
-            — the paper's cost(p): summed time outside the goal."""
-            total = 0.0
-            for t in range(1, len(segment[0])):
-                for i, seg in enumerate(segment):
-                    if not (seg[t] == seg[t - 1] == goals[i]):
-                        total += 1.0
-            return total
-
         def chain_cost(idx: int) -> float:
             """Summed primitive cost from the root to vertex `idx`. Segment costs
             are immutable once created, so walking the (shallow) parent chain and

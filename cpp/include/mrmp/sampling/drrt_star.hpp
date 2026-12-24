@@ -16,7 +16,7 @@ namespace mrmp::sampling {
 // IEEE Intl. Symposium on Multi-Robot and Multi-Agent Systems (MRS), 2017). The Python mirror
 // (python/mrmp/sampling/drrt_star.py) carries the full semantics commentary; in
 // one line: the same tensor-product roadmap as dRRT, but each G_i connects by
-// the PRM* radius r(n) = (1+eta)^2 * sqrt(mu(C_f) log n / (2 pi n)) with
+// the PRM* radius r(n) = 2 * (1+eta) * sqrt(mu(C_f) log n / (2 pi n)) with
 // self-loops (waiting is a graph edge), and the tree search becomes RRT*-style:
 // cost-to-come rewiring, branch-and-bound against the incumbent, and an oracle
 // I_d that switches to argmin-H (shortest-path length on G_i to the goal

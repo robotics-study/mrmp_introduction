@@ -95,10 +95,8 @@ const DrrtStar = () => {
                         the free space (the area of the free cells on the raster map), and <InlineMath math="\zeta_d"/> is
                         the volume of the unit ball. In the plane <InlineMath math="d = 2"/> and{" "}
                         <InlineMath math="\zeta_2 = \pi"/>, so{" "}
-                        <InlineMath math="\gamma = 2(1+\eta) \sqrt{\mu(C_f)/(2\pi)}"/>. The implementation uses the factor{" "}
-                        <InlineMath math="(1+\eta)^2"/> in place of <InlineMath math="2(1+\eta)"/>. At the default{" "}
-                        <InlineMath math="\eta = 2"/> that is 9 instead of 6, so the condition of the theorem holds. An
-                        edge exists if the two vertices are strictly closer than the radius and the swept disc stays clear.
+                        <InlineMath math="\gamma = 2(1+\eta) \sqrt{\mu(C_f)/(2\pi)}"/>. The implementation uses this lower bound
+                        as its radius, with <InlineMath math="\eta = 2"/> by default. An edge exists if the two vertices are strictly closer than the radius and the swept disc stays clear.
                     </p>
                     <p>
                         The second change is in the search. Every joint vertex carries a cost-to-come{" "}
@@ -123,7 +121,7 @@ const DrrtStar = () => {
                         child propagation.
                     </p>
                     <Terms items={[
-                        ["r(n)", <>the connection radius used in the implementation, <InlineMath math="(1+\eta)^2 \sqrt{\mu(C_f) \log n / (2\pi n)}"/> at <InlineMath math="d=2,\ \zeta_2=\pi"/>. An edge exists if the pair is strictly closer than this and the swept disc stays clear</>],
+                        ["r(n)", <>the connection radius used in the implementation, <InlineMath math="2(1+\eta) \sqrt{\mu(C_f) \log n / (2\pi n)}"/> at <InlineMath math="d=2,\ \zeta_2=\pi"/>. An edge exists if the pair is strictly closer than this and the swept disc stays clear</>],
                         ["c(v)", <>cost-to-come: the sum of per-robot arc lengths along the tree path root → v. Edge weight is <InlineMath math="w(u,v) = \sum_i \|v_i - u_i\|"/>. Re-parenting requires strict improvement and recomputes the costs of the moved subtree</>],
                         ["H_i(v)", <>the heuristic: shortest-path length on robot i's own roadmap from v to that robot's goal vertex, precomputed by Dijkstra. It is <InlineMath math="+\infty"/> when the goal is unreachable</>],
                         ["I_d", <>the informed oracle. If the sample coordinate equals the robot's goal, it picks the neighbor with the smallest H (ties → lowest index). Otherwise it picks a neighbor uniformly at random, and waiting is one of the choices</>],
@@ -144,9 +142,8 @@ const DrrtStar = () => {
                         <InlineMath math="\eta > 0"/>는 임의의 상수이고, <InlineMath math="\mu(C_f)"/>는 free space의
                         measure(raster 맵에서는 free 셀의 넓이), <InlineMath math="\zeta_d"/>는 단위 공의 부피다. 평면에서는{" "}
                         <InlineMath math="d = 2"/>, <InlineMath math="\zeta_2 = \pi"/>이므로{" "}
-                        <InlineMath math="\gamma = 2(1+\eta) \sqrt{\mu(C_f)/(2\pi)}"/>가 된다. 구현에서는{" "}
-                        <InlineMath math="2(1+\eta)"/> 자리에 <InlineMath math="(1+\eta)^2"/>을 쓴다. 기본값{" "}
-                        <InlineMath math="\eta = 2"/>에서 이 값은 6이 아닌 9이므로 정리의 조건을 만족한다. edge는 두 vertex의
+                        <InlineMath math="\gamma = 2(1+\eta) \sqrt{\mu(C_f)/(2\pi)}"/>가 된다. 구현은 이 하한을 그대로 radius로
+                        쓰고, 기본값은 <InlineMath math="\eta = 2"/>다. edge는 두 vertex의
                         거리가 radius보다 strict하게 작고 disc가 쓸고 지나가는 영역이 비어 있을 때 존재한다.
                     </p>
                     <p>
@@ -168,7 +165,7 @@ const DrrtStar = () => {
                         goal 쪽으로 이어진다. 논문은 이를 greedy child propagation이라고 부른다.
                     </p>
                     <Terms items={[
-                        ["r(n)", <>구현에서 쓰는 connection radius. <InlineMath math="d=2,\ \zeta_2=\pi"/>에서 <InlineMath math="(1+\eta)^2 \sqrt{\mu(C_f) \log n / (2\pi n)}"/>이다. 두 vertex의 거리가 이보다 strict하게 작고 disc가 쓸고 지나가는 영역이 비어 있으면 edge가 존재한다</>],
+                        ["r(n)", <>구현에서 쓰는 connection radius. <InlineMath math="d=2,\ \zeta_2=\pi"/>에서 <InlineMath math="2(1+\eta) \sqrt{\mu(C_f) \log n / (2\pi n)}"/>이다. 두 vertex의 거리가 이보다 strict하게 작고 disc가 쓸고 지나가는 영역이 비어 있으면 edge가 존재한다</>],
                         ["c(v)", <>cost-to-come. 트리 경로 root → v를 따라 잰 robot별 arc length의 합이다. edge weight은 <InlineMath math="w(u,v) = \sum_i \|v_i - u_i\|"/>이다. 비용이 strict하게 줄어들 때만 parent를 바꾸고, 옮겨진 subtree의 비용을 다시 계산한다</>],
                         ["H_i(v)", <>heuristic. robot i의 roadmap에서 v부터 그 robot의 goal vertex까지의 최단경로 길이로, Dijkstra로 미리 계산한다. goal에 도달할 수 없으면 <InlineMath math="+\infty"/>다</>],
                         ["I_d", <>informed oracle. 표본 좌표가 그 robot의 goal과 같으면 H가 가장 작은 이웃을 고른다(동률은 낮은 index). 아니면 이웃 중 하나를 균일하게 무작위로 고르고, 대기도 선택지에 들어간다</>],
@@ -576,26 +573,26 @@ for iteration = 1 .. max_iterations:                                            
                     The sandbox below runs the planner in your browser. Both scenarios place two disc robots of radius 0.2 in an
                     open room. In <code>open01_cross_discs</code> their straight-line routes cross at a right angle, and in{" "}
                     <code>open01_swap_discs</code> they exchange places head-on along one line. At the default settings the sums of
-                    arc lengths are 16.51 and 14.27, while the paths dRRT returns on the same scenarios have arc lengths of 26.89
+                    arc lengths are 20.66 and 19.00, while the paths dRRT returns on the same scenarios have arc lengths of 26.89
                     and 29.78. Faint lines are the individual roadmaps, with every sampled vertex and every edge shorter than{" "}
                     <InlineMath math="r(n)"/> that passed the swept check. Bright dots are the joint vertices the tree has
                     revealed. Playback shows the discs at their true radius and interpolates linearly between waypoints. A tensor
                     edge may move one robot while the other waits, so no priority DAG is needed to order them. More iterations never
-                    make the solution worse. With a sparse roadmap (<InlineMath math="n = 40"/>,{" "}
-                    <InlineMath math="\eta = 0.5"/>) at seed 42, neither scenario is solved within the budget. You can drag the
+                    make the solution worse. A sparser roadmap (<InlineMath math="n = 40"/>,{" "}
+                    <InlineMath math="\eta = 0.5"/>) at the same seed gives longer paths, 23.22 and 27.73. You can drag the
                     endpoints, which snap to cells. If a start or goal disc overlaps a wall, planning fails at once with zero
                     expansions.
                 </p>}
                 ko={<p>
                     아래 sandbox는 planner를 브라우저에서 직접 실행한다. 두 시나리오 모두 열린 방에 반지름 0.2인 disc robot 두 대를
                     놓는다. <code>open01_cross_discs</code>에서는 두 직선 경로가 직각으로 교차하고, <code>open01_swap_discs</code>에서는
-                    한 직선 위에서 마주 보고 자리를 바꾼다. 기본 설정에서 arc length의 합은 각각 16.51과 14.27이다. 같은
+                    한 직선 위에서 마주 보고 자리를 바꾼다. 기본 설정에서 arc length의 합은 각각 20.66과 19.00이다. 같은
                     시나리오에서 dRRT가 반환하는 경로의 arc length 합은 26.89와 29.78이다. 옅은 선은 개별 roadmap으로, 샘플링한 모든
                     vertex와 길이가 <InlineMath math="r(n)"/>보다 짧고 충돌 검사를 통과한 모든 edge를 보여준다. 밝은 점은 트리가
                     드러낸 joint vertex다. 재생할 때 disc는 실제 반지름으로 그려지고 waypoint 사이는 선형으로 보간된다. tensor edge에서
                     한 robot만 움직이고 다른 robot은 기다릴 수 있으므로 순서를 정하는 priority DAG가 필요 없다. 반복을 늘려도 해는
-                    나빠지지 않는다. seed 42에서 roadmap을 성기게 만들면(<InlineMath math="n = 40"/>,{" "}
-                    <InlineMath math="\eta = 0.5"/>) 두 시나리오 모두 예산 안에 풀리지 않는다. endpoint는 끌어서 옮길 수 있고 셀에
+                    나빠지지 않는다. 같은 seed에서 roadmap을 성기게 만들면(<InlineMath math="n = 40"/>,{" "}
+                    <InlineMath math="\eta = 0.5"/>) 합이 23.22와 27.73으로 길어진다. endpoint는 끌어서 옮길 수 있고 셀에
                     스냅된다. start나 goal의 disc가 벽과 겹치면 확장 0회로 즉시 실패한다.
                 </p>}
             />
@@ -669,16 +666,16 @@ for iteration = 1 .. max_iterations:                                            
                 Salzman and Halperin, IJRR 2016). The PRM* and RRT* theory is due to Karaman and Frazzoli. The radius in Theorem 1 and
                 the single-robot result in Lemma 1 come from Theorem 4.1 of the FMT* paper by Janson, Schmerling, Clark and Pavone.
                 Theorem 2 uses the absorbing Markov chain theorem from Grinstead &amp; Snell. This implementation differs from the
-                paper in three ways: it computes H with single-source Dijkstra instead of all-pairs Johnson, it omits focused sampling
-                after the first solution, and it uses <InlineMath math="(1+\eta)^2"/> as the radius factor. The paper's experiments
+                paper in two ways: it computes H with single-source Dijkstra instead of all-pairs Johnson, and it omits focused sampling
+                after the first solution. The paper's experiments
                 also cover manipulators. Here the algorithm runs with disc robots on a raster map.
             </p>} ko={<p>
                 dRRT*는 Shome, Solovey, Dobson, Halperin, Bekris가 2020년 Autonomous Robots에 발표한 논문이고, Dobson, Solovey, Shome,
                 Halperin, Bekris의 MRS 2017 학회 논문을 확장한 것이다. implicit roadmap은 dRRT(Solovey, Salzman, Halperin, IJRR
                 2016)에서 왔다. PRM*와 RRT*의 이론은 Karaman과 Frazzoli의 것이다. Theorem 1의 radius와 Lemma 1의 single-robot 결과는
                 Janson, Schmerling, Clark, Pavone의 FMT* 논문 Theorem 4.1에서 가져왔다. Theorem 2는 Grinstead &amp; Snell의 absorbing
-                Markov chain 정리를 쓴다. 이 구현은 논문과 세 가지가 다르다. H를 all-pairs Johnson 대신 single-source Dijkstra로
-                계산하고, 첫 해를 찾은 뒤의 focused sampling을 뺐고, radius의 계수로 <InlineMath math="(1+\eta)^2"/>을 쓴다. 논문의
+                Markov chain 정리를 쓴다. 이 구현은 논문과 두 가지가 다르다. H를 all-pairs Johnson 대신 single-source Dijkstra로
+                계산하고, 첫 해를 찾은 뒤의 focused sampling을 뺐다. 논문의
                 실험은 manipulator도 다룬다. 여기서는 알고리즘을 raster 맵 위의 disc robot에 적용한다.
             </p>} />
             <ol>
