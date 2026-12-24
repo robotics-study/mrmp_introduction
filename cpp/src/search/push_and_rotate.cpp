@@ -222,7 +222,12 @@ bool PushAndRotate::clear_pair(Sim& sim, std::vector<Move>* segment, int rp, int
       sim.pi.resize(pi_len);
       break;          // inner failure stops stage 2 — fall through to stage 3
     }
-    if (ok) return true;  // lines 17-18: commit is implicit (live state mutated)
+    if (ok) {
+      // Line 17: the caller replays `segment` in reverse to undo everything but the
+      // exchange, so the moves of the committed copy have to join it.
+      segment->insert(segment->end(), seg2.begin(), seg2.end());
+      return true;
+    }
     sim.A = before;
     sim.pi.resize(pi_len);
   }
@@ -242,7 +247,10 @@ bool PushAndRotate::clear_pair(Sim& sim, std::vector<Move>* segment, int rp, int
       sim.pi.resize(pi_len);
       break;  // line 27 (same nesting as line 19)
     }
-    if (ok) return true;
+    if (ok) {
+      segment->insert(segment->end(), seg3.begin(), seg3.end());  // line 25, as line 17
+      return true;
+    }
     sim.A = before;
     sim.pi.resize(pi_len);
   }

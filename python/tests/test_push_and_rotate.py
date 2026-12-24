@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import io
 import json
+import random
 
 import pytest
 from conftest import REPO_ROOT, config, grid_from
@@ -231,6 +232,13 @@ def test_trace_events_and_metrics() -> None:
      [(2, 1), (1, 2), (1, 1), (0, 0), (2, 2), (1, 0), (2, 0)]),
     # A plus: the center is the only junction and has no 2x2 block around it.
     (["#.#", "...", "#.#"], [(2, 1), (1, 1), (1, 2)], [(1, 2), (1, 0), (1, 1)]),
+    # Clearing two neighbors of the swap vertex takes stage 3 (first case) or stage 2
+    # (the second one) here. The swap must undo those moves too: an agent left behind
+    # makes the walk loop forever or strands a finished agent off its goal.
+    (["..#..", ".....", "..#.."],
+     [(2, 4), (1, 2), (0, 0), (1, 1)], [(1, 1), (2, 3), (1, 2), (2, 4)]),
+    (["..#..", ".....", "..#.."],
+     [(1, 4), (2, 3), (0, 1), (1, 0)], [(0, 0), (1, 0), (0, 4), (1, 3)]),
     # A 2x2 ring has no junction, but rotating along it is enough here.
     (["..", ".."], [(1, 1), (0, 0)], [(1, 0), (1, 1)]),
 ])
@@ -252,3 +260,49 @@ def test_a_ring_keeps_the_cyclic_order() -> None:
         grid_from(["...", ".#.", "..."]), tasks)
     assert not result.success
     assert result.paths == []
+
+
+def _solvable(rows: list[str], starts: tuple[Cell, ...], goals: tuple[Cell, ...]) -> bool:
+    """Ground truth: BFS over every assignment reachable by single moves."""
+    free = {(r, c) for r, row in enumerate(rows) for c, ch in enumerate(row) if ch == "."}
+    seen = {starts}
+    frontier = [starts]
+    for state in frontier:
+        if state == goals:
+            return True
+        for i, (r, c) in enumerate(state):
+            for cell in ((r - 1, c), (r + 1, c), (r, c - 1), (r, c + 1)):
+                if cell in free and cell not in state:
+                    after = (*state[:i], cell, *state[i + 1:])
+                    if after not in seen:
+                        seen.add(after)
+                        frontier.append(after)
+    return False
+
+
+def test_random_instances_agree_with_exhaustive_search() -> None:
+    # At least two empty cells, the paper's completeness condition. Every success must be
+    # a valid plan and every failure must be a truly unsolvable instance.
+    maps = [
+        ["..#..", ".....", "..#.."],
+        ["....", ".##.", "...."],
+        ["...", "...", "..."],
+        ["##.##", ".....", "##.##"],
+        ["#.#", "...", "#.#"],
+        ["..####", "......", "..####"],
+    ]
+    rng = random.Random(7)
+    verdicts = {True: 0, False: 0}
+    for _ in range(300):
+        rows = rng.choice(maps)
+        cells = [(r, c) for r, row in enumerate(rows) for c, ch in enumerate(row) if ch == "."]
+        k = rng.randint(2, min(len(cells) - 2, 7))
+        starts, goals = rng.sample(cells, k), rng.sample(cells, k)
+        tasks = [AgentTask(s, g) for s, g in zip(starts, goals, strict=True)]
+        result = PushAndRotate(config("push_and_rotate")).plan(grid_from(rows), tasks)
+        verdicts[result.success] += 1
+        if result.success:
+            assert_single_moves(result.paths, starts, goals)
+        elif k <= 4:  # the state space grows as |V|^k
+            assert not _solvable(rows, tuple(starts), tuple(goals)), (rows, starts, goals)
+    assert min(verdicts.values()) > 0
