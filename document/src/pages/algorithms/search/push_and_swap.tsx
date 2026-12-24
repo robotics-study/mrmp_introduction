@@ -43,96 +43,84 @@ const PushAndSwap = () => {
         <>
             <T
                 en={<p>
-                    Prioritized planning fails in one specific way: an early agent parks on its goal,
-                    a later agent's only route runs straight through that parked body, and a frozen
-                    path has no answer. Push and Swap is Luna and Bekris's 2011 completion of the
-                    priority branch — the same one-agent-at-a-time discipline, but finished agents are
-                    no longer frozen in place. When agent <InlineMath math="r"/> reaches a cell that an
-                    earlier agent occupies, the planner does not give up. It either <strong>pushes</strong>:
-                    chain-shoves the blocker (and anyone standing between it and the nearest empty cell)
-                    out of the way — or it <strong>swaps</strong>, exchanging <InlineMath math="r"/> with
-                    the blocker through a local maneuver and restoring every bystander that maneuver
-                    disturbed. There is no window, no tuning knob, no re-ordering heuristic. Parameter-free
-                    operation is literally the paper's selling point.
+                    Prioritized planning can fail when an earlier agent parks on its goal and a later agent's
+                    only route runs through that cell. Push and Swap (Luna and Bekris, 2011) still handles agents
+                    one at a time, but finished agents are no longer fixed in place. When agent{" "}
+                    <InlineMath math="r"/> finds another agent in its way, it first tries to{" "}
+                    <strong>push</strong>: the blocker, and anyone between it and the nearest empty cell, each
+                    move over by one cell. If that is impossible it tries to <strong>swap</strong>:{" "}
+                    <InlineMath math="r"/> and the blocker trade places through a local maneuver, and every
+                    other agent moved in the process is returned to where it was. There are no parameters such as
+                    a window size.
                 </p>}
                 ko={<p>
-                    우선순위 계획은 한 가지 방식으로 실패한다. 앞선 agent가 goal에 주차되고, 뒤 agent의
-                    유일한 경로가 그 주차된 몸을 정면으로 관통하며, 얼려진 경로는 답이 없다. Push and Swap은
-                    Luna와 Bekris가 2011년에 완성한 우선순위 갈래의 마지막 장이다. agent를 한 대씩 처리하는
-                    같은 규율을 쓰되, 끝난 agent를 더 이상 제자리에 얼리지 않는다. agent <InlineMath math="r"/>이
-                    앞선 agent가 점유한 셀에 닿으면 planner는 포기하지 않는다. <strong>push</strong>로 막는
-                    점유자를(그와 가장 가까운 빈 셀 사이를 가로막는 모든 점유자까지) 사슬처럼 밀어내거나, 그래도
-                    안 되면 <strong>swap</strong>으로 <InlineMath math="r"/>과 점유자를 국소 기동으로 맞바꾸고
-                    기동에 밀려난 구경꾼들을 전부 제자리로 되돌린다. 창(window)도, 튜닝 노브도, 순서 재배열
-                    heuristic도 없다. 파라미터 무의존이 말 그대로 논문의 판매 포인트다.
+                    우선순위 계획은 앞선 agent가 goal에 자리를 잡고, 뒤 agent의 유일한 경로가 그 셀을 지날 때
+                    실패한다. Push and Swap(Luna & Bekris, 2011)도 agent를 한 대씩 처리하지만, 끝난 agent를 제자리에
+                    고정해 두지 않는다. agent <InlineMath math="r"/>의 길을 다른 agent가 막고 있으면 먼저{" "}
+                    <strong>push</strong>를 시도한다. 막고 있는 agent와, 거기서 가장 가까운 빈 셀까지 늘어선 agent들을
+                    한 칸씩 밀어낸다. push가 안 되면 <strong>swap</strong>을 시도한다. <InlineMath math="r"/>과 막고
+                    있는 agent의 자리를 국소적인 이동으로 맞바꾸고, 그 과정에서 밀려난 다른 agent는 모두 제자리로
+                    돌려보낸다. window 크기 같은 파라미터는 없다.
                 </p>}
             />
 
-            <h2>{t("From Frozen Reservations to Push and Swap", "얼린 예약에서 Push and Swap으로")}</h2>
+            <h2>{t("From Frozen Reservations to Push and Swap", "고정된 예약에서 Push and Swap으로")}</h2>
             <T
                 en={<>
                     <p>
-                        Prioritized planning froze a finished agent's whole space-time path. Here nothing is
-                        frozen in time — what survives of the priority discipline is only the order: agents
-                        are still served one at a time in index order, and each agent drives its own static
-                        BFS shortest path from its current cell to its goal. The state of the world is just
-                        an assignment <InlineMath math="A"/> (one cell per agent) plus the set{" "}
+                        Prioritized planning reserves a finished agent's whole space-time path. Push and Swap
+                        keeps only the order. Agents are still served one at a time in index order, and each
+                        follows a static BFS shortest path from its current cell to its goal. The state consists
+                        of an assignment <InlineMath math="A"/> (one cell per agent) and the set{" "}
                         <InlineMath math="U"/> of goal cells whose agents have finished:
                     </p>
                     <BlockMath math="A \in V^{n} \text{ injective}, \qquad U = \{\, T_k : \text{agent } k \text{ has reached its goal}\,\, \}"/>
                     <Terms items={[
-                        ["A", <>현재 배정. agent index → 셀의 단사 함수이고, 모든 이동은 이 배정을 갱신한다</>],
-                        ["T", <>목표 배정. A와 마찬가지로 단사여야 한다. 위반 입력은 문제의 인스턴스가 아니다</>],
-                        ["U", <>goal에 이미 도착한 agent들의 goal 셀 집합. push의 hole 찾기 BFS는 이 셀들을 벽으로 취급한다. 주차된 agent는 결코 밀릴 수 없다</>],
+                        ["A", <>Current assignment, an injective map from agent index to cell. Every move updates it</>],
+                        ["T", <>Goal assignment, also injective</>],
+                        ["U", <>Goal cells of the agents that have already arrived. The BFS that push uses to find an empty cell treats them as walls, so push never moves a finished agent</>],
                     ]}/>
                     <p>
-                        Two primitives do all the work, and both are pure graph operations on the grid. PUSH
-                        walks <InlineMath math="r"/> along its shortest path; when the next cell is occupied,
-                        a BFS from the blocker (treating <InlineMath math="\{A[r]\} \cup U"/> as walls) finds
-                        the nearest reachable empty cell and every occupant on that chain steps one cell
-                        toward the hole, farthest-from-<InlineMath math="r"/> first. SWAP is what happens when
-                        push cannot clear the way — typically because the blocker is a parked agent in{" "}
-                        <InlineMath math="U"/>, which by construction can never be shoved. The paper leaves
-                        POP() order over swap vertices unspecified; this repository pins it to BFS-dequeue
-                        order from <InlineMath math="A[r]"/> so every run is byte-identical across languages.
+                        PUSH moves <InlineMath math="r"/> along its shortest path. When the next cell is occupied,
+                        a BFS from the blocker (with <InlineMath math="\{A[r]\} \cup U"/> as walls) finds
+                        the nearest reachable empty cell, called the hole, and every occupant on the way steps one
+                        cell toward it, farthest from <InlineMath math="r"/> first. SWAP is used when push cannot
+                        clear the way. That happens when the blocker has already finished (it is in{" "}
+                        <InlineMath math="U"/>), or when no empty cell can be reached from it.
                     </p>
                     <p>
-                        One grid fact changes the geometry of the swap: grid graphs are bipartite, they have
-                        no triangles, so exchanging two adjacent agents physically requires a free 2×2 block.
-                        The paper's Figure-1 T-junction sketch is schematic — on a grid only the square case
-                        exists. That single fact is also what makes completeness delicate, as the next section
-                        shows with a one-cell-wide corridor that cannot be solved at all.
+                        In the paper, a swap takes place at any vertex of degree 3 or more with two empty
+                        neighbors besides the cell of the other agent. The implementation on this page uses a
+                        narrower rule: the two agents circle around a free 2×2 block. On an open grid such blocks
+                        are everywhere, but a T-junction in a width-1 corridor has none. There the paper's swap can
+                        work and this implementation fails.
                     </p>
                 </>}
                 ko={<>
                     <p>
-                        우선순위 계획은 끝난 agent의 시공간 경로 전체를 얼렸다. 여기서는 시간 위에 얼려진 것이
-                        없다. 우선순위 규율에서 남는 것은 순서뿐이다. agent는 여전히 index 순서로 한 대씩
-                        처리하고, 각 agent는 자기 현재 셀에서 goal까지의 정적 BFS 최단경로를 스스로 운전한다.
-                        세계의 상태는 배정 <InlineMath math="A"/>(agent당 셀 하나)과 끝난 agent들의 goal 셀
-                        집합 <InlineMath math="U"/>뿐이다:
+                        우선순위 계획은 끝난 agent의 시공간 경로 전체를 예약으로 남긴다. Push and Swap에서 남는 것은
+                        순서뿐이다. agent는 여전히 index 순서로 한 대씩 처리하고, 각자 현재 셀에서 goal까지의 정적
+                        BFS 최단 경로를 따라간다. 상태는 배정 <InlineMath math="A"/>(agent마다 셀 하나)와, 끝난
+                        agent들의 goal 셀 집합 <InlineMath math="U"/>로 이루어진다:
                     </p>
                     <BlockMath math="A \in V^{n} \text{ injective}, \qquad U = \{\, T_k : \text{agent } k \text{ has reached its goal}\,\, \}"/>
                     <Terms items={[
-                        ["A", <>현재 배정. agent index → 셀의 단사 함수이고, 모든 이동은 이 배정을 갱신한다</>],
-                        ["T", <>목표 배정. A와 마찬가지로 단사여야 한다. 위반 입력은 문제의 인스턴스가 아니다</>],
-                        ["U", <>goal에 이미 도착한 agent들의 goal 셀 집합. push의 hole 찾기 BFS는 이 셀들을 벽으로 취급한다. 주차된 agent는 결코 밀릴 수 없다</>],
+                        ["A", <>현재 배정. agent index에서 셀로 가는 단사 함수이고, 이동할 때마다 갱신된다</>],
+                        ["T", <>목표 배정. 역시 단사다</>],
+                        ["U", <>이미 도착한 agent들의 goal 셀 집합. push가 빈 셀을 찾을 때 쓰는 BFS는 이 셀들을 벽으로 본다. 따라서 push는 끝난 agent를 움직이지 않는다</>],
                     ]}/>
                     <p>
-                        두 primitive가 모든 작업을 한다. 둘 다 격자 위의 순수 그래프 연산이다. PUSH는{" "}
-                        <InlineMath math="r"/>을 최단경로를 따라 걷히고, 다음 셀이 점유돼 있으면 blocker에서
-                        BFS(<InlineMath math="\{A[r]\} \cup U"/>를 벽으로 취급)로 가장 가까운 도달 가능 빈 셀을
-                        찾아 그 체인 위의 점유자들이 r에서 먼 쪽부터 한 칸씩 hole을 향해 밀린다. SWAP은 push가
-                        길을 못 열 때다. 보통 blocker가 <InlineMath math="U"/>의 주차된 agent이기 때문인데,
-                        구성상 주차된 agent는 밀 수 없다. 논문은 swap 후보의 POP() 순서를 비워뒀고, 이 저장소는
-                        이를 <InlineMath math="A[r]"/>에서 BFS dequeue 순서(index가 아니라 거리순이 아니라 탐색
-                        순서)로 고정해 모든 실행이 언어 간 바이트 단위로 동일하다.
+                        PUSH는 <InlineMath math="r"/>을 최단 경로를 따라 움직인다. 다음 셀이 점유돼 있으면 그 agent의
+                        위치에서 BFS를 돌려(<InlineMath math="\{A[r]\} \cup U"/>는 벽으로 본다) 도달할 수 있는 가장
+                        가까운 빈 셀, 즉 hole을 찾는다. 그 사이에 있는 agent들은 <InlineMath math="r"/>에서 먼 쪽부터 한
+                        칸씩 hole 쪽으로 옮긴다. push로 길을 열지 못하면 SWAP을 쓴다. 막고 있는 agent가 이미
+                        끝나서 <InlineMath math="U"/>에 있거나, 그 자리에서 도달할 수 있는 빈 셀이 없는 경우다.
                     </p>
                     <p>
-                        격자라는 사실이 swap의 기하를 하나 바꾼다: 격자 그래프는 이분그래프이고 삼각형이 없다.
-                        그래서 이웃 둘을 맞바꾸는 것은 물리적으로 빈 2×2 block을 필요로 한다. 논문의 Figure-1
-                        T자 접합 스케치는 개략도일 뿐이고, 격자에서는 사각형 경우만 존재한다. 이 사실 하나가
-                        완전성도 미묘하게 만든다. 다음 섹션이 폭 1 통로가 아무것도 못 푸는 사례로 보여준다.
+                        논문의 swap은 degree가 3 이상이고, 상대 agent가 있는 셀 말고도 빈 이웃이 둘 있는 정점이면
+                        어디서든 할 수 있다. 이 페이지의 구현은 그보다 좁은 조건을 쓴다. 두 agent가 빈 2×2 block을 돌며
+                        자리를 바꾸는 방식이다. 열린 격자에는 이런 block이 흔하지만, 폭 1 통로에 붙은 T자 갈림길에는
+                        없다. 그런 맵에서는 논문의 swap은 가능해도 이 구현은 실패한다.
                     </p>
                 </>}
             />
@@ -142,61 +130,52 @@ const PushAndSwap = () => {
                 en={<>
                     <ul>
                         <li>
-                            <strong>Parameter-free.</strong> No window, no priority re-decision, no tuning.
-                            Every choice the algorithm must still make (neighbor order, hole selection, swap
-                            candidate iteration) is pinned deterministically in code — that is a design
-                            decision of the paper, not an implementation shortcut.
+                            <strong>No parameters.</strong> There is no window and nothing to tune. Choices the
+                            paper leaves open, such as the order in which swap vertices are tried, are fixed in the
+                            code.
                         </li>
                         <li>
-                            <strong>Not optimal — not even close.</strong> The cost is whatever the push and
-                            swap dance happens to cost. On the open01_swap scenario below this planner spends
-                            38 moves where the joint optimum is 30; on maze01_two it spends 74 against 66.
-                            Priority already gave up joint optimality; plan-and-repair gives up even
-                            individual optimality, and buys repair ability in exchange.
+                            <strong>Not optimal.</strong> The cost is whatever the pushes and swaps add up to.
+                            Even a single agent's path need not be shortest. On <code>open01_swap</code> below this
+                            planner spends 38 moves where the joint optimum is 30, and on{" "}
+                            <code>maze01_two</code> 74 against 66.
                         </li>
                         <li>
-                            <strong>Complete only under a condition grids don't satisfy.</strong> The paper
-                            proves completeness for at most{" "}
-                            <InlineMath math="|V|-2"/> agents on graphs with enough connectivity. A grid tree
-                            (a width-1 corridor) has no swap site anywhere, so even two agents swapping ends
-                            fail honestly here — see the corridor01_head_on preset. The pinned semantics are
-                            the faithful algorithm, not an omniscient repair oracle.
+                            <strong>Completeness.</strong> The paper claims that the algorithm solves every
+                            solvable instance with at most{" "}
+                            <InlineMath math="|V|-2"/> agents, on any graph. De Wilde et al. later showed that this
+                            does not hold, for example on a graph that is a single cycle, and proposed Push and
+                            Rotate as a fix. The implementation here is further limited by its 2×2-block swap.
                         </li>
                         <li>
                             <strong>Cost:</strong> every primitive is a BFS over free cells and every move is
-                            one step, so per-agent work is polynomial in{" "}
-                            <InlineMath math="|V|"/> — no joint space anywhere. The expanded_nodes metric of
-                            this implementation counts total BFS dequeues across every shortest-path and
-                            hole-finding call; the algorithm has no search frontier of its own.
+                            one step, so the joint space is never searched. The algorithm has no search frontier of
+                            its own, so <code>expanded_nodes</code> counts the BFS dequeues over all shortest-path
+                            and hole searches.
                         </li>
                     </ul>
                 </>}
                 ko={<>
                     <ul>
                         <li>
-                            <strong>파라미터 무의존.</strong> 창도, 순서 재결정도, 튜닝도 없다. 알고리즘이
-                            결국 정해야 하는 모든 선택(이웃 순서, hole 선택, swap 후보 반복 순서)은 코드에
-                            결정론적으로 고정된다. 이건 논문의 설계 판단이지 구현의 편법이 아니다.
+                            <strong>파라미터가 없다.</strong> window도 없고 조정할 값도 없다. swap 정점을 시도하는
+                            순서처럼 논문이 정하지 않은 부분은 코드에서 고정했다.
                         </li>
                         <li>
-                            <strong>최적과 무관하다. 그것도 아주 멀리.</strong> 비용은 push와 swap 춤이 우연히 소모한
-                            만큼이다. 아래 open01_swap 시나리오에서 이 planner는 joint 최적 30에 대해 38을
-                            쓰고, maze01_two에서는 66에 대해 74를 쓴다. 우선순위가 이미 joint 최적성을 포기했고,
-                            plan-and-repair은 개별 최적성까지 포기한다. 그 대가로 복구 능력을 산다.
+                            <strong>최적이 아니다.</strong> 비용은 push와 swap이 쌓인 만큼이다. agent 하나의 경로만
+                            봐도 최단이라는 보장이 없다. 아래 <code>open01_swap</code>에서는 joint 최적 30에 대해 38을,{" "}
+                            <code>maze01_two</code>에서는 66에 대해 74를 쓴다.
                         </li>
                         <li>
-                            <strong>완전성은 격자가 만족하지 않는 조건 아래에서만.</strong> 논문은 충분한 연결성을
-                            가진 그래프에서 agent 수 ≤{" "}
-                            <InlineMath math="|V|-2"/>일 때 완전성을 증명한다. 격자 트리(폭 1 통로)는 어디에도
-                            swap 자리가 없으므로 폭 1 통로의 정면 교환 두 agent도 여기서 정직하게 실패한다.
-                            corridor01_head_on preset을 보라. 고정된 semantics는 faithful한 알고리즘이지 전지전능한
-                            복구 oracle이 아니다.
+                            <strong>완전성.</strong> 논문은 agent 수가 <InlineMath math="|V|-2"/> 이하이면 어떤
+                            그래프에서든 풀 수 있는 instance를 모두 푼다고 주장한다. 이후 de Wilde 등이 이 주장이
+                            성립하지 않음을 보였다. 그래프가 사이클 하나로만 이루어진 경우가 한 예다. 이를 보완한
+                            것이 Push and Rotate다. 여기의 구현은 2×2 block swap만 쓰므로 풀 수 있는 범위가 더 좁다.
                         </li>
                         <li>
-                            <strong>비용:</strong> 모든 primitive는 자유 셀 위 BFS이고 모든 이동은 한 스텝이라,
-                            agent당 작업량은 <InlineMath math="|V|"/>에 대해 다항이다. joint 공간은 어디에도 없다.
-                            이 구현의 expanded_nodes metric은 모든 최단경로·hole 탐색 호출의 dequeue 총합을 센다.
-                            이 알고리즘엔 자체 search frontier가 없기 때문이다.
+                            <strong>비용:</strong> 모든 primitive가 자유 셀 위의 BFS이고 이동은 한 번에 한 스텝이므로
+                            joint 공간을 탐색하는 일은 없다. 이 알고리즘에는 별도의 탐색 frontier가 없어서,{" "}
+                            <code>expanded_nodes</code>는 최단 경로와 hole을 찾는 모든 BFS의 dequeue 횟수를 센 값이다.
                         </li>
                     </ul>
                 </>}
@@ -205,14 +184,12 @@ const PushAndSwap = () => {
             <h2>{t("The Algorithm", "알고리즘")}</h2>
             <T
                 en={<p>
-                    The procedure is one loop over agents in index order, and inside it a push attempt first,
-                    a swap attempt second. Everything else — the chain shift, the pair walk, the four-move
-                    exchange, the rollback of failed candidates — is machinery in service of those two verbs.
+                    The procedure is one loop over agents in index order. Inside it, push is tried first and swap
+                    second.
                 </p>}
                 ko={<p>
-                    절차는 index 순서로 agent를 도는 루프 하나이고, 그 안에서 push를 먼저 시도하고 swap을 나중에
-                    시도한다. 나머지 전부(사슬 밀기, 짝 걷기, 네 이동 교환, 실패한 후보의 rollback)는 이 두
-                    동사를 위한 장치다.
+                    절차는 index 순서로 agent를 도는 루프 하나다. 그 안에서 push를 먼저 시도하고, 안 되면 swap을
+                    시도한다.
                 </p>}
             />
             <Pseudocode code={`for each agent r in index order:                                        # 1
@@ -234,168 +211,156 @@ const PushAndSwap = () => {
             />
             <T
                 en={<ol>
-                    <li>Agents are served in index order — the priority survives as ordering only. When agent{" "}
+                    <li>Agents are served in index order. When agent{" "}
                         <InlineMath math="r"/> reaches its goal, that cell joins{" "}
-                        <InlineMath math="U"/> and becomes unshovable.</li>
-                    <li>Push is always tried first. It succeeds unless the blocker simply cannot be moved out
-                        of the way — which in practice means the blocker is a parked agent from{" "}
-                        <InlineMath math="U"/>, since the hole-finding BFS treats{" "}
-                        <InlineMath math="\{A[r]\} \cup U"/> as walls and cannot even start inside them.</li>
-                    <li>The shortest path is plain BFS over free cells in fixed neighbor order (up/down/left/
-                        right; the wait self-loop is not an action here). The parent chain doubles as the push
-                        chain.</li>
-                    <li>r walks while the next cell is empty. The moment it is occupied, PUSH turns into a
-                        chain shift and r waits one step while the column ahead rearranges.</li>
-                    <li>The hole is the first empty cell in BFS enqueue order from the blocker — pinned so that
-                        every language picks the same hole. Occupants on the blocker→hole parent chain move farthest-first,
-                        so each target cell is already empty when its mover steps.</li>
-                    <li>SWAP exchanges r with s, the occupant of the very first step of{" "}
-                        <InlineMath math="p^*"/>. Failed candidates are speculative: their moves land on a local
-                        segment that is rolled back (assignment and trace history both); only a successful swap's
-                        EXECUTE_SWAP moves join the solution directly.</li>
-                    <li>Candidates are iterated in BFS-dequeue order from{" "}
-                        <InlineMath math="A[r]"/> — nearest first, deterministic. A candidate fails if s sits on
-                        the path to it (the pair can never walk past its own member) or if CLEAR cannot free a block
-                        — including when clearing a later <InlineMath math="w_4"/> re-occupies an already-cleared{" "}
-                        <InlineMath math="w_2"/>, which three or more agents make reachable.</li>
-                    <li>MULTIPUSH walks the pair: r leads along the path, s follows into each vacated cell, and
-                        third-party occupants of that path are chain-pushed away — U is ignored here, because a
-                        swap may disturb parked agents and the replay restores them.</li>
-                    <li>CLEAR + EXECUTE_SWAP fused: with r on v and s on its neighbor w1, the exchange exists iff
-                        some <InlineMath math="w_2 \in N(v) \setminus \{w_1\}"/> and{" "}
-                        <InlineMath math="w_4 \in N(w_1) \setminus \{v\} \cap N(w_2)"/> are clearable (an occupant is
-                        cleared by stepping into its own first free neighbor). Then four moves round the block. If a
-                        cleared occupant's first free neighbor is an already-cleared candidate cell — w2 refilled while
-                        clearing w4 — the attempt fails like any other clear failure instead of moving into it.</li>
-                    <li>If the swapped-away agent s was already at its goal, both must be restored: push/swap r off{" "}
-                        <InlineMath math="T[s]"/>, then send s home the same way. A failing swap here invalidates
-                        the original swap — honest failure.</li>
+                        <InlineMath math="U"/> and push can no longer move the agent there.</li>
+                    <li>Push is always tried first. It fails when the blocker is in{" "}
+                        <InlineMath math="U"/>, or when no empty cell is reachable from the blocker without
+                        crossing <InlineMath math="\{A[r]\} \cup U"/>.</li>
+                    <li>The shortest path comes from a BFS over free cells in fixed neighbor order (up/down/left/
+                        right). Waiting is not an action here.</li>
+                    <li>r advances while the next cell is empty. If it is occupied, r stays where it is while the
+                        agents ahead are shifted.</li>
+                    <li>The hole is the first empty cell in BFS enqueue order from the blocker. The occupants
+                        between the blocker and the hole move farthest-first, so each target cell is already empty
+                        when an agent steps into it.</li>
+                    <li>SWAP exchanges r with s, the agent on the first step of{" "}
+                        <InlineMath math="p^*"/>. The moves of a candidate are recorded separately and undone if
+                        the candidate fails.</li>
+                    <li>Candidates are tried in BFS-dequeue order from{" "}
+                        <InlineMath math="A[r]"/>, so roughly nearest first. A candidate fails if s stands on
+                        the path to it, or if CLEAR cannot free the block.</li>
+                    <li>MULTIPUSH moves the pair. r leads along the path and s follows into each vacated cell.
+                        Other agents on the path are pushed away, including those in U, because they are returned
+                        to their cells afterwards.</li>
+                    <li>With r on <InlineMath math="v"/> and s on its neighbor <InlineMath math="w_1"/>, the
+                        exchange needs some <InlineMath math="w_2 \in N(v) \setminus \{w_1\}"/> and{" "}
+                        <InlineMath math="w_4 \in N(w_1) \setminus \{v\} \cap N(w_2)"/> that can be cleared. An
+                        occupant is cleared by stepping into its first free neighbor. With three or more agents,
+                        clearing <InlineMath math="w_4"/> can refill <InlineMath math="w_2"/>, and that attempt then
+                        fails. After the four moves, the moves recorded in steps 8 and 9 are replayed in reverse
+                        with r and s exchanged, which brings every other agent back to its cell.</li>
+                    <li>If s had already finished, the swap has moved it off its goal. RESOLVE pushes or swaps r off{" "}
+                        <InlineMath math="T[s]"/> and then brings s back in the same way. If a swap fails here, the
+                        planner reports failure.</li>
                 </ol>}
                 ko={<ol>
-                    <li>agent는 index 순서로 처리한다. 우선순위는 순서로서만 남는다. agent{" "}
-                        <InlineMath math="r"/>이 goal에 도착하면 그 셀은 <InlineMath math="U"/>에 합류하고
-                        밀 수 없는 셀이 된다.</li>
-                    <li>push를 항상 먼저 시도한다. push는 blocker를 길에서 치울 수 없을 때만 실패하는데, 실질적으로는
-                        blocker가 <InlineMath math="U"/>의 주차된 agent일 때다. hole 찾기 BFS가{" "}
-                        <InlineMath math="\{A[r]\} \cup U"/>를 벽으로 취급해 그 안에서는 시작조차 못 하기 때문이다.</li>
-                    <li>최단경로는 고정 이웃 순서(up/down/left/right)의 자유 셀 plain BFS다. wait self-loop는 여기선
-                        액션이 아니다. parent 체인이 곧 push 체인이 된다.</li>
-                    <li>빈 셀인 동안 r은 걷는다. 다음 셀이 점유되는 순간 push는 사슬 밀기로 바뀌고, r은 앞 열이
-                        재배열되는 동안 한 스텝 대기한다.</li>
-                    <li>hole은 blocker에서 BFS 인입 순서상 첫 빈 셀이다. 언어마다 같은 hole을 고르도록 고정된다.
-                        blocker→hole parent 체인의 점유자들은 r에서 먼 쪽부터 움직여서 각 대상 셀이 이동자가 밟기
-                        전에 이미 비어 있게 된다.</li>
-                    <li>SWAP은 r과 s(<InlineMath math="p^*"/>의 첫 수를 막는 점유자)를 맞바꾼다. 실패한 후보는
-                        투기적이다: 그 이동들은 지역 segment에 쌓이고 rollback으로 되돌려진다(배정도 trace도).
-                        성공한 swap의 EXECUTE_SWAP 이동들만 solution에 직행한다.</li>
-                    <li>후보는 <InlineMath math="A[r]"/>에서 BFS dequeue 순서, 즉 가까운 후보부터 결정론적으로 반복된다.
-                        s가 그 후보로 가는 경로 위에 있으면(짝이 자기 구성원을 지나갈 수 없다) 후보는 실패하고,
-                        CLEAR가 block을 비우지 못해도 실패한다. 나중에 w4를 비우는 동작이 이미 비어 있던 w2를 다시
-                        채우는 경우(3명 이상에서 도달 가능)도 같은 실패로 다룬다.</li>
-                    <li>MULTIPUSH는 짝을 함께 걷힌다: r이 경로를 따라 lead하고 s가 비워진 셀마다 follow로 들어가며,
-                        그 경로 위의 제3자 점유자는 chain-push로 치운다. swap은 주차된 agent도 건드릴 수 있고 replay가
-                        되돌려주므로 여기서는 U를 무시한다.</li>
-                    <li>CLEAR + EXECUTE_SWAP 융합: r이 v에, s의 이웃 w1에 있을 때, 교환은 어떤{" "}
-                        <InlineMath math="w_2 \in N(v) \setminus \{w_1\}"/>과{" "}
-                        <InlineMath math="w_4 \in N(w_1) \setminus \{v\} \cap N(w_2)"/>이 clearable할 때만 존재한다
-                        (점유자는 자기 첫 빈 이웃으로 한 칸 물러남). 그러면 네 이동이 block을 돈다. 단 비워진 점유자의
-                        첫 빈 이웃이 하필 방금 비운 w2라서 w2가 다시 채워지면, 그 시도는 다른 clear 실패와 같이
-                        실패한다 — 채워진 셀로 움직이지 않는다.</li>
-                    <li>맞바꿔 쫓겨난 s가 이미 goal에 있던 agent면 둘 다 되돌려야 한다. r을 <InlineMath math="T[s]"/>에서
-                        밀어내고 같은 방식으로 s를 집으로 보낸다. 여기서 swap이 실패하면 원래 swap까지 무효화된다.
-                        정직한 실패.</li>
+                    <li>agent를 index 순서로 처리한다. agent <InlineMath math="r"/>이 goal에 도착하면 그 셀은{" "}
+                        <InlineMath math="U"/>에 들어가고, 이후 push로는 그 agent를 움직일 수 없다.</li>
+                    <li>항상 push를 먼저 시도한다. 막고 있는 agent가 <InlineMath math="U"/>에 있거나, 그 위치에서{" "}
+                        <InlineMath math="\{A[r]\} \cup U"/>를 지나지 않고 갈 수 있는 빈 셀이 없으면 실패한다.</li>
+                    <li>최단 경로는 자유 셀 위의 BFS로 구하며 이웃 순서는 up/down/left/right로 고정한다. 여기서 대기는
+                        행동에 포함되지 않는다.</li>
+                    <li>다음 셀이 비어 있는 동안 r은 전진한다. 점유돼 있으면 앞의 agent들을 밀어내는 동안 제자리에
+                        머문다.</li>
+                    <li>막고 있는 agent의 위치에서 BFS를 돌려 enqueue 순서로 처음 나오는 빈 셀이 hole이다. 그 사이의
+                        agent들은 r에서 먼 쪽부터 움직이므로, 각자 들어갈 셀은 항상 미리 비어 있다.</li>
+                    <li>SWAP은 r과 s를 맞바꾼다. s는 <InlineMath math="p^*"/>의 첫 스텝을 막고 있는 agent다. 후보를
+                        시도하며 한 이동은 따로 기록해 두고, 실패하면 되돌린다.</li>
+                    <li>후보는 <InlineMath math="A[r]"/>에서 시작한 BFS의 dequeue 순서, 즉 대체로 가까운 것부터
+                        시도한다. 후보까지 가는 경로 위에 s가 있거나 CLEAR가 block을 비우지 못하면 그 후보는
+                        실패한다.</li>
+                    <li>MULTIPUSH는 두 agent를 함께 옮긴다. r이 경로를 따라 앞서고 s가 비워진 셀로 따라간다. 경로
+                        위의 다른 agent는 U에 있더라도 밀어낸다. 나중에 모두 제자리로 돌려보내기 때문이다.</li>
+                    <li>r이 <InlineMath math="v"/>에, s가 그 이웃 <InlineMath math="w_1"/>에 있을 때, 맞교환하려면
+                        비울 수 있는 <InlineMath math="w_2 \in N(v) \setminus \{w_1\}"/>와{" "}
+                        <InlineMath math="w_4 \in N(w_1) \setminus \{v\} \cap N(w_2)"/>가 있어야 한다. 그 셀에 있는 agent는
+                        자기 이웃 중 첫 빈 셀로 비켜난다. agent가 셋 이상이면 <InlineMath math="w_4"/>를 비우다가{" "}
+                        <InlineMath math="w_2"/>가 다시 찰 수 있는데, 그 시도는 실패로 처리한다. 네 번의 이동으로 자리를
+                        바꾼 뒤에는 8, 9단계에서 기록한 이동을 r과 s의 역할만 바꿔 역순으로 실행한다. 그러면 다른
+                        agent는 모두 원래 셀로 돌아간다.</li>
+                    <li>s가 이미 끝난 agent였다면 swap 때문에 goal에서 밀려난 상태다. RESOLVE는 push나 swap으로 r을{" "}
+                        <InlineMath math="T[s]"/>에서 내보낸 다음, 같은 방법으로 s를 goal로 돌려보낸다. 여기서 swap이
+                        실패하면 planner는 실패를 보고한다.</li>
                 </ol>}
             />
 
             <h2>{t("What It Guarantees, What It Cannot", "보장하는 것, 못 하는 것")}</h2>
             <T
                 en={<p>
-                    The guarantee is conditional completeness — enough free cells on a connected-enough graph and
-                    the planner always finds a plan. The failure modes are equally precise: a grid tree has no
-                    swap site at all, so the completeness condition fails not in the proof but in the geometry.
-                    Expand the proofs for why a swap needs a 2×2 block on grids, and for what the honest failure
-                    actually is here.
+                    When the planner returns a plan, the plan is valid, since every action moves one agent into an
+                    empty neighboring cell. Failure is harder to interpret. It can mean that the instance is
+                    unsolvable, or only that this implementation has no place to swap. The two items below explain
+                    the swap condition and that distinction.
                 </p>}
                 ko={<p>
-                    보장은 조건부 완전성이다. 충분히 연결된 그래프에 빈 셀이 충분하면 planner는 항상 계획을 찾는다.
-                    실패도 똑같이 정확하다: 격자 트리에는 swap 자리가 아예 없으므로, 완전성 조건은 증명에서가 아니라
-                    기하에서 무너진다. 왜 격자의 swap에 2×2 block이 필요한지, 여기서 정직한 실패가 실제로 무엇인지
-                    증명을 펼쳐 보라.
+                    반환된 계획은 항상 유효하다. 모든 행동이 agent 하나를 비어 있는 이웃 셀로 옮기는 것이기 때문이다.
+                    실패의 의미는 두 가지다. instance 자체를 풀 수 없는 경우도 있고, 이 구현이 swap할 자리를 찾지 못한
+                    것뿐인 경우도 있다. 아래에서 swap의 조건과 이 차이를 설명한다.
                 </p>}
             />
-            <Proof title={t("Lemma (a grid swap needs a free 2×2 block)", "보조정리 (격자의 swap에 빈 2×2 block이 필요한 이유)")}>
+            <Proof title={t("Lemma (the four-move swap needs a free 2×2 block)", "보조정리 (네 번의 이동으로 하는 swap에는 빈 2×2 block이 필요하다)")}>
                 <T
                     en={<>
                         <p>
-                            <strong>Claim.</strong> Two adjacent agents on cells <InlineMath math="v, w_1"/> can
-                            exchange cells using only single-cell moves through empty intermediate cells iff some{" "}
+                            <strong>Claim.</strong> Let r be on <InlineMath math="v"/> and s on the adjacent
+                            cell <InlineMath math="w_1"/>. The moves r: v→w2, s: w1→v, r: w2→w4, r: w4→w1 are possible
+                            iff there are empty cells{" "}
                             <InlineMath math="w_2 \in N(v) \setminus \{w_1\}"/> and{" "}
-                            <InlineMath math="w_4 \in N(w_1) \setminus \{v\} \cap N(w_2)"/> exist. On a 4-connected
-                            grid that is exactly a free 2×2 block.
+                            <InlineMath math="w_4 \in N(w_1) \setminus \{v\} \cap N(w_2)"/>. On a 4-connected
+                            grid the four cells then form a 2×2 block.
                         </p>
                         <p>
-                            <strong>Proof.</strong> An exchange is a cycle: r leaves v toward some neighbor{" "}
-                            <InlineMath math="w_2 \neq w_1"/>, s must then enter v, and to reach v without standing
-                            on w1's cell s must arrive from a common neighbor{" "}
-                            <InlineMath math="w_4"/> of v and w2 — so the four cells form a 4-cycle. Grid graphs are
-                            bipartite (color by parity of row+col): every cycle has length ≥ 4, no triangle hosts an
-                            exchange, and the smallest possible witness is exactly the square{" "}
-                            <InlineMath math="\{v, w_1, w_2, w_4\}"/>. A width-1 corridor contains no 4-cycle at all,
-                            which is why corridor01_head_on is unsolvable for this algorithm even though{" "}
-                            <InlineMath math="n = |V|-2"/> holds there. <InlineMath math="\blacksquare"/>
+                            <strong>Proof.</strong> The path of r uses the edges v–w2, w2–w4 and w4–w1, which are the
+                            stated conditions, and s uses the edge w1–v. Conversely, if both cells exist and are
+                            empty, the four moves can be executed in this order. Together the edges form a cycle of
+                            length 4, and on a 4-connected grid every such cycle is a 2×2 block{" "}
+                            <InlineMath math="\{v, w_1, w_2, w_4\}"/>. <InlineMath math="\blacksquare"/>
+                        </p>
+                        <p>
+                            <strong>This is not the only way to exchange.</strong> If v has two empty neighbors a and
+                            b besides w1, the agents can trade places with r: v→a, s: w1→v→b, r: a→v→w1, s: b→v. This
+                            is the swap of the paper, and it also works on a tree.
                         </p>
                     </>}
                     ko={<>
                         <p>
-                            <strong>주장.</strong> 이웃 셀 <InlineMath math="v, w_1"/>에 있는 두 agent가 빈 중간
-                            셀을 통한 한 칸 이동만으로 맞바꿀 수 있을 필요충분조건은 어떤{" "}
-                            <InlineMath math="w_2 \in N(v) \setminus \{w_1\}"/>과{" "}
-                            <InlineMath math="w_4 \in N(w_1) \setminus \{v\} \cap N(w_2)"/>이 존재하는 것이다.
-                            4연결 격자에서 그것은 정확히 빈 2×2 block이다.
+                            <strong>주장.</strong> r이 <InlineMath math="v"/>에, s가 이웃 셀{" "}
+                            <InlineMath math="w_1"/>에 있다고 하자. r: v→w2, s: w1→v, r: w2→w4, r: w4→w1의 이동을 할 수
+                            있을 필요충분조건은 비어 있는 셀 <InlineMath math="w_2 \in N(v) \setminus \{w_1\}"/>와{" "}
+                            <InlineMath math="w_4 \in N(w_1) \setminus \{v\} \cap N(w_2)"/>가 존재하는 것이다. 4-connected
+                            격자에서 이 네 셀은 2×2 block을 이룬다.
                         </p>
                         <p>
-                            <strong>증명.</strong> 교환은 사이클이다: r이 <InlineMath math="w_2 \neq w_1"/>로
-                            떠나고, s는 이어 v에 들어가야 하고, s가 w1의 셀을 밟지 않고 v에 닿으려면 v와 w2의 공통
-                            이웃 <InlineMath math="w_4"/>에서 와야 한다. 네 셀이 4-cycle을 이룬다. 격자 그래프는
-                            이분그래프이고(row+col 홀짝으로 색칠), 모든 사이클은 길이 ≥4이며 삼각형은 어떤 교환도
-                            담지 못한다. 가능한 최소 목격자는 정확히 사각형{" "}
-                            <InlineMath math="\{v, w_1, w_2, w_4\}"/>이다. 폭 1 통로는 4-cycle이 아예 없으므로 이
-                            알고리즘에게 corridor01_head_on은 <InlineMath math="n = |V|-2"/>가 성립해도 불가능하다.{" "}
-                            <InlineMath math="\blacksquare"/>
+                            <strong>증명.</strong> r의 경로는 간선 v–w2, w2–w4, w4–w1을 쓰는데 이것이 위의 조건이고,
+                            s는 간선 w1–v를 쓴다. 거꾸로 두 셀이 존재하고 비어 있으면 네 이동을 이 순서대로 실행할 수
+                            있다. 이 간선들을 합치면 길이 4의 사이클이고, 4-connected 격자에서 그런 사이클은 모두 2×2
+                            block <InlineMath math="\{v, w_1, w_2, w_4\}"/>이다. <InlineMath math="\blacksquare"/>
+                        </p>
+                        <p>
+                            <strong>맞교환 방법이 이것뿐인 것은 아니다.</strong> v에 w1 말고 빈 이웃 a와 b가 있으면 r:
+                            v→a, s: w1→v→b, r: a→v→w1, s: b→v로 자리를 바꿀 수 있다. 논문의 swap이 이 방식이고,
+                            트리에서도 할 수 있다.
                         </p>
                     </>}
                 />
             </Proof>
-            <Proof title={t("Proposition (honest failure, not a bug)", "명제 (버그가 아니라 정직한 실패)")}>
+            <Proof title={t("What a failure means on corridor maps", "통로 맵에서 실패가 뜻하는 것")}>
                 <T
                     en={<p>
-                        <strong>Claim.</strong> When the free cells form a tree and two agents must exchange ends,
-                        this planner reports failure — and that is the faithful reading of the paper, not an
-                        implementation gap.
+                        In <code>corridor01_head_on</code> the free cells form a path. Two agents on a path can never
+                        change their order, so the instance is unsolvable for any algorithm, even though{" "}
+                        <InlineMath math="n \le |V|-2"/> holds. This does not contradict the paper, whose claim covers
+                        solvable instances only.
                     </p>}
                     ko={<p>
-                        <strong>주장.</strong> 자유 셀이 트리를 이루고 두 agent가 끝을 맞바꿔야 할 때 이 planner는
-                        실패를 보고한다. 그리고 그것은 논문의 faithful한 해석이지 구현의 구멍이 아니다.
+                        <code>corridor01_head_on</code>에서는 자유 셀이 한 줄로 이어져 있다. 한 줄 위의 두 agent는 서로의
+                        순서를 바꿀 수 없으므로, <InlineMath math="n \le |V|-2"/>가 성립하더라도 이 instance는 어떤
+                        알고리즘으로도 풀 수 없다. 논문의 주장은 풀 수 있는 instance에 대한 것이므로 모순은 아니다.
                     </p>}
                 />
                 <T
                     en={<p>
-                        On a tree every vertex of degree ≥ 3 still has no 4-cycle anywhere, so by the lemma no swap
-                        exists at any site; push cannot move a parked agent by construction because{" "}
-                        <InlineMath math="U"/> cells are walls for its hole-finding BFS. The paper's completeness
-                        theorem assumes connectivity that trees do not have. An implementation that "solved" the
-                        corridor head-on case would be doing something other than Push and Swap, so this one reports{" "}
-                        <InlineMath math="\text{success} = \text{false}"/> with the expansions counted up to the
-                        failure — honestly, exactly like the prioritized branch before it.
+                        A tree with a junction is different. It has no 2×2 block, so by the lemma this implementation
+                        never swaps on it and returns <InlineMath math="\text{success} = \text{false}"/>. The instance
+                        may still be solvable by exchanging at the junction. The next page, Push and Rotate, solves
+                        such a case (<code>tee01_head_on</code>).
                     </p>}
                     ko={<p>
-                        트리에서는 degree ≥ 3 vertex도 어디에도 4-cycle이 없으므로, 보조정리에 의해 어떤 자리에서도
-                        swap이 존재하지 않는다. push는 주차된 agent를 구성상 밀 수 없다. hole 찾기 BFS가{" "}
-                        <InlineMath math="U"/> 셀을 벽으로 취급하기 때문이다. 논문의 완전성 정리는 트리가 가지지 않는
-                        연결성을 가정한다. 통로 정면 교환을 "풀었다"고 하는 구현은 Push and Swap가 아닌 다른 것을
-                        하고 있는 것이고, 그래서 이 구현은 실패까지 센 확장 수와 함께{" "}
-                        <InlineMath math="\text{success} = \text{false}"/>를 정직하게 보고한다. 앞선 우선순위 갈래와
-                        똑같이.
+                        갈림길이 있는 트리는 다르다. 2×2 block이 없으므로 보조정리에 따라 이 구현은 swap을 하지 못하고{" "}
+                        <InlineMath math="\text{success} = \text{false}"/>를 반환한다. 그래도 갈림길에서 맞교환하면 풀 수
+                        있는 instance일 수 있다. 다음 페이지의 Push and Rotate는 그런 경우인{" "}
+                        <code>tee01_head_on</code>을 푼다.
                     </p>}
                 />
             </Proof>
@@ -403,67 +368,55 @@ const PushAndSwap = () => {
             <h2>Demo</h2>
             <T
                 en={<p>
-                    The sandbox below runs this planner live in your browser — the same engine, byte-for-byte what
-                    the Python/C++ code below emits. Draw walls, drag a numbered dot or its ring to move an agent's
-                    start/goal, add agents; every edit re-plans instantly and replays from step 0. The presets are
-                    chosen for what each primitive is: <code>open01_cross</code> never interferes at all — agent 0
-                    walks row 10 first and parks, agent 1 crosses the same cell later, so both keep their
-                    unconstrained shortest costs (16 + 17). In <code>pocket01_swap</code> a width-1 corridor with one
-                    pocket shows the whole swap anatomy: push shoves the blocker into the pocket, and when the second
-                    agent's route runs through the parked goal, the pair walks together to the block corner and the
-                    four-move rotation exchanges them (8 + 6 moves). <code>corridor01_head_on</code> is the same head-on
-                    swap with the pocket removed — no 2×2 block exists anywhere on that tree, and the planner fails
-                    honestly. In <code>open01_swap</code> the swap happens mid-corridor: agent 0's parked body at{" "}
-                    <InlineMath math="(10,16)"/> forces a real exchange around the wall corner, costing 38 where the
-                    joint optimum is 30. And <code>maze01_two</code> threads both agents through one corridor gap in
-                    opposite directions — 74 moves against an optimum of 66. Watch what the replay shows: this planner
-                    has no search frontier, so there are no expansion blooms — only execution, including every push
-                    shove and swap rotation that a prioritized planner could never have performed at all.
+                    The sandbox below runs this planner in your browser. Draw walls, drag a numbered dot or its ring
+                    to move an agent's start or goal, or add agents. Every edit re-plans and replays from step 0. In{" "}
+                    <code>open01_cross</code> the agents never interfere. Agent 0 finishes row 10 first and agent 1
+                    crosses it later, so both keep their unconstrained shortest costs (16 + 17). In{" "}
+                    <code>pocket01_swap</code>, a width-1 corridor with a two-cell pocket, agent 0 walks up to agent 1,
+                    which stands at the dead end and cannot be pushed. The pair moves into the 2×2 block at the
+                    pocket, trades places there and returns (8 + 6 moves).{" "}
+                    <code>corridor01_head_on</code> is the same request without the pocket, and it fails. In{" "}
+                    <code>open01_swap</code> agent 0 pushes agent 1 aside and stops on its goal{" "}
+                    <InlineMath math="(10,16)"/>, which lies on agent 1's path. The two must swap there, and the total
+                    is 38 against a joint optimum of 30. In <code>maze01_two</code> the agents pass a one-cell gap in
+                    opposite directions, for 74 moves against an optimum of 66. The replay shows only the execution,
+                    one move at a time, because this planner has no search frontier to display.
                 </p>}
                 ko={<p>
-                    아래 sandbox는 이 planner를 브라우저에서 직접 실행합니다. 아래 Python/C++ 코드가 내뱉는 것과
-                    바이트 단위로 같은 엔진입니다. 벽을 그리고, 번호가 적힌 점이나 그 링을 끌어 agent의 start/goal을
-                    옮기고, agent를 더하면 모든 편집이 즉시 재계획되고 재생은 스텝 0부터 다시 돕니다. preset들은 각
-                    primitive가 무엇인지로 골랐습니다. <code>open01_cross</code>는 충돌이 아예 없습니다. agent 0이
-                    row 10을 먼저 걷고 주차하고, agent 1이 같은 셀을 나중에 지나므로 둘 다 제약 없는 최단 비용을
-                    유지합니다(16 + 17). <code>pocket01_swap</code>은 폭 1 통로에 pocket 하나가 붙은 맵으로 swap의
-                    해부학 전부를 보여줍니다. push가 blocker를 pocket으로 밀어 넣고, 두 번째 agent의 경로가 주차된
-                    goal을 관통하자 짝이 block 모서리까지 함께 걷고 네 이동 rotation이 둘을 맞바꿉니다(8 + 6 이동).
-                    <code>corridor01_head_on</code>은 pocket을 지운 같은 정면 교환이고, 그 트리 어디에도 2×2 block이
-                    없으므로 planner는 정직하게 실패합니다. <code>open01_swap</code>에서는 swap이 통로 중간에서
-                    일어납니다. agent 0의 주차된 몸이 <InlineMath math="(10,16)"/>에 자리 잡아 벽 모서리에서의 실제
-                    교환을 강제하고, joint 최적 30에 38을 씁니다. <code>maze01_two</code>는 두 agent를 폭 1 통로 gap으로
-                    반대 방향으로 통과시키고, 최적 66에 74를 씁니다. 재생이 보여주는 것을 보세요: 이 planner엔 search
-                    frontier가 없어서 확장 bloom이 없고, 실행만 흐릅니다. 우선순위 planner라면 절대 할 수 없었을 밀기와
-                    rotation을 포함해서.
+                    아래 sandbox는 이 planner를 브라우저에서 실행한다. 벽을 그리거나, 번호가 적힌 점이나 링을 끌어
+                    agent의 start/goal을 옮기거나, agent를 추가할 수 있다. 편집할 때마다 다시 계획하고 스텝 0부터
+                    재생한다. <code>open01_cross</code>에서는 간섭이 없다. agent 0이 10행을 먼저 지나가고 agent 1은 나중에
+                    건너므로 둘 다 제약이 없을 때의 최단 비용을 유지한다(16 + 17). <code>pocket01_swap</code>은 폭 1
+                    통로에 두 칸짜리 pocket이 붙은 맵이다. agent 0이 agent 1 앞까지 가지만, agent 1은 막다른 끝에 있어
+                    밀리지 않는다. 둘은 pocket 쪽 2×2 block으로 함께 이동해 자리를 바꾸고 돌아온다(8 + 6 이동).{" "}
+                    <code>corridor01_head_on</code>은 pocket이 없는 같은 문제이고, 실패한다.{" "}
+                    <code>open01_swap</code>에서는 agent 0이 agent 1을 밀어내고 자기 goal{" "}
+                    <InlineMath math="(10,16)"/>에 멈추는데, 그 셀이 agent 1의 경로 위에 있다. 거기서 swap을 해야 하므로
+                    joint 최적 30에 대해 38을 쓴다. <code>maze01_two</code>에서는 두 agent가 한 칸짜리 틈을 서로 반대
+                    방향으로 지나며, 최적 66에 대해 74를 쓴다. 이 planner에는 표시할 탐색 frontier가 없으므로 재생에는
+                    실행 과정만 한 번에 한 이동씩 나온다.
                 </p>}
             />
             <Sandbox label={t(
-                "Live push_and_swap sandbox — the browser engine is a byte-identical mirror of the Python/C++ planner. Draw walls, drag endpoints, add agents; every edit re-plans and replays",
-                "라이브 push_and_swap sandbox. 브라우저 엔진은 Python/C++ planner와 바이트 단위로 동일한 미러입니다. 벽을 그리고, endpoint를 끌어 옮기고, agent를 더하면 모든 편집이 즉시 재계획과 재생으로 이어집니다",
+                "Live push_and_swap sandbox. Draw walls, drag endpoints or add agents to re-plan and replay",
+                "라이브 push_and_swap sandbox. 벽을 그리거나 endpoint를 끌거나 agent를 추가하면 다시 계획하고 재생한다",
             )} presets={PRESETS} run={runLive}/>
 
             <h2>Implementation</h2>
             <T
                 en={<p>
-                    The Python and C++ implementations are line-for-line mirrors of each other, and the browser
-                    engine that powers the live sandbox above is a third mirror. Same fixed neighbor order, same
-                    BFS-enqueue-order tie-breaks for hole selection and candidate iteration, same rollback semantics —
-                    so all three produce byte-identical traces on every scenario, which{" "}
-                    <code>check-engine-parity</code> verifies on every build. The code below is the actual source, not
-                    an excerpt. One implementation note worth knowing: Python's parent dict doubles as parent map and
-                    enqueue-order list (dict insertion order IS discovery order), so the C++ mirror carries both a
-                    parent map and an explicit order vector — forgetting either half breaks every "first empty cell in
-                    enqueue order" scan.
+                    The planner is implemented in Python and C++, and the sandbox above runs a TypeScript version.
+                    All three use the same neighbor order, the same BFS enqueue-order tie-breaks for holes and swap
+                    candidates, and the same rollback rules, so they produce the same trace on the same scenario. In
+                    Python the BFS parent dict also records the enqueue order, because dicts preserve insertion
+                    order. The C++ version keeps a separate order vector for this. The code below is the repository
+                    source.
                 </p>}
                 ko={<p>
-                    Python과 C++ 구현은 서로 줄 대 줄 미러이고, 위 라이브 sandbox를 움직이는 브라우저 엔진이 세 번째
-                    미러다. 동일한 고정 이웃 순서, 동일한 hole 선택·후보 반복의 BFS 인입 순서 tie-break, 동일한 rollback
-                    semantics. 그래서 셋 모두 모든 시나리오에서 바이트 단위로 동일한 trace를 만들고, 빌드마다{" "}
-                    <code>check-engine-parity</code>가 이를 검증한다. 아래 코드는 발췌가 아니라 실제 소스 그대로다.
-                    알아 둘 구현 노트 하나: Python의 parent dict는 parent 지도와 인입 순서 목록을 겸합니다(dict 삽입
-                    순서가 곧 발견 순서). 그래서 C++ 미러는 parent 지도와 명시적 order 벡터를 따로 들고 가고, 어느 한쪽을
-                    빼먹으면 "인입 순서상 첫 빈 셀" 스캔이 전부 무너진다.
+                    Python과 C++로 구현했고, 위 sandbox는 TypeScript 버전을 실행한다. 셋 모두 이웃 순서, hole과 swap
+                    후보를 고르는 BFS enqueue 순서, rollback 규칙이 같아서 같은 시나리오에서 같은 trace를 낸다. Python의
+                    dict는 삽입 순서를 유지하므로 BFS의 parent dict가 enqueue 순서도 함께 기록한다. C++에서는 이를 위해
+                    순서 벡터를 따로 둔다. 아래 코드는 저장소의 실제 소스다.
                 </p>}
             />
             <CodeTabs
@@ -497,19 +450,26 @@ const PushAndSwap = () => {
                     },
                 ]}
                 caption={t(
-                    "The planner and its C++ mirror, embedded from the repository sources",
-                    "planner와 그 C++ 미러. 저장소 소스를 그대로 embed 한 것이다",
+                    "Python planner and its C++ counterpart, from the repository sources",
+                    "저장소의 Python planner와 C++ 구현",
                 )}
             />
 
             <h2>References</h2>
             <ol>
                 <li>
-                    M. Luna, K. Bekris,{" "}
+                    R. Luna, K. E. Bekris,{" "}
                     <a href="https://doi.org/10.5591/978-1-57735-516-8/IJCAI11-059" target="_blank" rel="noopener noreferrer">
-                        <em>Push and Swap: Pushing the Limits of Multi-Robot Path Planning</em>
+                        <em>Push and Swap: Fast Cooperative Path-Finding with Completeness Guarantees</em>
                     </a>,
                     IJCAI 2011.
+                </li>
+                <li>
+                    B. de Wilde, A. W. ter Mors, C. Witteveen,{" "}
+                    <a href="https://doi.org/10.1613/jair.4447" target="_blank" rel="noopener noreferrer">
+                        <em>Push and Rotate: a Complete Multi-agent Pathfinding Algorithm</em>
+                    </a>,
+                    Journal of Artificial Intelligence Research, 2014.
                 </li>
             </ol>
         </>

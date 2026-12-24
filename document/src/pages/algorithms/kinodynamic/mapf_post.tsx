@@ -45,28 +45,21 @@ const MapfPost = () => {
         <>
             <T
                 en={<p>
-                    Every page so far ended with a plan: a space-time path per agent, cell sequences on a grid.
-                    MAPF-POST — Multi-Agent Path Finding with Kinematic Constraints (Hönig, Kumar, Cohen, Ma, Xu,
-                    Ayanian & Koenig, ICAPS 2016) — plans nothing new. It takes the search branch's collision-free
-                    discrete plan (CBS runs underneath, silently) and converts it into an execution schedule: each
-                    agent's route with waits deleted plus one earliest arrival time per retained location, so a real
-                    robot dwells on its cell until its departure instant and traverses at exactly its own velocity
-                    limit. This is where the genealogy closes on itself. The search branch's artifact becomes this
-                    branch's input, and the decentralized branch's lesson — that motion lives in continuous time, not
-                    in step indices — gets bolted onto the plan instead of replacing it. A cell stop is no longer a
-                    moment: it is an open protected cloud of radius <InlineMath math="\delta"/> around a point, and a
-                    move is no longer instantaneous: it takes <InlineMath math="1/v_k"/> at the agent's own limit.
+                    The search and sampling pages end with a path for each agent. MAPF-POST, from “Multi-Agent Path Finding with
+                    Kinematic Constraints” (Hönig et al., ICAPS 2016), does not plan new paths. It takes a collision-free
+                    discrete plan (here from CBS) and converts it into an execution schedule. Waits are removed from each
+                    agent's path, and every location that remains gets its earliest arrival time. In this implementation a
+                    robot stays on its cell until its departure time and then moves at its own velocity limit, so a move takes{" "}
+                    <InlineMath math="1/v_k"/> instead of one step. Around each location there is an open protected cloud of
+                    radius <InlineMath math="\delta"/>, and the schedule fixes the order in which agents pass through it.
                 </p>}
                 ko={<p>
-                    지금까지의 모든 페이지는 계획으로 끝났다: agent별 space-time 경로, 격자 위 셀 수열.
-                    MAPF-POST(Multi-Agent Path Finding with Kinematic Constraints — Hönig·Kumar·Cohen·Ma·Xu·Ayanian &
-                    Koenig, ICAPS 2016)는 아무것도 새로 계획하지 않는다. search 갈래의 충돌 없는 이산 계획(아래에서
-                    CBS가 조용히 돈다)을 받아 실행 스케줄로 바꾼다: 대기을 지운 route에 유지된 각 위치의 가장 빠른
-                    도착 시각 하나씩을 얹는다. 그래서 실제 로봇은 출발 시각까지 셀에 머물다가 자기 속도 한계 그대로
-                    이동한다. 계보가 여기서 자기 자신으로 닫힌다. search 갈래의 생산물이 이 갈래의 입력이 되고,
-                    decentralized 갈래의 교훈, 운동은 스텝 번호가 아니라 연속 시간에 산다는 것을, 계획을 대체하는 대신
-                    계획 위에 얹는다. 셀 정지는 더 이상 순간이 아니다: 반지름 <InlineMath math="\delta"/>의 열린
-                    보호 구름이고, 이동은 더 이상 즉각적이지 않다: 자기 한계에서 <InlineMath math="1/v_k"/>가 걸린다.
+                    search와 sampling 페이지의 결과물은 agent별 경로였다. MAPF-POST는 “Multi-Agent Path Finding with Kinematic
+                    Constraints”(Hönig et al., ICAPS 2016)에서 나온 방법으로, 경로를 새로 계획하지 않는다. 충돌 없는 이산
+                    계획(여기서는 CBS의 결과)을 받아 실행 스케줄로 바꾼다. agent별 경로에서 대기를 지우고, 남은 위치마다 가장 이른
+                    도착 시각을 정한다. 이 구현에서 robot은 출발 시각까지 셀에 머문 뒤 자기 속도 한계로 이동한다. 그래서 이동
+                    한 번에 한 스텝이 아니라 <InlineMath math="1/v_k"/>만큼의 시간이 걸린다. 각 위치 둘레에는 반지름{" "}
+                    <InlineMath math="\delta"/>의 열린 protected cloud가 있고, 스케줄은 agent들이 이 영역을 지나는 순서를 지킨다.
                 </p>}
             />
 
@@ -74,45 +67,37 @@ const MapfPost = () => {
             <T
                 en={<>
                     <p>
-                        Read what changes when time gets real. A discrete plan says agent 0 occupies cell{" "}
-                        <InlineMath math="c"/> at step 7; it says nothing about when the robot enters, dwells, or
-                        leaves, and a real robot cannot track a cell sequence anyway — it accelerates, cruises, and
-                        decelerates. The conversion deletes every wait (the first occurrence of each retained location
-                        survives) and attaches one earliest arrival time per surviving location. Execution is then
-                        fixed by one rule: dwell until the departure instant{" "}
-                        <InlineMath math="D_i = t(c_{i+1}) - 1/v_k"/>, then traverse at exactly{" "}
-                        <InlineMath math="v_k"/>. The discrete step indices survive only as an ordering — they decide
-                        which visitor of a shared cell was earlier, and nothing else.
+                        A discrete plan says that agent 0 occupies cell <InlineMath math="c"/> at step 7. It does not say when
+                        the robot enters the cell, how long it stays, or when it leaves. It also assumes that all robots move at
+                        the same speed and stay synchronized, which real robots do not. The conversion deletes every wait,
+                        keeping the first occurrence of each location, and assigns the earliest arrival time to every location
+                        that is left. One rule then determines the execution: stay until the departure time{" "}
+                        <InlineMath math="D_i = t(c_{i+1}) - 1/v_k"/>, then move at <InlineMath math="v_k"/>. The discrete step
+                        numbers are used only to decide which visitor of a shared cell comes first.
                     </p>
                     <p>
-                        Why post-process instead of planning in continuous space directly? Because the search branch's
-                        guarantees come along for free. The discrete plan underneath is still CBS's — sum-of-costs
-                        optimal on the grid, complete up to an honest budget — and the conversion itself is exact: a
-                        Temporal Plan Graph becomes a Simple Temporal Network whose consistency is guaranteed by
-                        construction, so the earliest schedule always exists once a plan does. What this branch inherits,
-                        it inherits whole: where CBS branches itself into exhaustion (the width-1 corridor), there is
-                        simply no plan to post-process, and the failure comes through with zeroed metrics rather than an
-                        invented schedule.
+                        Post-processing keeps the guarantees of the discrete planner. The underlying plan is still the one CBS
+                        found, optimal in sum of costs on the grid. The conversion turns it into a Temporal Plan Graph (TPG) and
+                        then into a Simple Temporal Network (STN) that is always consistent, so the earliest schedule exists
+                        whenever a plan does. The limits carry over too. Where CBS exhausts its budget, as in the width-1
+                        corridor, there is no plan to post-process, and the planner reports failure with all metrics set to zero.
                     </p>
                 </>}
                 ko={<>
                     <p>
-                        시간이 실재가 되면 무엇이 바뀌는지 읽어라. 이산 계획은 "agent 0이 스텝 7에 셀{" "}
-                        <InlineMath math="c"/>를 점유한다"고 말할 뿐이다 — 로봇이 언제 진입하고 머물러서 떠나고는 말하지
-                        않고, 실제 로봇은 어차피 셀 수열을 추적할 수 없다. 가속하고 순항하고 감속하기 때문이다. 변환은
-                        모든 대기를 지운다(유지된 위치의 첫 발생만 남는다) 그리고 살아남은 위치마다 가장 빠른 도착 시각
-                        하나를 얹는다. 실행은 그때부터 하나의 규칙으로 확정된다: 출발 시각{" "}
-                        <InlineMath math="D_i = t(c_{i+1}) - 1/v_k"/>까지 머물고 그다음 정확히 <InlineMath math="v_k"/>로
-                        이동한다. 이산 스텝 번호는 순서 정하는 것까지만 살아남는다 — 공유 셀의 두 방문자 중 누가 먼저였는지를
-                        결정하고, 그 외의 것은 아무것도 아니다.
+                        이산 계획은 agent 0이 스텝 7에 셀 <InlineMath math="c"/>를 점유한다고만 말한다. robot이 언제 들어오고,
+                        얼마나 머물고, 언제 떠나는지는 알 수 없다. 게다가 모든 robot이 같은 속도로 박자를 맞춰 움직인다고 가정하는데
+                        실제 robot은 그렇지 않다. 변환은 각 위치에 처음 도착한 시점만 남기고 대기를 모두 지운 뒤, 남은 위치마다 가장
+                        이른 도착 시각을 정한다. 실행은 규칙 하나로 정해진다. 출발 시각{" "}
+                        <InlineMath math="D_i = t(c_{i+1}) - 1/v_k"/>까지 머물고, 그다음 <InlineMath math="v_k"/>로 이동한다. 이산
+                        스텝 번호는 공유 셀에 누가 먼저 오는지 정할 때만 쓴다.
                     </p>
                     <p>
-                        왜 연속 공간에서 직접 계획하지 않고 후처리하는가? search 갈래의 보장이 공짜로 따라오기 때문이다.
-                        아래 이산 계획은 여전히 CBS 것이다 — 격자에서 sum-of-costs 최적, 정직한 예산까지 완전. 그리고 변환
-                        자체는 정확하다: Temporal Plan Graph가 구성상 일관성이 보장되는 Simple Temporal Network가 되고,
-                        그래서 계획이 존재하기만 하면 가장 빠른 스케줄은 항상 존재한다. 상속받는 것은 통째로 상속받는다:
-                        CBS가 스스로를 고갈까지 분기시키는 곳(폭 1 통로)에서는 후처리할 계획이 그냥 없고, 실패는 지표를
-                        0으로 만들어 발명된 스케줄 대신 그대로 통과한다.
+                        후처리를 쓰면 이산 planner의 보장이 유지된다. 바탕이 되는 계획은 CBS가 찾은 그대로이고, 격자에서
+                        sum-of-costs가 최적이다. 변환은 이 계획을 Temporal Plan Graph(TPG)로, 다시 Simple Temporal
+                        Network(STN)로 바꾼다. 이 STN은 항상 일관되므로 계획이 있으면 가장 이른 스케줄도 반드시 있다. 한계도 그대로
+                        이어진다. 폭 1 통로처럼 CBS가 예산을 다 쓰는 곳에는 후처리할 계획이 없고, planner는 모든 지표를 0으로 두고
+                        실패를 보고한다.
                     </p>
                 </>}
             />
@@ -122,86 +107,80 @@ const MapfPost = () => {
                 en={<>
                     <ul>
                         <li>
-                            <strong>A post-processor, not a planner.</strong> The plan underneath is CBS's — optimal on
-                            the grid, complete up to the inherited budget — and this branch adds no search of its own.
-                            Where the discrete instance has no plan, the honest output is "no plan to post-process" with
-                            every metric zeroed, never an invented schedule. The inherited incompleteness is inherited
-                            whole: <InlineMath math="corridor01"/> head-on still fails here for exactly the reason it
-                            failed in the search branch.
+                            <strong>It is a post-processor.</strong> The plan comes from CBS, optimal on the grid within its
+                            budget, and no search is added. If the discrete instance yields no plan, the result is “no plan to
+                            post-process” with every metric at zero. The head-on case on <code>corridor01</code> fails here
+                            because it fails in CBS.
                         </li>
                         <li>
-                            <strong>The STN is always consistent.</strong> The constraint graph built from a
-                            collision-free plan is acyclic by construction, so no negative cycle can exist and the
-                            earliest schedule exists for every feasible instance (Theorem 1 below). There is no
-                            infeasibility branch to handle — the only failure mode is the inherited one.
+                            <strong>The STN is always consistent.</strong> The constraint graph built from a collision-free plan is
+                            acyclic, and every constraint has only a lower bound. A schedule therefore exists for every
+                            collision-free plan (Theorem 1 below).
                         </li>
                         <li>
-                            <strong>Safety with a positive margin.</strong> Point agents executing a consistent
-                            schedule keep graph distance at least{" "}
-                            <InlineMath math="2\delta \cdot v_{\min}/v_{\max} > 0"/> (Theorem 2 below) — never merely
-                            "not colliding at the same step". The bound is exactly tight where a Type-2 precedence
-                            binds and equal velocities make the two markers symmetric.
+                            <strong>Agents keep a positive distance under the paper's motion model.</strong> If each agent moves at
+                            constant speed on every edge of the augmented graph, any two agents stay at graph distance at least{" "}
+                            <InlineMath math="2\delta \cdot v_{\min}/v_{\max} > 0"/> (Theorem 2 below). This page's
+                            implementation executes the schedule by staying and then moving, which is a different model. The note
+                            after Theorem 2 explains when the bound does not carry over.
                         </li>
                         <li>
-                            <strong>Earliest, not optimal.</strong> What gets computed is the paper's Algorithm 1: the
-                            earliest schedule on the given plan. The paper's LP variants (minimize flow time, maximize{" "}
-                            <InlineMath math="v_{\min}"/>) are not implemented here — <code>sum_of_costs</code> is the
-                            resulting flow-time analogue (goal arrival times summed), an outcome, not an optimized
-                            objective.
+                            <strong>Flow time and makespan are minimal for the given plan.</strong> The earliest schedule minimizes
+                            both the sum of arrival times (flow time, reported as <code>sum_of_costs</code>) and the makespan among
+                            all schedules that respect the constraints. The routes and the passing order stay fixed, so another
+                            discrete plan may give a better schedule. The paper also has an LP that maximizes the minimum velocity{" "}
+                            <InlineMath math="v_{\min}"/>, which is not implemented here.
                         </li>
                         <li>
-                            <strong>Cost:</strong> max-relaxation Bellman-Ford over the constraint edges — linear in
-                            vertices per pass, quadratic overall at worst on a graph this small, and{" "}
-                            <code>expanded_nodes</code> counts exactly the relaxations that strictly improved a label.
-                            That is this branch's own work metric; the base search's expansions are deliberately not
-                            counted (CBS runs silently).
+                            <strong>Cost.</strong> For K agents and discrete makespan T the graph has{" "}
+                            <InlineMath math="O(KT)"/> vertices and <InlineMath math="O(K^2T)"/> edges. The schedule is computed by
+                            Bellman-Ford. One pass visits every edge, and the number of passes is at most about the number of
+                            vertices. <code>expanded_nodes</code> counts the relaxations that improved a label. Expansions made
+                            inside CBS are not included.
                         </li>
                         <li>
-                            <strong>The unit-velocity baseline.</strong> At{" "}
-                            <InlineMath math="v_k = 1"/> for every agent and shared cells a whole step apart, every
-                            Type-2 constraint asks for less than the chain already provides — the schedule reproduces
-                            the discrete plan's own costs exactly. And because Type-2 bounds carry lower bound{" "}
-                            <InlineMath math="0"/>, scaling every velocity by one factor scales all times by its
-                            inverse and nothing else: there is no absolute clock in the construction.
+                            <strong>Unit velocity gives the discrete plan as an upper bound.</strong> With{" "}
+                            <InlineMath math="v_k = 1"/> for every agent, the discrete arrival steps satisfy all constraints, so the
+                            earliest schedule is never later than the plan. If the plan has no waits, the times are identical.
+                            Multiplying every velocity by the same factor divides every time by that factor, because all lower
+                            bounds are either 0 or a length divided by a velocity.
                         </li>
                     </ul>
                 </>}
                 ko={<>
                     <ul>
                         <li>
-                            <strong>후처리기이지 planner가 아니다.</strong> 아래 계획은 CBS 것이고(격자에서 최적, 정직한
-                            예산까지 완전), 이 갈래는 자기 탐색을 하나도 보태지 않는다. 이산 인스턴스에 계획이 없으면
-                            정직한 출력은 "후처리할 계획 없음"이고 모든 지표가 0이며, 발명된 스케줄이 결코 아니다. 상속된
-                            불완전성은 통째로 상속된다: <InlineMath math="corridor01"/> 정면 교환은 search 갈래에서 실패한
-                            바로 그 이유로 여기서도 실패한다.
+                            <strong>후처리기다.</strong> 계획은 CBS에서 온다. 예산 안에서 찾은 계획은 격자에서 최적이고, 여기서 탐색을
+                            더 하지는 않는다. 이산 instance에서 계획을 얻지 못하면 결과는 “후처리할 계획 없음”이고 모든 지표는 0이다.{" "}
+                            <code>corridor01</code>의 정면 교환이 여기서 실패하는 것도 CBS가 실패하기 때문이다.
                         </li>
                         <li>
-                            <strong>STN은 항상 일관된다.</strong> 충돌 없는 계획에서 구성되는 제약 그래프는 구성상 acyclic이고,
-                            그래서 음수 cycle이 존재할 수 없어 가장 빠른 스케줄은 feasible한 모든 인스턴스에 존재한다(아래 정리 1).
-                            처리해야 할 비실행성 분기가 없다 — 유일한 실패 모드는 상속된 그것뿐이다.
+                            <strong>STN은 항상 일관된다.</strong> 충돌 없는 계획에서 만든 제약 그래프는 acyclic이고, 모든 제약에는
+                            하한만 있다. 따라서 충돌 없는 계획이 있으면 스케줄도 반드시 존재한다(아래 정리 1).
                         </li>
                         <li>
-                            <strong>양수 여유가 있는 안전.</strong> 일관된 스케줄을 실행하는 점 agent는 그래프 거리를 항상{" "}
-                            <InlineMath math="2\delta \cdot v_{\min}/v_{\max} > 0"/> 이상으로 유지한다(아래 정리 2) — 단순히
-                            "같은 스텝에 안 겹침"이 아니다. Type-2 precedence가 조여지고 같은 속도가 두 마커를 대칭시킬 때
-                            bound는 정확히 tight해진다.
+                            <strong>논문의 운동 모델에서는 agent 사이에 양의 거리가 유지된다.</strong> 증강된 그래프의 각 간선을
+                            일정한 속도로 지나면 두 agent의 그래프 거리는 항상{" "}
+                            <InlineMath math="2\delta \cdot v_{\min}/v_{\max} > 0"/> 이상이다(아래 정리 2). 이 페이지의 구현은 머물렀다가
+                            이동하는 방식으로 스케줄을 실행하므로 모델이 다르다. 하한이 성립하지 않는 경우는 정리 2 뒤에 적었다.
                         </li>
                         <li>
-                            <strong>가장 빠를 뿐 최적은 아니다.</strong> 계산되는 것은 논문의 Algorithm 1이다: 주어진 계획 위의
-                            가장 빠른 스케줄. 논문의 LP 변형(flow time 최소화,<InlineMath math="v_{\min}"/> 최대화)은 여기서
-                            구현되지 않는다 — <code>sum_of_costs</code>는 그 결과로 생긴 flow-time 유사값(goal 도착 시각들의 합)이고,
-                            최적화한 목적 함수가 아니다.
+                            <strong>주어진 계획에 대해 flow time과 makespan이 최소다.</strong> 가장 이른 스케줄은 제약을 지키는 모든
+                            스케줄 중에서 도착 시각의 합(flow time, <code>sum_of_costs</code>로 보고)과 makespan을 함께 최소화한다.
+                            route와 통과 순서는 고정되어 있으므로 다른 이산 계획에서 더 좋은 스케줄이 나올 수는 있다. 논문에는 최소
+                            속도 <InlineMath math="v_{\min}"/>을 최대화하는 LP도 있지만 여기서는 구현하지 않았다.
                         </li>
                         <li>
-                            <strong>비용:</strong> 제약 간선에 대한 최대 완화 Bellman-Ford — 패스당 정점 선형이고 이 정도 크기의
-                            그래프에서 최악에도 이차, 그리고 <code>expanded_nodes</code>는 라벨을 엄격히 개선한 완화만 센다.
-                            그게 이 갈래의 자기 작업 지표다. 기반 탐색의 확장은 의도적으로 세지 않다(CBS는 조용히 돈다).
+                            <strong>계산 비용.</strong> agent가 K대이고 이산 makespan이 T이면 정점은 <InlineMath math="O(KT)"/>개, 간선은{" "}
+                            <InlineMath math="O(K^2T)"/>개다. 스케줄은 Bellman-Ford로 구한다. 한 패스에서 모든 간선을 한 번씩 보고, 패스
+                            수는 많아야 정점 수 정도다. <code>expanded_nodes</code>는 값을 실제로 개선한 완화 횟수다. CBS 내부의 확장은
+                            포함하지 않는다.
                         </li>
                         <li>
-                            <strong>단위 속도 기준선.</strong> 모든 agent가 <InlineMath math="v_k = 1"/>에 공유 셀이 스텝 하나
-                            이상 떨어져 있으면 모든 type-2 제약이 체인이 이미 주는 것보다 적은 것을 요구한다 — 스케줄은 이산
-                            계획의 자기 비용을 그대로 재현한다. 그리고 type-2 하한은 <InlineMath math="0"/>이라 모든 속도에 같은
-                            인자를 걸면 모든 시간이 역수로만 스케일된다: 구성에 절대 시계는 없다.
+                            <strong>단위 속도에서는 이산 계획보다 늦어지지 않는다.</strong> 모든 agent가 <InlineMath math="v_k = 1"/>이면
+                            이산 도착 스텝이 모든 제약을 만족하므로, 가장 이른 스케줄은 이산 계획보다 늦을 수 없다. 계획에 대기가 없으면
+                            두 시각이 같다. 모든 속도에 같은 수를 곱하면 모든 시각이 그 수로 나뉜다. 하한이 전부 0이거나 길이를 속도로 나눈
+                            값이기 때문이다.
                         </li>
                     </ul>
                 </>}
@@ -211,50 +190,50 @@ const MapfPost = () => {
             <T
                 en={<>
                     <p>
-                        The procedure is a construction, then one fixed-point pass. Construction: every retained event —
-                        agent <InlineMath math="j"/> enters cell <InlineMath math="c"/> at discrete step{" "}
-                        <InlineMath math="s"/> — becomes a vertex, and each unit move on agent{" "}
-                        <InlineMath math="j"/>'s chain splits into three constraints through two fresh marker vertices,{" "}
-                        <InlineMath math="\delta"/> before the cell, <InlineMath math="\delta"/> after it. Every shared
-                        cell contributes one precedence: from the earlier visitor's outgoing-edge marker to the later
-                        visitor's incoming-edge marker. Solving: every edge is a simple temporal constraint{" "}
-                        <InlineMath math="[\mathrm{LB}, \infty]"/>, sources are pinned, and max-relaxation Bellman-Ford
-                        over the edges in construction order lands on the unique fixed point — the earliest schedule.
+                        The procedure builds a graph and then solves it. Each remaining event, “agent{" "}
+                        <InlineMath math="j"/> enters cell <InlineMath math="c"/> at discrete step{" "}
+                        <InlineMath math="s"/>”, becomes a vertex. Each move of an agent is split into three constraints by two
+                        safety markers, one <InlineMath math="\delta"/> after the cell it leaves and one{" "}
+                        <InlineMath math="\delta"/> before the cell it enters. Each cell shared by two agents adds a precedence
+                        from the marker after the earlier visit to the marker before the later visit. Every edge is a simple
+                        temporal constraint <InlineMath math="[\mathrm{LB}, \infty]"/>, and every agent's first event is fixed at
+                        time 0. Bellman-Ford then finds the smallest time that satisfies all constraints at each vertex, which is
+                        the earliest schedule.
                     </p>
                     <BlockMath math="\big(u \xrightarrow{\;\delta/v_k\;} m_1 \xrightarrow{\;(1-2\delta)/v_k\;} m_2 \xrightarrow{\;\delta/v_k\;} v\big), \qquad m_1^{j} \xrightarrow{\;[0,\infty]\;} m_2^{k}, \qquad X_S \xrightarrow{\;[0,0]\;} v_{\mathrm{first}}"/>
                     <Terms items={[
-                        ["u, v", <>event vertices — one event each: "agent enters cell at discrete step s". Waits are deleted, so there is exactly one per retained location</>],
-                        ["m_1, m_2", <>safety markers — virtual points on the move edge: <InlineMath math="m_1"/> sits <InlineMath math="\delta"/> past the cell (on the outgoing edge), <InlineMath math="m_2"/> sits <InlineMath math="\delta"/> before its cell (on the incoming edge)</>],
-                        ["\\delta", <>safety-marker distance. The condition is <InlineMath math="0 < \delta \le 1/2"/> (here 1/4) — clouds are open so boundaries may touch, and <InlineMath math="\delta = 0"/> would collapse every marker onto its cell and void the safety bound, which the planner refuses</>],
-                        ["v_k", <>agent k's velocity limit (cells per time unit). Every temporal constraint's lower bound is a length divided by that agent's own speed</>],
-                        ["X_S \\xrightarrow{[0,0]} v_{\\mathrm{first}}", <>every agent's first event pinned to the fixed source. The interval <InlineMath math="[0,0]"/> is two-sided, so the time is nailed to exactly 0</>],
-                        ["[\\mathrm{LB}, \\infty]", <>a simple temporal constraint: the tail's time plus the lower bound never exceeds the head's time. The three type-1 pieces carry length divided by speed; type-2's lower bound is simply 0</>],
+                        ["u, v", <>event vertices. Each stands for one event “agent enters a cell at discrete step s”. Waits are deleted, so an agent has one vertex per location it keeps</>],
+                        ["m_1, m_2", <>safety markers, extra points on a move edge. <InlineMath math="m_1"/> lies <InlineMath math="\delta"/> past the cell being left and <InlineMath math="m_2"/> lies <InlineMath math="\delta"/> before the cell being entered</>],
+                        ["\\delta", <>distance of a safety marker from its cell, 1/4 here. The paper requires <InlineMath math="2\delta"/> to be smaller than the edge length 1. This implementation also accepts <InlineMath math="\delta = 1/2"/>, since open clouds may touch at the boundary. It rejects <InlineMath math="\delta = 0"/>, where the distance bound becomes 0</>],
+                        ["v_k", <>velocity limit of agent k in cells per time unit. The lower bound of each move constraint is a length divided by this velocity</>],
+                        ["X_S \\xrightarrow{[0,0]} v_{\\mathrm{first}}", <>the constraint that fixes each agent's first event relative to the start event <InlineMath math="X_S"/>. The interval <InlineMath math="[0,0]"/> makes its time 0</>],
+                        ["[\\mathrm{LB}, \\infty]", <>a simple temporal constraint: the time of the tail plus the lower bound is at most the time of the head. The three type-1 pieces use length divided by velocity, and type-2 edges use 0</>],
                     ]}/>
                 </>}
                 ko={<>
                     <p>
-                        절차는 구성 하나와 고정점 패스 하나다. 구성: 유지된 이벤트마다 — agent <InlineMath math="j"/>가
-                        이산 스텝 <InlineMath math="s"/>에 셀 <InlineMath math="c"/>에 진입한다는 사건 — 꼭짓점이 생기고,
-                        agent <InlineMath math="j"/>의 체인 위 단위 이동마다 새 마커 꼭짓점 둘을 거쳐 세 제약으로 쪼개진다:
-                        셀에서 <InlineMath math="\delta"/> 전, 그리고 <InlineMath math="\delta"/> 후. 공유 셀은 precedence를
-                        하나씩 보탠다: 먼저 지나간 쪽의 나가는 변 마커에서 나중에 지나갈 쪽의 들어오는 변 마커로. 풀이: 모든
-                        간선은 단순 시간 제약 <InlineMath math="[\mathrm{LB}, \infty]"/>이고 출발점은 못 박히며, 구성 순서
-                        그대로의 최대 완화 Bellman-Ford가 유일한 고정점에 착지한다 — 가장 빠른 스케줄이다.
+                        먼저 그래프를 만들고 그다음에 푼다. 대기를 지우고 남은 사건, 즉 agent <InlineMath math="j"/>가 이산 스텝{" "}
+                        <InlineMath math="s"/>에 셀 <InlineMath math="c"/>로 들어가는 사건마다 정점을 하나씩 만든다. agent의 이동
+                        하나는 안전 마커 두 개를 거쳐 제약 세 개로 나뉜다. 마커는 떠나는 셀에서 <InlineMath math="\delta"/>만큼 지난
+                        곳과 들어갈 셀의 <InlineMath math="\delta"/> 앞에 놓인다. 두 agent가 공유하는 셀에는 precedence가 하나 생긴다.
+                        먼저 온 쪽이 셀을 떠난 뒤의 마커에서 나중에 온 쪽이 셀에 들어가기 전의 마커로 이어진다. 모든 간선은 simple
+                        temporal constraint <InlineMath math="[\mathrm{LB}, \infty]"/>이고, 각 agent의 첫 사건은 시각 0에 고정한다.
+                        Bellman-Ford는 각 정점에서 모든 제약을 만족하는 가장 작은 시각을 구한다. 이것이 가장 이른 스케줄이다.
                     </p>
                     <BlockMath math="\big(u \xrightarrow{\;\delta/v_k\;} m_1 \xrightarrow{\;(1-2\delta)/v_k\;} m_2 \xrightarrow{\;\delta/v_k\;} v\big), \qquad m_1^{j} \xrightarrow{\;[0,\infty]\;} m_2^{k}, \qquad X_S \xrightarrow{\;[0,0]\;} v_{\mathrm{first}}"/>
                     <Terms items={[
-                        ["u, v", <>이벤트 꼭짓점 — "agent가 셀에 이산 스텝에 진입한다"는 사건 하나. 대기는 제거되므로 유지된 위치마다 정확히 하나씩이다</>],
-                        ["m_1, m_2", <>안전 마커 — 이동 간선의 가상 점. <InlineMath math="m_1"/>은 셀에서 <InlineMath math="\delta"/> 지난 곳(나가는 변 위), <InlineMath math="m_2"/>는 도달하기 <InlineMath math="\delta"/> 전(들어오는 변 위)</>],
-                        ["\\delta", <>안전 마커 거리. 조건은 <InlineMath math="0 < \delta \le 1/2"/>(여기선 1/4) — 구름이 열려 있어 경계가 겹칠 수 없고, <InlineMath math="\delta = 0"/>은 마커를 셀과 겹치게 해 안전 보장을 무효화하므로 플래너가 거부한다</>],
-                        ["v_k", <>agent k의 속도 한계(칸/시간). 모든 시간 제약 하한은 길이 나누기 자기 속도</>],
-                        ["X_S \\xrightarrow{[0,0]} v_{\\mathrm{first}}", <>모든 agent의 첫 이벤트가 고정된 출발 꼭짓점. 구간 <InlineMath math="[0,0]"/>은 양방향이라 시각이 정확히 0에 못 박힌다</>],
-                        ["[\\mathrm{LB}, \\infty]", <>단순 시간 제약: 꼬리 시각에 하한을 더한 값은 머리 시각 이하. type-1 세 조각의 하한은 길이 나누기 속도, type-2는 그냥 0</>],
+                        ["u, v", <>사건 정점. “agent가 이산 스텝 s에 셀로 들어간다”는 사건 하나를 나타낸다. 대기를 지웠으므로 남은 위치마다 하나씩 있다</>],
+                        ["m_1, m_2", <>안전 마커. 이동 간선 위에 추가한 점이다. <InlineMath math="m_1"/>은 떠나는 셀에서 <InlineMath math="\delta"/>만큼 지난 곳, <InlineMath math="m_2"/>는 들어갈 셀의 <InlineMath math="\delta"/> 앞에 있다</>],
+                        ["\\delta", <>셀에서 안전 마커까지의 거리. 여기서는 1/4이다. 논문은 <InlineMath math="2\delta"/>가 간선 길이 1보다 작아야 한다고 정한다. 이 구현은 <InlineMath math="\delta = 1/2"/>도 받는다. 열린 cloud끼리는 경계가 닿아도 되기 때문이다. 거리 하한이 0이 되는 <InlineMath math="\delta = 0"/>은 거부한다</>],
+                        ["v_k", <>agent k의 속도 한계(단위 시간당 칸 수). 이동 제약의 하한은 길이를 이 속도로 나눈 값이다</>],
+                        ["X_S \\xrightarrow{[0,0]} v_{\\mathrm{first}}", <>각 agent의 첫 사건을 시작 사건 <InlineMath math="X_S"/>에 고정하는 제약. 구간이 <InlineMath math="[0,0]"/>이므로 시각은 0이다</>],
+                        ["[\\mathrm{LB}, \\infty]", <>simple temporal constraint. 꼬리의 시각에 하한을 더한 값이 머리의 시각을 넘지 않아야 한다. type-1의 세 조각은 길이를 속도로 나눈 값을 하한으로 쓰고, type-2의 하한은 0이다</>],
                     ]}/>
                 </>}
             />
             <Pseudocode code={`# ── per instance: build the STN once ───────────────────────────────────────
-1  routes ← CBS paths with waits deleted (keep the first cell of every run); a retained
-   event keeps its discrete step — steps only ORDER type-2 edges, they are never times
+1  routes ← CBS paths with waits deleted (keep the first cell of every run); a kept
+   event remembers its discrete step, which is used only to ORDER type-2 edges
 2  vertices: one per event, ids in agent-index order then step order; markers take the
    remaining ids in chain order. A parked agent is a single pinned vertex with no edge out
 3  type-1: every unit move u→v splits into u→m1 [δ/v_k], m1→m2 [(1−2δ)/v_k], m2→v' [δ/v_k]
@@ -265,113 +244,102 @@ const MapfPost = () => {
 # ── solve: the DAG's unique fixed point ────────────────────────────────────
 6  max-relaxation Bellman-Ford over the edge list in construction order; a pass that
    improves nothing stops the loop. expanded_nodes counts strict improvements only.
-   (−∞ + lb stays −∞ — an edge out of an unrelaxed vertex never fires.)
+   (−∞ + lb stays −∞, so an edge out of an unrelaxed vertex never fires.)
 # ── execute: uniform velocity model ────────────────────────────────────────
 7  dwell at c_i until D_i = t(c_{i+1}) − 1/v_k, then traverse at exactly v_k;
    a final cell is dwelled in forever`}
             />
             <T
                 en={<ol>
-                    <li>Route extraction deletes waits by keeping the first occurrence of every run of identical cells.
-                        The retained events keep their discrete step indices — but those steps now only decide which
-                        visitor of a shared cell came earlier. They are never read as times.</li>
-                    <li>Vertex ids ascend in construction order (agent index, then step; markers take the rest), and
-                        edge enumeration is fixed the same way. That is what makes three languages produce bit-identical
-                        traces: every float below is a dyadic rational, so relaxation sums land on identical doubles.</li>
-                    <li>The split is where safety lives. A unit move becomes three edges whose lower bounds are{" "}
-                        <InlineMath math="\delta/v_k"/>, <InlineMath math="(1-2\delta)/v_k"/>,{" "}
-                        <InlineMath math="\delta/v_k"/>: passing the first marker means being <InlineMath math="\delta"/>{" "}
-                        past the cell, and the second is where a later visitor's precedence attaches.</li>
-                    <li>The type-2 scan reads the other agent's raw path (waits included) but its found occurrence is a
-                        retained arrival by construction — the step before it held a different cell, or the discrete plan
-                        would have collided there. A parked final event has no outgoing move edge, so it can never be a
-                        type-2 source; and it needs none, because nobody visits a parked agent's cell later without a
-                        discrete conflict.</li>
-                    <li>Solving is one fixed-point pass: relax every edge in construction order until a pass improves
-                        nothing. The graph is acyclic (proof below), so the fixed point is unique, every label lands
-                        finite, and it is exactly{" "}
-                        <InlineMath math="t(v) = -\mathrm{dist}(v, X_S)"/> — the earliest schedule.</li>
-                    <li>Execution mirrors the constraints: dwell until the departure instant (next arrival minus own
-                        traversal time), traverse at exactly <InlineMath math="v_k"/>, park forever on the final cell.
-                        The paper's non-holonomic extension (orientation vertices, rotate actions) is out of scope —
-                        this repository's robots stay point agents on a grid.</li>
+                    <li>Waits are deleted by keeping the first cell of every run of identical cells. A kept event remembers its
+                        discrete step. The step is used only to decide which agent visited a shared cell first, never as a
+                        time.</li>
+                    <li>Vertices are numbered in a fixed order: by agent index, then by step, with the markers after all events.
+                        An agent that never moves has a single vertex and no outgoing edge.</li>
+                    <li>A unit move becomes three edges with lower bounds <InlineMath math="\delta/v_k"/>,{" "}
+                        <InlineMath math="(1-2\delta)/v_k"/> and <InlineMath math="\delta/v_k"/>. The first marker is{" "}
+                        <InlineMath math="\delta"/> past the cell being left. The second is <InlineMath math="\delta"/> before the
+                        cell being entered, and this is where the precedence of a later visitor attaches.</li>
+                    <li>For type-2 edges the other agent's original path, waits included, is scanned for its first later visit to the
+                        cell. That visit is always an arrival: if the agent had already been there one step earlier, the scan would
+                        have found it earlier or the discrete plan would contain a collision. An agent's final event has no
+                        outgoing move and is never the source of a type-2 edge. It does not need one, because no other agent can
+                        enter that cell later without a collision.</li>
+                    <li>Every agent's first event is fixed at time 0.</li>
+                    <li>All edges are relaxed in construction order until a pass changes nothing. The graph is acyclic (Theorem 1),
+                        so this ends with a finite time at every vertex. The result is{" "}
+                        <InlineMath math="t(v) = -\mathrm{dist}(v, X_S)"/>, the earliest schedule.</li>
+                    <li>In execution an agent stays on its cell until the next arrival time minus its own travel time, moves at{" "}
+                        <InlineMath math="v_k"/>, and stays on its last cell. The paper also extends the method to robots that must
+                        turn in place, with orientation vertices and rotate actions. That extension is not implemented here.</li>
                 </ol>}
                 ko={<ol>
-                    <li>route 추출은 같은 셀 연속에서 첫 발생만 남겨 대기를 지운다. 남은 이벤트는 이산 스텝 번호를 지키고,
-                        그 스텝은 이제 공유 셀의 두 방문자 중 누가 먼저였는지 결정하는 데만 쓰인다 — 시각으로는 결코 읽히지
-                        않는다.</li>
-                    <li>꼭짓점 id는 구성 순서(agent index, 그다음 스텝, 마커는 나머지)로 오르고 간선 열거도 같은 식으로 고정된다.
-                        이게 세 언어가 비트 단위로 동일한 trace를 만드는 이유다 — 아래 모든 float은 이진 유리수라 완화 합산이
-                        동일한 double에 착지한다.</li>
-                    <li>쪼개기가 안전이 사는 자리다. 단위 이동이 하한 <InlineMath math="\delta/v_k"/>,{" "}<InlineMath math="(1-2\delta)/v_k"/>,{" "}
-                        <InlineMath math="\delta/v_k"/>인 세 간선이 된다: 첫 마커를 지났다는 건 셀에서 <InlineMath math="\delta"/>만큼
-                        지났다는 뜻이고, 두 번째 마커가 나중에 올 방문자의 precedence가 붙는 자리다.</li>
-                    <li>type-2 스캔은 다른 agent의 raw 경로(대기 포함)를 읽지만 발견된 발생은 구성상 유지된 도착이다 — 바로 전
-                        스텝이 다른 셀을 잡고 있었지 않았으면 이산 계획이 거기서 충돌했다. parked 최종 이벤트는 나가는 이동 간선이
-                        없어 type-2 출발지가 될 수 없고, 필요도 없다: 아무도 discrete conflict 없이 parked 셀에 나중에 오지 않는다.</li>
-                    <li>풀이는 고정점 패스 하나다: 개선 없는 패스가 나올 때까지 구성 순서 그대로 모든 간선을 완화한다. 그래프는
-                        acyclic하고(증명은 아래), 그래서 고정점은 유일하고 모든 라벨이 유한한 값에 착지하며, 그게 정확히{" "}
-                        <InlineMath math="t(v) = -\mathrm{dist}(v, X_S)"/> — 가장 빠른 스케줄이다.</li>
-                    <li>실행은 제약을 그대로 흉내 낸다: 출발 시각(다음 도착 빼기 자기 이동 시간)까지 머물고, 정확히{" "}
-                        <InlineMath math="v_k"/>로 이동하고, 마지막 셀에는 영구히 머문다. 논문의 non-holonomic 확장(orientation
-                        꼭짓점, rotate 동작)은 범위 밖이다 — 이 저장소의 로봇은 격자 위 점 agent로 남는다.</li>
+                    <li>같은 셀이 이어지는 구간에서 첫 셀만 남겨 대기를 지운다. 남은 사건은 자기 이산 스텝을 기억한다. 이 스텝은 공유
+                        셀에 누가 먼저 왔는지 정할 때만 쓰고 시각으로는 쓰지 않는다.</li>
+                    <li>정점 번호는 고정된 순서로 매긴다. agent index, 스텝 순이고 마커는 모든 사건 뒤에 온다. 움직이지 않는 agent는
+                        정점 하나만 갖고 나가는 간선이 없다.</li>
+                    <li>단위 이동 하나는 하한이 <InlineMath math="\delta/v_k"/>, <InlineMath math="(1-2\delta)/v_k"/>,{" "}
+                        <InlineMath math="\delta/v_k"/>인 간선 세 개가 된다. 첫 마커는 떠나는 셀에서 <InlineMath math="\delta"/>만큼
+                        지난 곳이다. 두 번째 마커는 들어갈 셀의 <InlineMath math="\delta"/> 앞이고, 나중에 오는 agent의 precedence가
+                        여기에 붙는다.</li>
+                    <li>type-2 간선을 만들 때는 대기가 포함된 상대 agent의 원래 경로에서 그 셀을 나중에 처음 방문하는 스텝을 찾는다.
+                        이렇게 찾은 방문은 항상 도착이다. 한 스텝 전에도 그 셀에 있었다면 더 일찍 발견됐거나 이산 계획에 충돌이 있었을
+                        것이기 때문이다. agent의 마지막 사건은 나가는 이동이 없어 type-2 간선의 출발점이 되지 않는다. 다른 agent가 그
+                        셀에 나중에 들어오면 충돌이므로 간선이 필요하지도 않다.</li>
+                    <li>모든 agent의 첫 사건을 시각 0에 고정한다.</li>
+                    <li>한 패스에서 아무것도 바뀌지 않을 때까지 모든 간선을 만든 순서대로 완화한다. 그래프가 acyclic이므로(정리 1) 모든
+                        정점의 시각이 유한한 값으로 정해지고 끝난다. 결과는{" "}
+                        <InlineMath math="t(v) = -\mathrm{dist}(v, X_S)"/>, 즉 가장 이른 스케줄이다.</li>
+                    <li>실행할 때 agent는 다음 도착 시각에서 자기 이동 시간을 뺀 시각까지 셀에 머물고, <InlineMath math="v_k"/>로
+                        이동하며, 마지막 셀에 도착하면 계속 머문다. 논문은 제자리에서 회전해야 하는 robot을 위해 orientation 정점과
+                        rotate 동작을 넣은 확장도 다루지만 여기서는 구현하지 않았다.</li>
                 </ol>}
             />
 
             <h2>{t("What It Guarantees, What It Cannot", "보장하는 것, 못 하는 것")}</h2>
             <T
                 en={<p>
-                    The guarantee is conditional and exact: given a collision-free discrete plan, the construction above
-                    always yields a schedule, executing it keeps every pair of agents at graph distance{" "}
-                    <InlineMath math="2\delta \cdot v_{\min}/v_{\max}"/> or more, and among all schedules respecting the
-                    constraints this one is earliest. What it cannot: no plan-making. Where the discrete instance has no
-                    plan — head-on in a width-1 corridor — the honest output is failure with zeroed metrics, and the
-                    branch inherits that incompleteness without complaint. And "earliest" is not "optimal": the paper's
-                    flow-time-minimizing LP variants are not implemented here, so a wait the discrete plan wasted stays
-                    in the schedule unless the markers' slack lets it shrink (on <InlineMath math="tee01"/> it does —
-                    11 becomes 10.5; elsewhere it stands). Read the two proofs for why consistency is structural rather
-                    than lucky, and where the safety margin comes from.
+                    Given a collision-free discrete plan, the construction always yields a schedule, and that schedule is the
+                    earliest one that satisfies the constraints. It cannot repair a missing plan. In a width-1 corridor with a
+                    head-on exchange CBS finds nothing, and MAPF-POST fails as well. It also cannot change the order in which
+                    agents pass a shared cell, so any waiting that this order requires remains. Waiting beyond that disappears: on{" "}
+                    <code>tee01_head_on_timed</code> the sum of arrival times drops from 11 to 10.5. The proofs below show why the
+                    STN is consistent and where the safety distance comes from.
                 </p>}
                 ko={<p>
-                    보장은 조건부이고 정확하다: 충돌 없는 이산 계획이 주어지면 위 구성은 항상 스케줄을 내고, 그것을 실행하면
-                    모든 agent 쌍의 그래프 거리가 <InlineMath math="2\delta \cdot v_{\min}/v_{\max}"/> 이상이고, 제약을 지키는
-                    모든 스케줄 중 이것이 가장 빠르다. 못 하는 것: 계획 만들기. 이산 인스턴스에 계획이 없는 곳 — 폭 1 통로의
-                    정면 교환 — 정직한 출력은 지표가 0인 실패이고, 이 갈래는 그 불완전성을 불평 없이 상속받는다. 그리고 "가장
-                    빠름"은 "최적"이 아니다: 논문의 flow-time 최소화 LP 변형은 여기서 구현되지 않아, 이산 계획이 낭비한 대기는
-                    마커의 여유가 그것을 줄여주지 않는 한 스케줄에 남는다(<InlineMath math="tee01"/>에서는 줄어든다 — 11이 10.5가
-                    된다. 다른 곳에서는 그대로 선다). 일관성이 운이 아니라 구조인 이유와 안전 여유가 어디서 나오는지 두 증명을
-                    펼쳐 읽어라.
+                    충돌 없는 이산 계획이 있으면 항상 스케줄이 나오고, 그 스케줄은 제약을 만족하는 것 중 가장 이르다. 계획이 없는 경우를
+                    해결해 주지는 못한다. 폭 1 통로의 정면 교환에서는 CBS가 계획을 찾지 못하므로 MAPF-POST도 실패한다. 공유 셀을 지나는
+                    순서도 바꾸지 못하므로, 그 순서 때문에 필요한 대기는 남는다. 그 이상의 대기는 사라진다.{" "}
+                    <code>tee01_head_on_timed</code>에서는 도착 시각의 합이 11에서 10.5로 줄어든다. 아래 증명은 STN이 일관되는 이유와 안전
+                    거리가 어디서 나오는지를 보인다.
                 </p>}
             />
             <Proof title={t("Theorem 1 (the STN is always consistent)", "정리 1 (STN은 항상 일관된다)")}>
                 <T
                     en={<p>
-                        Order the vertices by discrete time: an event at step <InlineMath math="s"/> ranks{" "}
-                        <InlineMath math="2s"/>, and a marker on the segment leaving step <InlineMath math="s"/> ranks{" "}
-                        <InlineMath math="2s+1"/>. Type-1 edges go strictly forward in this order along their own chain.
-                        A type-2 edge leaves the earlier visitor's marker (rank <InlineMath math="2s+1"/>) and lands on
-                        the later visitor's incoming marker, whose event has step{" "}
-                        <InlineMath math="t > s"/> — so it lands at rank ≥ <InlineMath math="2s+1"/> inside or after the
-                        same interval. Inside one interval the only edges are into a marker whose sole successor is that
-                        next event itself: an edge back would require the later visitor to vacate what the earlier one
-                        enters in the same step — exactly the swap a collision-free plan cannot contain. So every edge
-                        points forward in a total order, the graph is acyclic, and a negative-cost cycle is impossible.
-                        An STN with no negative cycle is consistent: every vertex chains from a pinned source,{" "}
-                        <InlineMath math="t(v) = -\mathrm{dist}(v, X_S)"/> lands finite everywhere, and the earliest
-                        schedule exists.<InlineMath math="\blacksquare"/>
+                        Give every vertex a rank based on discrete steps. An event at step <InlineMath math="s"/> has rank{" "}
+                        <InlineMath math="s"/>, the marker right after it has rank <InlineMath math="s + 1/3"/>, and the marker right
+                        before an event at step <InlineMath math="t"/> has rank <InlineMath math="t - 1/3"/>. On one agent's chain,
+                        consecutive events have steps <InlineMath math="s < t"/>, so <InlineMath math="s < s + 1/3 < t - 1/3 < t"/> and
+                        every type-1 edge goes to a higher rank. A type-2 edge goes from the marker after the earlier visit at step{" "}
+                        <InlineMath math="s"/> to the marker before the later visit at step <InlineMath math="t"/>. Since{" "}
+                        <InlineMath math="t \ge s + 1"/>, again <InlineMath math="s + 1/3 < t - 1/3"/>. Every edge increases the rank,
+                        so the graph is acyclic. All upper bounds except those of the source edges are infinite, so the distance graph
+                        has no negative cycle and the STN is consistent. Every vertex can be reached from a first event with finite lower
+                        bounds, so <InlineMath math="t(v) = -\mathrm{dist}(v, X_S)"/> is finite and is the earliest schedule.{" "}
+                        <InlineMath math="\blacksquare"/>
                     </p>}
                     ko={<p>
-                        꼭짓점을 이산 시간으로 정렬한다: 스텝 <InlineMath math="s"/>의 이벤트는 순위 <InlineMath math="2s"/>,
-                        스텝 <InlineMath math="s"/>에서 나가는 변 위의 마커는 순위 <InlineMath math="2s+1"/>. type-1 간선은
-                        자기 체인을 따라 이 순서로 엄격히 전진한다. type-2 간선은 먼저 지나간 쪽의 마커(순위{" "}
-                        <InlineMath math="2s+1"/>)에서 나가 나중에 지나갈 쪽의 들어오는 마커에 착지하는데, 그 이벤트의 스텝은{" "}
-                        <InlineMath math="t > s"/> — 그래서 같은 구간 안이나 그 이후, 순위 ≥ <InlineMath math="2s+1"/>에
-                        착지한다. 한 구간 안에서 간선은 후임이 곧 다음 이벤트인 마커로만 들어간다. 되돌아가는 간선이 있으려면
-                        나중에 온 방문자가 먼저 온 agent가 들어가는 셀을 같은 스텝에 비워야 한다 — 충돌 없는 계획이 결코 담을 수
-                        없는 swap 그거다. 그래서 모든 간선은 전순서에서 앞을 향하고, 그래프는 acyclic이고, 음수 비용 cycle은
-                        불가능하다. 음수 cycle이 없는 STN은 일관된다: 모든 꼭짓점이 못 박힌 출발점에서 체인으로 이어지고,{" "}
-                        <InlineMath math="t(v) = -\mathrm{dist}(v, X_S)"/>가 모든 곳에서 유한한 값에 착지하며, 가장 빠른 스케줄이
-                        존재한다.<InlineMath math="\blacksquare"/>
+                        이산 스텝을 기준으로 정점마다 순위를 준다. 스텝 <InlineMath math="s"/>의 사건은 순위 <InlineMath math="s"/>, 그 직후의
+                        마커는 <InlineMath math="s + 1/3"/>, 스텝 <InlineMath math="t"/>의 사건 직전 마커는{" "}
+                        <InlineMath math="t - 1/3"/>이다. 한 agent의 체인에서 연속한 두 사건의 스텝은 <InlineMath math="s < t"/>이므로{" "}
+                        <InlineMath math="s < s + 1/3 < t - 1/3 < t"/>이고, type-1 간선은 모두 순위가 높은 쪽으로 간다. type-2 간선은 스텝{" "}
+                        <InlineMath math="s"/>의 먼저 온 방문 직후 마커에서 스텝 <InlineMath math="t"/>의 나중 방문 직전 마커로 간다.{" "}
+                        <InlineMath math="t \ge s + 1"/>이므로 여기서도 <InlineMath math="s + 1/3 < t - 1/3"/>이다. 모든 간선에서 순위가
+                        커지므로 그래프는 acyclic이다. 시작 간선을 빼면 상한이 모두 무한대이므로 distance graph에 음의 cycle이 없고 STN은
+                        일관된다. 모든 정점은 어떤 agent의 첫 사건에서 유한한 하한들을 따라 도달할 수 있다. 따라서{" "}
+                        <InlineMath math="t(v) = -\mathrm{dist}(v, X_S)"/>는 유한하고, 이 값이 가장 이른 스케줄이다.{" "}
+                        <InlineMath math="\blacksquare"/>
                     </p>}
                 />
             </Proof>
@@ -379,138 +347,164 @@ const MapfPost = () => {
                 <T
                     en={<>
                     <p>
-                        Take a cell <InlineMath math="c"/> both routes visit, earlier visitor <InlineMath math="j"/>,
-                        later <InlineMath math="k"/>. First, the two edges through <InlineMath math="c"/> are distinct —
-                        hence perpendicular — because a same-edge pass-through is impossible in a collision-free plan:
-                        if <InlineMath math="j"/> leaves <InlineMath math="c"/> toward <InlineMath math="n"/> and{" "}
-                        <InlineMath math="k"/> enters <InlineMath math="c"/> from <InlineMath math="n"/>, arriving at step{" "}
-                        <InlineMath math="s+1"/> is exactly an edge conflict, and arriving any later only leaves{" "}
-                        <InlineMath math="k"/> still standing on <InlineMath math="n"/> when <InlineMath math="j"/>
-                        arrives there. So the two markers sit at distance <InlineMath math="\delta"/> from{" "}
-                        <InlineMath math="c"/> along different axes, exactly <InlineMath math="2\delta"/> apart in
-                        Manhattan. Now unroll the constraint chain:
+                        This is the paper's Theorem 2. It assumes the uniform velocity model: an agent crosses each edge of the
+                        augmented graph, marker to marker, at constant speed.{" "}
+                        <InlineMath math="v_{\min}"/> and <InlineMath math="v_{\max}"/> are the smallest and largest of these speeds.
+                        Let agent <InlineMath math="j"/> visit cell <InlineMath math="c"/> before agent <InlineMath math="k"/>. The
+                        type-2 edge requires
                     </p>
-                    <BlockMath math="t_k(c) \;\ge\; T(m_2^{k}) + \frac{\delta}{v_k} \;\ge\; T(m_1^{j}) + \frac{\delta}{v_k} = D_j(c) + \frac{\delta}{v_j} + \frac{\delta}{v_k}"/>
+                    <BlockMath math="T(m_1^{j}) \;\le\; T(m_2^{k})"/>
+                    <Terms items={[
+                        ["T(m_1^{j})", <>time at which <InlineMath math="j"/> passes the marker <InlineMath math="\delta"/> after <InlineMath math="c"/></>],
+                        ["T(m_2^{k})", <>time at which <InlineMath math="k"/> passes the marker <InlineMath math="\delta"/> before <InlineMath math="c"/></>],
+                    ]}/>
                     <p>
-                        The later visitor reaches <InlineMath math="c"/> only after the earlier one passed its own marker,{" "}
-                        <InlineMath math="\delta"/> gone — equivalently, the open clouds of radius <InlineMath math="\delta"/>
-                        around <InlineMath math="c"/> are disjoint in time (open sets may touch). At the touching instant
-                        both sit exactly <InlineMath math="\delta"/> from <InlineMath math="c"/> on perpendicular axes:
-                        Manhattan distance exactly <InlineMath math="2\delta"/>, and equal velocities make that instant
-                        the minimum — which is what <InlineMath math="tee01"/> pins at 0.5 with{" "}
-                        <InlineMath math="\delta = 0.25"/>. With unequal velocities the later one's own marker segment takes{" "}
-                        <InlineMath math="\delta/v_k"/> to cross while the earlier keeps moving, and the worst case over all
-                        configurations lands at <InlineMath math="2\delta \cdot v_{\min}/v_{\max}"/> — still strictly positive. That is the whole safety story: not "no collision at step granularity" but
-                        a positive geometric margin, tight exactly where a precedence binds.<InlineMath math="\blacksquare"/>
-                        </p>
+                        So <InlineMath math="j"/> has left the protected cloud of <InlineMath math="c"/>, the points closer than{" "}
+                        <InlineMath math="\delta"/>, before <InlineMath math="k"/> enters it. Two agents are never in the same cloud at
+                        the same time. They also never cross one edge in opposite directions at the same time, because the discrete plan
+                        has no edge conflict. Two cases remain in which they can come close.
+                    </p>
+                    <p>
+                        <strong>Same edge, same direction.</strong> When the leader passes the first marker, the follower is still
+                        outside the cloud, at distance at least <InlineMath math="2\delta"/>. The follower needs at least{" "}
+                        <InlineMath math="2\delta/v_{\max}"/> to reach that marker, and the leader moves at least{" "}
+                        <InlineMath math="2\delta \cdot v_{\min}/v_{\max}"/> in the meantime. The same argument applies at the second
+                        marker. Between the markers both speeds are constant, so the smallest distance occurs at one of these two
+                        moments.
+                    </p>
+                    <p>
+                        <strong>Around one cell.</strong> When one agent enters or leaves the cloud of <InlineMath math="c"/>, the other
+                        is at least <InlineMath math="2\delta"/> away. When the first is exactly at <InlineMath math="c"/>, it needs at
+                        least <InlineMath math="\delta/v_{\max}"/> to leave the cloud. The approaching agent covers at least{" "}
+                        <InlineMath math="\delta \cdot v_{\min}/v_{\max}"/> in that time without entering the cloud. Their distance is
+                        therefore at least <InlineMath math="\delta + \delta \cdot v_{\min}/v_{\max} \ge 2\delta \cdot v_{\min}/v_{\max}"/>.{" "}
+                        <InlineMath math="\blacksquare"/>
+                    </p>
+                    <p>
+                        <strong>Execution on this page.</strong> The implementation lets an agent stay on its cell and then move at its
+                        velocity limit. If the earlier visitor has to stay on a shared cell, it is still there when its scheduled marker
+                        time <InlineMath math="T(m_1^{j})"/> passes, and the argument above fails. The presets contain no such case, and on{" "}
+                        <code>tee01_head_on_timed</code> the smallest distance is 0.5, equal to <InlineMath math="2\delta"/>. It does
+                        happen when three agents follow each other. Put agents at (10,5), (10,4) and (10,3) on <code>open01</code>, all
+                        moving right by 8 cells, with velocities 1/4, 1 and 1. The third agent reaches (10,5) at time 2, while the second
+                        stays there until 4.25. The paper's model avoids this because the second agent leaves the cloud on time and
+                        crosses the middle of the edge slowly.
+                    </p>
                     </>}
                     ko={<>
                     <p>
-                        두 route가 모두 지나는 셀 <InlineMath math="c"/>, 먼저 지나간 쪽 <InlineMath math="j"/>, 나중에{" "}
-                        <InlineMath math="k"/>. 첫째, <InlineMath math="c"/>를 지나는 두 변은 다르다 — 그래서 수직이다 — 같은
-                        간선 관통이 충돌 없는 계획에서 불가능하기 때문이다: <InlineMath math="j"/>가 <InlineMath math="c"/>에서{" "}
-                        <InlineMath math="n"/>으로 나가고 <InlineMath math="k"/>가 <InlineMath math="n"/>에서{" "}
-                        <InlineMath math="c"/>로 들어오는데, 스텝 <InlineMath math="s+1"/>에 도착하는 건 정확히 edge conflict이고,
-                        그보다 늦게 도착하는 건 <InlineMath math="j"/>이 거기 도착했을 때 <InlineMath math="k"/>가 아직{" "}
-                        <InlineMath math="n"/>에 서 있다는 뜻이다. 그래서 두 마커는 <InlineMath math="c"/>에서 다른 축 방향으로
-                        거리 <InlineMath math="\delta"/>에 놓이고 Manhattan으로 정확히 <InlineMath math="2\delta"/> 떨어진다. 이제
-                        제약 체인을 풀자:
+                        논문의 Theorem 2이고, uniform velocity model을 가정한다. agent가 증강된 그래프의 각 간선(마커와 마커 사이)을 일정한
+                        속도로 지난다는 모델이다. <InlineMath math="v_{\min}"/>과 <InlineMath math="v_{\max}"/>는 이 속도들의 최솟값과
+                        최댓값이다. agent <InlineMath math="j"/>가 셀 <InlineMath math="c"/>를 agent <InlineMath math="k"/>보다 먼저
+                        방문한다고 하자. type-2 간선은 다음을 요구한다.
                     </p>
-                    <BlockMath math="t_k(c) \;\ge\; T(m_2^{k}) + \frac{\delta}{v_k} \;\ge\; T(m_1^{j}) + \frac{\delta}{v_k} = D_j(c) + \frac{\delta}{v_j} + \frac{\delta}{v_k}"/>
+                    <BlockMath math="T(m_1^{j}) \;\le\; T(m_2^{k})"/>
+                    <Terms items={[
+                        ["T(m_1^{j})", <><InlineMath math="j"/>가 <InlineMath math="c"/>에서 <InlineMath math="\delta"/>만큼 지난 마커를 통과하는 시각</>],
+                        ["T(m_2^{k})", <><InlineMath math="k"/>가 <InlineMath math="c"/>의 <InlineMath math="\delta"/> 앞 마커를 통과하는 시각</>],
+                    ]}/>
                     <p>
-                        나중에 온 방문자는 먼저 지나간 쪽이 자기 마커(셀에서 <InlineMath math="\delta"/>만큼 떨어진 곳)를 지난
-                        뒤에야 <InlineMath math="c"/>에 도달한다. 동치로, <InlineMath math="c"/> 반지름 <InlineMath math="\delta"/>의
-                        열린 구름들이 시간으로 서로 disjoint하다(열려 있어 경계는 닿을 수 있다). 닿는 순간 둘은 정확히{" "}
-                        <InlineMath math="c"/>에서 수직 축 방향으로 <InlineMath math="\delta"/> 떨어진 지점에 서 있고 Manhattan
-                        거리는 정확히 <InlineMath math="2\delta"/>다. 속도가 같으면 그 순간이 최소가 되고,<InlineMath math="tee01"/>이{" "}
-                        <InlineMath math="\delta = 0.25"/>에서 0.5로 고정해 둔 게 그것이다. 속도가 다르면 나중에 온 쪽의 마커 구간을
-                        건너는 데 <InlineMath math="\delta/v_k"/>가 걸리는 동안 먼저 간 쪽은 계속 움직여, 모든 구성에 걸친 최악이{" "}
-                        <InlineMath math="2\delta \cdot v_{\min}/v_{\max}"/>에 착지한다 — 여전히 엄격히
-                        양수다. 그게 안전의 전부다: "스텝 단위로 안 겹침"이 아니라 양수 기하 여유이고, precedence가 조여지는 자리에
-                        정확히 tight해진다.<InlineMath math="\blacksquare"/>
-                        </p>
+                        따라서 <InlineMath math="k"/>가 <InlineMath math="c"/>의 protected cloud(거리가 <InlineMath math="\delta"/>보다 가까운
+                        점들)에 들어가기 전에 <InlineMath math="j"/>는 이미 그곳을 떠났다. 두 agent가 같은 cloud에 동시에 있는 일은 없다.
+                        이산 계획에 edge conflict가 없으므로 한 간선을 동시에 반대 방향으로 지나는 일도 없다. 두 agent가 가까워질 수 있는
+                        경우는 두 가지가 남는다.
+                    </p>
+                    <p>
+                        <strong>같은 간선을 같은 방향으로 지날 때.</strong> 앞선 agent가 첫 마커를 지날 때 뒤따르는 agent는 아직 cloud 밖에
+                        있고 거리는 <InlineMath math="2\delta"/> 이상이다. 뒤따르는 agent가 그 마커에 닿으려면 적어도{" "}
+                        <InlineMath math="2\delta/v_{\max}"/>가 걸리고, 그동안 앞선 agent는 적어도{" "}
+                        <InlineMath math="2\delta \cdot v_{\min}/v_{\max}"/>만큼 나아간다. 두 번째 마커에서도 같은 논리가 성립한다. 마커
+                        사이에서는 둘 다 등속이므로 거리는 이 두 순간 중 하나에서 가장 작다.
+                    </p>
+                    <p>
+                        <strong>한 셀 주변에서 만날 때.</strong> 한 agent가 <InlineMath math="c"/>의 cloud에 들어가거나 나오는 순간 다른
+                        agent는 <InlineMath math="2\delta"/> 이상 떨어져 있다. 한 agent가 <InlineMath math="c"/> 위에 있을 때는 cloud를
+                        벗어나는 데 적어도 <InlineMath math="\delta/v_{\max}"/>가 걸린다. 다가오는 agent는 그동안 적어도{" "}
+                        <InlineMath math="\delta \cdot v_{\min}/v_{\max}"/>를 움직이지만 cloud에는 들어가지 못한다. 따라서 둘의 거리는 적어도{" "}
+                        <InlineMath math="\delta + \delta \cdot v_{\min}/v_{\max} \ge 2\delta \cdot v_{\min}/v_{\max}"/>이다.{" "}
+                        <InlineMath math="\blacksquare"/>
+                    </p>
+                    <p>
+                        <strong>이 페이지의 실행 방식.</strong> 구현에서는 agent가 셀에 머물다가 속도 한계로 이동한다. 먼저 온 agent가 공유
+                        셀에 머물러야 하면, 스케줄상 마커 시각 <InlineMath math="T(m_1^{j})"/>가 지나도 아직 셀에 남아 있어 위 논리가 성립하지
+                        않는다. preset에는 이런 경우가 없고, <code>tee01_head_on_timed</code>에서 가장 작은 거리는{" "}
+                        <InlineMath math="2\delta"/>와 같은 0.5다. 하지만 세 agent가 줄지어 가면 이런 일이 생긴다. <code>open01</code>의 (10,5),
+                        (10,4), (10,3)에서 속도 1/4, 1, 1인 agent가 각각 오른쪽으로 8칸 이동한다고 하자. 세 번째 agent는 시각 2에 (10,5)에
+                        도착하는데 두 번째 agent는 4.25까지 그 셀에 머문다. 논문의 모델에서는 두 번째 agent가 제때 cloud를 벗어나 간선 가운데를
+                        천천히 지나므로 이런 충돌이 없다.
+                    </p>
                     </>}
                 />
             </Proof>
 
             <h2>Demo</h2>
             <T
-                en={<p>
-                    The sandbox below runs this planner live in your browser — the same engine, byte-for-byte what the
-                    Python/C++ code below emits. Draw walls, drag a numbered dot or its ring to move an agent's start/goal,
-                    add agents; every edit re-plans instantly and replays from time 0 (the replay compresses planning into
-                    the first seconds, then runs the schedule in a fixed window — dwell is standing still on a cell, traverse
-                    is gliding at exactly that agent's velocity). The presets are the whole argument of this page.{" "}
-                    <code>open01_swap_timed</code>: both agents at one cell per time unit replay their discrete plan exactly
-                    (sum 30, makespan 16 — CBS's own numbers) with a head-on swap resolved by yielding.{" "}
-                    <code>open01_cross_timed</code>: agent 1 is twice as fast, and the schedule is no longer any rescaling of
-                    a discrete plan — the fast agent dwells at (9,9) until 7.875 and crosses (10,9) at exactly{" "}
-                    <InlineMath math="8 + \delta/1 + \delta/2 = 8.375"/> while the slow one never waits at all; sum 28.375
-                    against the discrete plan's 33,
-                    makespan 16 because the slow clock is the makespan. <code>tee01_head_on_timed</code>: compression — the
-                    discrete plan wasted a whole step waiting at (1,2), here agent 1 departs (1,3) at t = 2, its marker
-                    clears at 2.25 and agent 0 arrives at 2.5 instead of step 3: sum 10.5 against 11, and the minimum
-                    distance is exactly <InlineMath math="0.5 = 2\delta"/> at <InlineMath math="t = 2"/>, tight where the
-                    precedence binds. <code>pocket01_swap_timed</code>:
-                    the pocket detour at unit velocity (sum 10) — double both vmax in the sandbox and every time halves,
-                    because nothing in the construction is an absolute clock. <code>maze01_two_timed</code>: v = 1 against
-                    v = 1/4 through one gap; the slow agent's clock dominates (makespan 132 = 4 × 33) and the fast one's
-                    arrival at the shared cell slides from discrete step 23 to 89.25. And <code>corridor01_head_on_timed</code>:
-                    nothing to post-process — every metric zero, honestly.
-                </p>}
-                ko={<p>
-                    아래 sandbox는 이 planner를 브라우저에서 직접 실행합니다 — 아래 Python/C++ 코드가 내뱉는 것과 바이트 단위로
-                    같은 엔진입니다. 벽을 그리고, 번호가 적힌 점이나 그 링을 끌어 start/goal을 옮기고, agent를 더하면 모든 편집이
-                    즉시 재계획되고 재생은 시각 0부터 다시 돕니다(재생은 계획을 첫 몇 초로 압축한 뒤 고정 창에서 스케줄을 굴립니다 —
-                    dwell은 셀에 그냥 서 있는 것이고 traverse는 정확히 그 agent의 속도로 미끄러지는 것입니다). preset들은 이 페이지의
-                    논지 전체를 담았습니다. <code>open01_swap_timed</code>: 둘 다 시간당 한 칸이면 이산 계획이 그대로 재현됩니다
-                    (합 30, makespan 16 — CBS 자신의 숫자)이고 정면 맞교환은 양보로 풀립니다. <code>open01_cross_timed</code>:
-                    agent 1이 두 배 빠르고, 스케줄은 더 이상 이산 계획의 어떤 재스케일링도 아닙니다 — 빠른 쪽은 (9,9)에서 7.875까지
-                    머물다 정확히 <InlineMath math="8 + \delta/1 + \delta/2 = 8.375"/>에 (10,9)를 지나고, 느린 쪽은 한 번도 서지
-                    않습니다. 합 28.375 대 이산 계획의
-                    33, makespan은 느린 시계의 16. <code>tee01_head_on_timed</code>: 압축 — 이산 계획은 (1,2)에서 스텝 하나를 대기로
-                    낭비했고, 여기서 agent 1은 t = 2에 (1,3)을 떠나 마커가 2.25에 비켜 agent 0이 스텝 3 대신 2.5에 도착합니다: 합
-                    10.5 대 11, 그리고 최소 거리는 <InlineMath math="t = 2"/>에서 정확히 <InlineMath math="0.5 = 2\delta"/> —
-                    precedence가 조여지는 자리에 tight합니다.{" "}
-                    <code>pocket01_swap_timed</code>: 단위 속도의 주머니 우회(합 10) — sandbox에서 vmax 둘 다 두 배로 걸면 모든 시간이
-                    절반이 됩니다. 구성에 절대 시계가 없으니까요. <code>maze01_two_timed</code>: v = 1 대 v = 1/4가 단일 gap을
-                    지나고, 느린 agent의 시계가 지배해 makespan 132 = 4 × 33이고 빠른 쪽의 공유 셀 도착은 이산 스텝 23에서 89.25로
-                    밀립니다. 그리고 <code>corridor01_head_on_timed</code>: 후처리할 게 없습니다 — 모든 지표 0, 정직하게.
-                </p>}
+                en={<>
+                    <p>
+                        The sandbox below runs the planner in your browser. Draw walls, drag a numbered dot or its ring to move a
+                        start or goal, or add agents, and it re-plans and replays from time 0. The planning phase is compressed into the
+                        first few seconds. The schedule is then played in a fixed time window, with agents standing still or moving at
+                        their own velocity.
+                    </p>
+                    <ul>
+                        <li><code>open01_swap_timed</code>: both agents move one cell per time unit and the schedule equals the discrete
+                            plan, with sum 30 and makespan 16 as in CBS. One agent takes a detour to avoid the head-on swap.</li>
+                        <li><code>open01_cross_timed</code>: agent 1 is twice as fast. It stays at (9,9) until 7.875 and reaches the
+                            shared cell (10,9) at <InlineMath math="8 + \delta/1 + \delta/2 = 8.375"/>. The slower agent never waits. The sum
+                            is 28.375, against 33 for the discrete plan, and the makespan is the slower agent's 16.</li>
+                        <li><code>tee01_head_on_timed</code>: the discrete plan makes agent 0 wait one full step at (1,2). Here agent 1
+                            leaves (1,3) at t = 2 and passes its marker at 2.25, so agent 0 arrives at 2.5 instead of 3. The sum is 10.5
+                            instead of 11, and the smallest distance is <InlineMath math="0.5 = 2\delta"/>, first reached at{" "}
+                            <InlineMath math="t = 2"/>.</li>
+                        <li><code>pocket01_swap_timed</code>: one agent takes the detour through the pocket at unit velocity, with sum 10.
+                            Doubling both velocities halves every time.</li>
+                        <li><code>maze01_two_timed</code>: velocities 1 and 1/4 through one gap. The slower agent determines the makespan,
+                            132 = 4 × 33. The faster one arrives at the shared cell at 89.25, where the discrete plan had step 23.</li>
+                        <li><code>corridor01_head_on_timed</code>: CBS finds no plan, so every metric is 0.</li>
+                    </ul>
+                </>}
+                ko={<>
+                    <p>
+                        아래 sandbox는 planner를 브라우저에서 직접 실행한다. 벽을 그리거나, 번호가 적힌 점이나 링을 끌어 start/goal을 옮기거나,
+                        agent를 추가하면 다시 계획하고 시각 0부터 재생한다. 계획 과정은 처음 몇 초로 압축되고, 이어서 스케줄이 정해진 길이의
+                        시간 안에 재생된다. agent는 셀에 머물거나 자기 속도로 이동한다.
+                    </p>
+                    <ul>
+                        <li><code>open01_swap_timed</code>: 둘 다 단위 시간당 한 칸을 가고 스케줄이 이산 계획과 같다. 합 30, makespan 16으로
+                            CBS와 같은 값이다. 한 agent가 우회해 정면 교환을 피한다.</li>
+                        <li><code>open01_cross_timed</code>: agent 1이 두 배 빠르다. (9,9)에 7.875까지 머물다가{" "}
+                            <InlineMath math="8 + \delta/1 + \delta/2 = 8.375"/>에 공유 셀 (10,9)에 도착한다. 느린 agent는 한 번도 기다리지
+                            않는다. 합은 28.375로 이산 계획의 33보다 작고, makespan은 느린 agent의 16이다.</li>
+                        <li><code>tee01_head_on_timed</code>: 이산 계획에서는 agent 0이 (1,2)에서 한 스텝을 통째로 기다린다. 여기서는 agent 1이
+                            t = 2에 (1,3)을 떠나 2.25에 마커를 지나므로 agent 0이 3이 아니라 2.5에 도착한다. 합은 11에서 10.5로 줄고, 가장 작은
+                            거리는 <InlineMath math="0.5 = 2\delta"/>로 <InlineMath math="t = 2"/>에 처음 나온다.</li>
+                        <li><code>pocket01_swap_timed</code>: 한 agent가 단위 속도로 pocket을 거쳐 우회하고 합은 10이다. 두 속도를 모두 두 배로
+                            올리면 모든 시각이 절반이 된다.</li>
+                        <li><code>maze01_two_timed</code>: 속도 1과 1/4인 agent가 gap 하나를 지난다. 느린 agent가 makespan 132 = 4 × 33을
+                            정한다. 빠른 agent가 공유 셀에 도착하는 시점은 이산 계획의 스텝 23에서 89.25로 늦어진다.</li>
+                        <li><code>corridor01_head_on_timed</code>: CBS가 계획을 찾지 못하므로 모든 지표가 0이다.</li>
+                    </ul>
+                </>}
             />
             <Sandbox label={t(
-                "Live mapf_post sandbox — the browser engine is a byte-identical mirror of the Python/C++ planner. Draw walls, drag endpoints, add agents; every edit re-plans and replays",
-                "라이브 mapf_post sandbox. 브라우저 엔진은 Python/C++ planner와 바이트 단위로 동일한 미러입니다. 벽을 그리고, endpoint를 끌어 옮기고, agent를 더하면 모든 편집이 즉시 재계획과 재생으로 이어집니다",
+                "Live MAPF-POST sandbox. Draw walls, drag endpoints or add agents and the planner re-runs and replays the schedule",
+                "라이브 MAPF-POST sandbox. 벽을 그리거나 endpoint를 끌거나 agent를 추가하면 다시 계획하고 스케줄을 재생한다",
             )} presets={PRESETS} run={runLive}/>
 
             <h2>Implementation</h2>
             <T
                 en={<p>
-                    The Python and C++ implementations are line-for-line mirrors of each other, and the browser engine that
-                    powers the live sandbox above is a third mirror — same vertex numbering (agent index, then step order),
-                    same edge enumeration, same max-relaxation loop counting strict improvements, so all three produce
-                    field-identical traces on every scenario, which <code>check-engine-parity</code> verifies on every
-                    build. The code below is the actual source, not an excerpt. Two implementation notes worth knowing:{" "}
-                    <InlineMath math="\delta"/> and every demo velocity are dyadic rationals (1/4, 1, 2), so every bound,
-                    sum, and division lands on an
-                    exactly representable double — the strict-improvement counts and arrival times match bit-for-bit across
-                    languages; and the underlying CBS runs with no recorder at all, because this branch's trace carries only
-                    schedules (<code>schedule_found</code> per agent) and its own metric counts STN relaxations, never the
-                    base search's expansions. The replay follows the execution semantics literally: dwell means standing on
-                    the cell until the departure instant, traverse means gliding at exactly <InlineMath math="v_k"/>, and
-                    fractional time is first-class in the player.
+                    The Python and C++ implementations have the same structure, and the sandbox above runs a TypeScript port of them.
+                    Vertices are numbered and edges are listed in the same order everywhere. <InlineMath math="\delta"/> and the demo
+                    velocities are powers of two (1/4, 1, 2), so sums and divisions are exact in double precision and the arrival
+                    times agree across languages. CBS runs without recording a trace. The trace of this planner contains only the
+                    schedule of each agent (<code>schedule_found</code>), and its metric counts STN relaxations.
                 </p>}
                 ko={<p>
-                    Python과 C++ 구현은 서로 줄 대 줄 미러이고, 위 라이브 sandbox를 움직이는 브라우저 엔진이 세 번째 미러다 —
-                    같은 꼭짓점 번호 매기기(agent index, 그다음 스텝 순서), 같은 간선 열거, 엄격한 개선만 세는 같은 최대 완화 루프.
-                    그래서 셋 모두 모든 시나리오에서 필드 단위로 동일한 trace를 만들고 빌드마다 <code>check-engine-parity</code>가
-                    검증한다. 아래 코드는 발췌가 아니라 실제 소스 그대로다. 알아 둘 구현 노트 둘: <InlineMath math="\delta"/>와
-                    모든 데모 속도가 이진 유리수(1/4, 1, 2)라
-                    모든 하한·합·나눗셈이 정확히 표현 가능한 double에 착지하고 — 엄격 개선 횟수와 도착 시각이 언어 간 비트 단위로 일치한다.
-                    그리고 기반 CBS는 recorder 없이 완전히 조용히 돌고 — 이 갈래의 trace는 스케줄(agent마다 <code>schedule_found</code>)만
-                    싣고 자기 지표는 STN 완화를 세지 기반 탐색의 확장을 세지 않는다. 재생은 실행 semantics를 그대로 따른다: dwell은 출발
-                    시각까지 셀에 서 있는 것이고 traverse는 정확히 <InlineMath math="v_k"/>로 미끄러지는 것이며, 소수 시간은 플레이어의
-                    1급 시민이다.
+                    Python과 C++ 구현은 구조가 같고, 위 sandbox는 이를 TypeScript로 옮긴 엔진을 실행한다. 정점 번호와 간선 순서는 모든
+                    언어에서 같다. <InlineMath math="\delta"/>와 데모의 속도는 2의 거듭제곱(1/4, 1, 2)이라 덧셈과 나눗셈이 double에서 오차
+                    없이 계산되고, 언어가 달라도 도착 시각이 일치한다. CBS는 trace를 남기지 않고 실행된다. 이 planner의 trace에는 agent별
+                    스케줄(<code>schedule_found</code>)만 있고, 지표는 STN 완화 횟수를 센다.
                 </p>}
             />
             <CodeTabs
@@ -544,19 +538,19 @@ const MapfPost = () => {
                     },
                 ]}
                 caption={t(
-                    "The planner and its C++ mirror, embedded from the repository sources",
-                    "planner와 그 C++ 미러. 저장소 소스를 그대로 embed 한 것이다",
+                    "Python and C++ sources of the planner",
+                    "planner의 Python과 C++ 소스",
                 )}
             />
 
             <h2>References</h2>
             <ol>
                 <li>
-                    W. Hönig, N. Kumar, A. Cohen, H. Ma, C. Xu, N. Ayanian & W. Koenig,{" "}
-                    <a href="https://ojs.aaai.org/doi/10.1609/icaps.v26i1.13796" target="_blank" rel="noopener noreferrer">
+                    W. Hönig, T. K. S. Kumar, L. Cohen, H. Ma, H. Xu, N. Ayanian & S. Koenig,{" "}
+                    <a href="https://doi.org/10.1609/icaps.v26i1.13796" target="_blank" rel="noopener noreferrer">
                         <em>Multi-Agent Path Finding with Kinematic Constraints</em>
                     </a>,
-                    ICAPS 26 (2016) — DOI 10.1609/icaps.v26i1.13796.
+                    ICAPS 26, 477–485, 2016. DOI 10.1609/icaps.v26i1.13796.
                 </li>
             </ol>
         </>

@@ -19,7 +19,7 @@ const data: ISectionIntro[] = [
             {en: "The Problem", ko: "문제 정의"},
             {en: "Why It Is Hard", ko: "왜 어려운가"},
             {en: "Decoupled, Coupled, and In Between", ko: "Decoupled, Coupled, 그리고 그 사이"},
-            {en: "All Three Poles, in Reading Order", ko: "세 극단, 읽는 순서"},
+            {en: "All Three Poles, in Reading Order", ko: "세 가지 접근, 읽는 순서"},
         ],
     },
     {
@@ -29,7 +29,7 @@ const data: ISectionIntro[] = [
             {en: "The Problem", ko: "문제 정의"},
             {en: "Why Sample", ko: "왜 sampling인가"},
             {en: "The Same Coupling Axis, Again", ko: "다시 나타난 결합의 축"},
-            {en: "All Four, in Reading Order", ko: "네 회원 전부, 읽는 순서"},
+            {en: "All Four, in Reading Order", ko: "네 알고리즘을 읽는 순서"},
         ],
     },
     // 세 번째 갈래 — 계획(plan)이라는 매개체 자체를 버린다. search 갈래의 우선순위
@@ -38,10 +38,10 @@ const data: ISectionIntro[] = [
         key: "decentralized",
         contents: lazy(() => import("./DecentralizedPlanning")),
         sections: [
-            {en: "The Problem, Rebuilt at the Time Step", ko: "스텝에서 다시 세운 문제"},
-            {en: "Why Drop the Plan", ko: "계획을 버리는 이유"},
+            {en: "The Problem, Rebuilt at the Time Step", ko: "스텝 단위로 본 문제 정의"},
+            {en: "Why Drop the Plan", ko: "미리 계획하지 않는 이유"},
             {en: "What Survives Without a Plan", ko: "계획 없이 남는 것"},
-            {en: "What Is Written, and What Comes Next", ko: "집필된 것과 그다음"},
+            {en: "What Is Written, and What Comes Next", ko: "이 섹션의 알고리즘"},
         ],
     },
     // 네 번째 갈래 — 계보의 종착점. 계획을 되돌려 받고 시간(속도 한계·dwell)을 실는다.
@@ -51,10 +51,10 @@ const data: ISectionIntro[] = [
         key: "kinodynamic",
         contents: lazy(() => import("./KinodynamicPlanning")),
         sections: [
-            {en: "The Problem, With a Clock", ko: "시계를 얹은 문제"},
+            {en: "The Problem, With a Clock", ko: "시간이 들어간 문제"},
             {en: "Why Post-Process", ko: "왜 후처리인가"},
             {en: "What the Search Branch Hands Over", ko: "search 갈래가 넘겨주는 것"},
-            {en: "What Is Written, and Where the Genealogy Ends", ko: "집필된 것과 계보가 끝나는 지점"},
+            {en: "The Two Algorithms", ko: "두 알고리즘"},
         ],
     },
 ]

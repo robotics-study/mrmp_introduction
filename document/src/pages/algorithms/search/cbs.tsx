@@ -42,28 +42,25 @@ const Cbs = () => {
         <>
             <T
                 en={<p>
-                    The previous two pages are the poles of this genealogy. Decoupled planning is cheap
-                    but incomplete — a fixed order can only hope individually-optimal paths happen to
-                    coexist. Coupled search is optimal and complete, but pays{" "}
-                    <InlineMath math="|V|^k"/> for the privilege. CBS refuses both fates: it never plans
-                    the agents jointly, yet stays optimal and complete. The trick is to make the
-                    <em> conflicts themselves</em> the unit of search. Plan every agent alone against
-                    explicit constraints (the low level is literally wave 1's space-time A*), keep each
-                    joint solution as a node of a <strong>constraint tree</strong>, and when the cheapest
-                    node's solution still collides, branch: one child forbids the first agent at that
-                    cell-and-step, the other forbids the second. Agents are coupled only at the exact
-                    cell and step where they actually interfere — nowhere else, ever.
+                    Decoupled planning is cheap but incomplete, because a fixed order can miss solutions that
+                    exist. Coupled search is optimal and complete, but its state space is{" "}
+                    <InlineMath math="|V|^k"/>. CBS never plans the agents jointly and is still optimal, and it
+                    finds a solution whenever one exists. It does this by branching on the <em>conflicts</em>.
+                    Every agent is planned alone under explicit constraints, using the space-time A* of the
+                    prioritized page as the low level. Each resulting set of paths is a node of a{" "}
+                    <strong>constraint tree</strong>. If the cheapest node still contains a conflict, the node is
+                    split: one child forbids the first agent from that cell at that step, the other forbids the
+                    second. Agents are coupled only at the cells and steps where they actually conflict.
                 </p>}
                 ko={<p>
-                    이전 두 페이지는 이 계보의 두 극단이다. decoupled 계획은 싸지만 불완전하다. 고정된
-                    순서는 개별 최적 경로들이 우연히 공존하기를 바랄 뿐이다. coupled 탐색은 최적이고
-                    완전하지만 대가가 <InlineMath math="|V|^k"/>다. CBS는 두 운명을 모두 거부한다. agent들을
-                    하나로 묶어 계획하지 않으면서도 최적이고 완전하다. 트릭은 <em>conflict 자체</em>를 탐색의 단위로
-                    만드는 것이다. 모든 agent를 명시적 constraint에 대해 혼자 계획하고(low level은 그대로
-                    wave 1의 시공간 A*), 각 joint 해를 <strong>constraint tree</strong>의 노드로 보관한다.
-                    가장 싼 노드의 해가 여전히 충돌하면 분기한다. 한 자식은 첫 agent를 그 칸·시각에서
-                    금지하고, 다른 자식은 두 번째를 금지한다. 결합은 agent들이 실제로 간섭하는 바로 그 칸과
-                    스텝에서만 일어난다. 다른 어디에서도 아니다.
+                    decoupled 계획은 저렴하지만 불완전하다. 순서를 고정하기 때문에 있는 해를 놓칠 수 있다. coupled
+                    탐색은 최적이고 완전하지만 상태 공간이 <InlineMath math="|V|^k"/>로 커진다. CBS는 agent들을 한꺼번에
+                    계획하지 않으면서도 최적해를 주고, 해가 있으면 반드시 찾는다. 방법은 <em>conflict</em>를 기준으로
+                    분기하는 것이다. 각 agent는 명시적인 constraint 아래에서 따로 계획하며, low level로는 우선순위 계획
+                    페이지의 시공간 A*를 쓴다. 이렇게 얻은 경로 집합 하나가 <strong>constraint tree</strong>의 노드가
+                    된다. 비용이 가장 작은 노드에 아직 conflict가 있으면 노드를 둘로 나눈다. 한 자식은 첫 번째
+                    agent가 그 시각에 그 셀에 있는 것을 금지하고, 다른 자식은 두 번째 agent에게 같은 것을 금지한다.
+                    agent들은 실제로 충돌한 셀과 시각에서만 서로 묶인다.
                 </p>}
             />
 
@@ -71,61 +68,58 @@ const Cbs = () => {
             <T
                 en={<>
                     <p>
-                        A node of the constraint tree (CT) is not a joint state — it is a whole{" "}
-                        <em>solution</em>: one space-time path per agent, plus the constraints those paths
-                        obey. The root's constraint sets are empty, so its solution is every agent's
-                        unconstrained optimum, planned in index order. The high level then does exactly one
-                        thing: pop the cheapest node, scan its solution for a conflict, and either stop or
-                        branch.
+                        A node of the constraint tree (CT) holds a whole <em>solution</em>: one space-time path
+                        per agent, plus the constraints those paths obey. The root has no constraints, so its
+                        solution is every agent's unconstrained shortest path. The high level repeatedly pops the
+                        cheapest node and scans its solution for a conflict. It stops if there is none and
+                        branches otherwise.
                     </p>
-                    <BlockMath math="N = (\{C_0, \dots, C_{k-1}\},\; (p_0, \dots, p_{k-1})), \qquad \mathrm{cost}(N) = \sum_k \operatorname{len}(p_k) - 1"/>
+                    <BlockMath math="N = (\{C_0, \dots, C_{k-1}\},\; (p_0, \dots, p_{k-1})), \qquad \mathrm{cost}(N) = \sum_i \bigl(\operatorname{len}(p_i) - 1\bigr)"/>
                     <Terms items={[
-                        ["C_k", <>agent <InlineMath math="k"/>의 constraint 집합. vertex constraint{" "}
-                            <InlineMath math="(c, t)"/>는 시각 <InlineMath math="t"/>에 셀 <InlineMath math="c"/>를
-                            금지하고, edge constraint는 정준화된 쌍 <InlineMath math="\{c, d\}"/>을 스텝에서
-                            어느 방향으로든 지나는 것을 금지한다</>],
-                        ["p_k", <>agent <InlineMath math="k"/>의 개별 최적 경로. 자기 constraint를 지키는
-                            경로 중 가장 짧은 것. wave 1의 시공간 A*가 찾는다</>],
-                        ["\\mathrm{cost}", <>노드 비용은 sum-of-costs. queue는 이 값 기준 best-first이고,
-                            동률은 생성 순서(FIFO)로 깬다. 이 저장소의 다른 모든 탐색과 같은 관례다</>],
+                        ["C_i", <>Constraint set of agent <InlineMath math="i"/>. A vertex constraint{" "}
+                            <InlineMath math="(c, t)"/> forbids cell <InlineMath math="c"/> at time{" "}
+                            <InlineMath math="t"/>. An edge constraint forbids traversing the pair{" "}
+                            <InlineMath math="\{c, d\}"/> in either direction during one step</>],
+                        ["p_i", <>Path of agent <InlineMath math="i"/>, a shortest one among those that satisfy
+                            its constraints. Found by space-time A*</>],
+                        ["\\mathrm{cost}", <>Sum of the path lengths (sum-of-costs). The queue is best-first on
+                            this value, with ties broken by creation order (FIFO)</>],
                     ]}/>
                     <p>
-                        A conflict is selected the same way every time: the earliest step with any conflict,{" "}
-                        <em>all agent pairs scanned at once</em> (there is no priority among agents here —
-                        that was wave 1's move, and it survives only as a tie-break), ties broken by cell
-                        row then column, then by pair order. The chosen constraint is canonicalized: the
-                        pair's lexicographically smaller cell is <InlineMath math="c"/>, the larger is{" "}
-                        <InlineMath math="d"/>, and direction is not encoded — a child that forbids agent{" "}
-                        <InlineMath math="i"/> from the pair forbids traversing it in either direction.
+                        The conflict to branch on is chosen by a fixed rule. All agent pairs are scanned at once,
+                        and the earliest conflict is taken. Ties are broken by cell row, then column, then pair
+                        order. For an edge conflict the lexicographically smaller cell is stored as{" "}
+                        <InlineMath math="c"/> and the larger as <InlineMath math="d"/>, without a direction. A
+                        child that forbids the pair to agent <InlineMath math="i"/> therefore forbids traversing it
+                        in either direction at that step. No solution is lost, because in a conflict-free plan at
+                        most one of the two agents uses that edge at that step.
                     </p>
                 </>}
                 ko={<>
                     <p>
-                        constraint tree(CT)의 노드는 joint 상태가 아니다. 노드 하나는 해(solution) 전체다:
-                        agent별 시공간 경로 하나씩, 그리고 그 경로들이 지키는 constraint들. root의 constraint
-                        집합은 비어 있으므로 root의 해는 모든 agent의 무제약 최적경로이고, index 순서대로
-                        계획된다. high level은 이후 딱 한 가지만 한다. 가장 싼 노드를 pop하고, 해에서
-                        conflict을 스캔하고, 끝나면 멈추거나 분기한다.
+                        constraint tree(CT)의 노드에는 해(solution) 하나가 통째로 들어 있다. agent별 시공간 경로와, 그
+                        경로들이 지키는 constraint다. root에는 constraint가 없으므로 root의 해는 각 agent의 제약 없는
+                        최단 경로다. high level은 비용이 가장 작은 노드를 pop해 그 해에 conflict가 있는지 확인한다.
+                        없으면 끝내고, 있으면 분기한다.
                     </p>
-                    <BlockMath math="N = (\{C_0, \dots, C_{k-1}\},\; (p_0, \dots, p_{k-1})), \qquad \mathrm{cost}(N) = \sum_k \operatorname{len}(p_k) - 1"/>
+                    <BlockMath math="N = (\{C_0, \dots, C_{k-1}\},\; (p_0, \dots, p_{k-1})), \qquad \mathrm{cost}(N) = \sum_i \bigl(\operatorname{len}(p_i) - 1\bigr)"/>
                     <Terms items={[
-                        ["C_k", <>agent <InlineMath math="k"/>의 constraint 집합. vertex constraint{" "}
-                            <InlineMath math="(c, t)"/>는 시각 <InlineMath math="t"/>에 셀 <InlineMath math="c"/>를
-                            금지하고, edge constraint는 정준화된 쌍 <InlineMath math="\{c, d\}"/>을 스텝에서
-                            어느 방향으로든 지나는 것을 금지한다</>],
-                        ["p_k", <>agent <InlineMath math="k"/>의 개별 최적 경로. 자기 constraint를 지키는
-                            경로 중 가장 짧은 것. wave 1의 시공간 A*가 찾는다</>],
-                        ["\\mathrm{cost}", <>노드 비용은 sum-of-costs. queue는 이 값 기준 best-first이고 동률은
-                            생성 순서(FIFO)로 깬다. 이 저장소의 다른 모든 탐색과 같은 관례다</>],
+                        ["C_i", <>agent <InlineMath math="i"/>의 constraint 집합. vertex constraint{" "}
+                            <InlineMath math="(c, t)"/>는 시각 <InlineMath math="t"/>에 셀 <InlineMath math="c"/>에 있는
+                            것을 금지한다. edge constraint는 한 스텝에 두 셀 <InlineMath math="\{c, d\}"/> 사이를 어느
+                            방향으로든 지나는 것을 금지한다</>],
+                        ["p_i", <>agent <InlineMath math="i"/>의 경로. 자기 constraint를 지키는 경로 중 가장 짧은
+                            것이며 시공간 A*로 찾는다</>],
+                        ["\\mathrm{cost}", <>경로 길이의 합(sum-of-costs). queue는 이 값 기준 best-first이고 동률은
+                            생성 순서(FIFO)로 깬다</>],
                     ]}/>
                     <p>
-                        conflict 선택은 매번 동일하다: 어떤 pair에서든 conflict이 생긴 가장 이른 시각. 이때
-                        모든 agent 쌍을 동시에 훑는다. 여기엔 agent 간 우선순위가 없다. 그건 wave 1의
-                        수법이었고, 여기서는 tie-break로만 살아남는다. 동률은 cell의 row, 그다음 col, 그다음
-                        pair 순서로 깬다. 선택된 constraint는 정준화된다: 쌍 중 사전식 작은 셀이{" "}
-                        <InlineMath math="c"/>, 큰 셀이 <InlineMath math="d"/>이고 방향은 인코딩되지 않는다.
-                        agent <InlineMath math="i"/>에게 pair를 금지한 자식은 그 쌍을 어느 방향으로든 지나는
-                        것까지 금지당한다.
+                        분기에 쓸 conflict는 정해진 규칙으로 고른다. 모든 agent 쌍을 한꺼번에 훑어 가장 이른 시각의
+                        conflict를 택하고, 동률이면 셀의 row, col, pair 순서로 정한다. edge conflict는 두 셀 중
+                        사전식으로 작은 쪽을 <InlineMath math="c"/>, 큰 쪽을 <InlineMath math="d"/>로 저장하고 방향은
+                        기록하지 않는다. 그래서 agent <InlineMath math="i"/>에게 이 쌍을 금지한 자식에서는 그 스텝에
+                        어느 방향으로도 지날 수 없다. conflict가 없는 계획에서는 그 스텝에 이 간선을 쓰는 agent가
+                        둘 중 많아야 하나이므로, 방향을 무시해도 해를 잃지 않는다.
                     </p>
                 </>}
             />
@@ -136,57 +130,52 @@ const Cbs = () => {
                     <ul>
                         <li>
                             <strong>Sum-of-costs optimal.</strong> The first conflict-free node popped is
-                            provably optimal (proof below), so CBS delivers exactly what joint-space search
-                            delivers — the same 66 / 33 / 30 on the three demo scenarios — without ever
-                            touching <InlineMath math="V^k"/>.
+                            optimal (proof below). On the three demo scenarios CBS gives the same costs as
+                            joint-space search, 66 / 33 / 30, without searching{" "}
+                            <InlineMath math="V^k"/>.
                         </li>
                         <li>
-                            <strong>Complete, but only semi-decidable.</strong> An empty queue is a sound
-                            verdict: every branch died on its own constraints, so no joint plan exists at
-                            all. But an unsolvable instance does not always produce that verdict — some
-                            instances just migrate the conflict to later and later steps forever. That is
-                            why this planner has one parameter where its siblings have none: a budget of{" "}
-                            <InlineMath math="256"/> constraint-tree expansions (the root counts as the
-                            first). Hitting the budget honestly means “no solution found within budget”,
-                            never “unsolvable”.
+                            <strong>Finds a solution whenever one exists, but may not terminate otherwise.</strong>{" "}
+                            If the queue empties, every branch has been cut off by its own constraints and no
+                            joint plan exists. An unsolvable instance does not always reach that point. In some
+                            of them the conflict keeps moving to later steps forever. The implementation
+                            therefore takes a budget, <InlineMath math="256"/> constraint-tree expansions by
+                            default with the root counted as the first. Running out of budget means that no
+                            solution was found within it, and says nothing about unsolvability.
                         </li>
                         <li>
-                            <strong>Paid in interference, not in{" "}
-                            <InlineMath math="|V|^k"/>.</strong> Every expansion is a single-agent search,
-                            and the tree branches only where agents actually collide. On the corridor maze
+                            <strong>Cost depends on conflicts.</strong> Every low-level search is a single-agent
+                            search, and the tree branches only where agents collide. In the worst case the tree
+                            is exponential in the number of conflicts that must be resolved. In the maze
                             CBS spends 2,753 single-agent expansions against joint-space search's 10,344
-                            joint states — for the same cost of 66. But look at <code>open01_swap</code>:
-                            head-on in a corridor is exactly where coupled search shines, and there the
-                            joint state space expands 92 times while CBS spends 574. CBS is not a winner
-                            everywhere; it pays in proportion to how much the agents actually interfere.
+                            joint states, for the same cost of 66. On <code>open01_swap</code>, where two agents
+                            meet head-on, it is the other way around: joint-space search expands 92 states
+                            and CBS 574. CBS is efficient when agents interfere little.
                         </li>
                     </ul>
                 </>}
                 ko={<>
                     <ul>
                         <li>
-                            <strong>Sum-of-costs 최적.</strong> conflict-free로 pop된 첫 노드는 증명 가능하게
-                            최적이다(증명은 아래). 그래서 CBS는 joint-space 탐색이 내주는 것과 정확히 같은 것을
-                            내준다. 세 시나리오에서 역시 66 / 33 / 30이고, 그걸 <InlineMath math="V^k"/>를
-                            한 번도 건드리지 않고 해낸다.
+                            <strong>Sum-of-costs 최적.</strong> conflict 없이 pop된 첫 노드가 최적해다(증명은 아래).
+                            데모의 세 시나리오에서 비용은 joint-space 탐색과 같은 66 / 33 / 30이고,{" "}
+                            <InlineMath math="V^k"/>를 탐색하지 않고 이 값을 얻는다.
                         </li>
                         <li>
-                            <strong>완전하지만 semi-decidable에 불과하다.</strong> queue가 비는 것은 sound한
-                            판정이다. 모든 가지가 자기 constraint로 죽었다는 뜻이고, 그럼 joint 계획은 존재하지
-                            않는 것이다. 그런데 unsolvable한 instance가 항상 그 판정을 만들어 내지는 않는다.
-                            어떤 instance은 conflict을 그냥 계속 더 나중 시각으로 옮기기만 한다. 그래서 이 planner만
-                            파라미터를 가진다(형제들은 없다): constraint tree 확장 예산{" "}
-                            <InlineMath math="256"/>(root가 첫 번째 확장으로 계산된다). 예산 소진은 정직하게는
-                            “예산 안에서 해를 찾지 못했다”일 뿐이고, “unsolvable”의 증거가 절대 아니다.
+                            <strong>해가 있으면 반드시 찾지만, 없으면 끝나지 않을 수 있다.</strong> queue가 비었다면
+                            모든 가지가 자기 constraint 때문에 막힌 것이고, joint 계획은 존재하지 않는다. 그러나 풀 수
+                            없는 instance에서 항상 queue가 비는 것은 아니다. conflict가 계속 더 늦은 시각으로 밀리기만
+                            하는 경우가 있다. 그래서 구현에는 예산이 있다. 기본값은 constraint tree 확장{" "}
+                            <InlineMath math="256"/>회이고 root를 첫 번째로 센다. 예산을 다 썼다는 것은 그 안에서 해를
+                            찾지 못했다는 뜻일 뿐, 해가 없다는 증거는 아니다.
                         </li>
                         <li>
-                            <strong><InlineMath math="|V|^k"/>가 아니라 간섭만큼 지불한다.</strong> 확장 하나는
-                            언제나 agent 혼자만의 탐색이고, 트리는 agent들이 실제로 부딪히는 곳에서만 갈라진다.
-                            통로 미로에서 CBS는 single-agent 확장 2,753개를 쓰고, joint-space 탐색은 joint
-                            상태를 10,344개 확장한다. 비용은 둘 다 66으로 같다. 그런데 <code>open01_swap</code>을
-                            보라. 통로에서 정면으로 마주치는 것은 coupled 탐색이 딱 빛나는 순간이고, 거기서는
-                            joint 상태 공간이 92번 확장되는 동안 CBS는 574개를 쓴다. CBS는 어디서나 이기는
-                            알고리즘이 아니다. agent들이 실제로 얼마나 간섭하는지에 비례해서 대가를 청구한다.
+                            <strong>비용은 conflict에 달려 있다.</strong> low level 탐색은 언제나 agent 하나에 대한
+                            탐색이고, 트리는 agent들이 충돌할 때만 갈라진다. 최악의 경우 트리 크기는 해소해야 할
+                            conflict 수에 지수적이다. 미로에서 CBS는 single-agent 확장을 2,753번 하고, joint-space
+                            탐색은 joint 상태를 10,344개 확장한다. 비용은 둘 다 66이다. 두 agent가 정면으로 마주치는{" "}
+                            <code>open01_swap</code>에서는 반대다. joint-space 탐색은 92개만 확장하는데 CBS는 574개를
+                            확장한다. CBS는 agent들이 서로 적게 간섭할 때 효율적이다.
                         </li>
                     </ul>
                 </>}
@@ -195,20 +184,19 @@ const Cbs = () => {
             <h2>{t("The Algorithm", "알고리즘")}</h2>
             <T
                 en={<p>
-                    Two nested loops, and the multi-agent content lives entirely in the outer one. The inner
-                    search is wave 1's space-time A* with reservations replaced by constraints; everything
-                    that makes this CBS — branching, best-first order, conflict selection — happens above it.
+                    There are two nested loops. The inner search is the space-time A* of the prioritized page with
+                    reservations replaced by constraints. Branching, best-first ordering and conflict selection
+                    all happen in the outer loop.
                 </p>}
                 ko={<p>
-                    중첩된 루프 두 개. multi-agent 내용은 전부 바깥 루프에 들어 있고, 안쪽 탐색은 wave 1의
-                    시공간 A*에서 reservation을 constraint로 바꿔치기 한 것이다. CBS를 CBS답게 만드는 모든 것은
-                    그 위에서 일어난다. 분기, best-first 순서, conflict 선택이 그렇다.
+                    루프 두 개가 중첩된 구조다. 안쪽 탐색은 우선순위 계획 페이지의 시공간 A*에서 예약을 constraint로
+                    바꾼 것이다. 분기, best-first 순서, conflict 선택은 모두 바깥 루프에서 한다.
                 </p>}
             />
             <Pseudocode code={`# root expansion (counts as the budget's first pop): every agent planned unconstrained
 for k = 0 … K−1: p_k ← A*(start_k, goal_k, C_k = ∅)                      # 1
 if any p_k = None: return failure                                        # 2
-queue ← [(Σₖ len(p_k) − 1, seq₁)];  ct ← 1                               # 3
+queue ← [(Σₖ (len(p_k) − 1), seq₁)];  ct ← 1                             # 3
 while queue ≠ ∅ and ct < budget:                                         # 4
     (cost, _, N) ← pop_min(queue);  ct ← ct + 1                          # 5
     conflict ← earliest over all pairs in N.paths                        # 6
@@ -216,89 +204,78 @@ while queue ≠ ∅ and ct < budget:                                         # 4
     for a ∈ (i, j): C_a += constraint(kind, cell, to, t)                  # 8
         p′_a ← A*(start_a, goal_a, C_a)                                   # 9
         if p′_a ≠ None: push (cost − len(p_a) + len(p′_a), seq_next)      # 10
-return failure — queue empty = verdict; budget hit = budget              # 11`}
+return failure (queue empty: no plan exists; ct = budget: undecided)     # 11`}
             />
             <T
                 en={<ol>
-                    <li>The root is expanded at construction: every agent planned unconstrained, in index
-                        order.</li>
-                    <li>If one sub-search fails the whole instance fails right there. A goal no
-                        constraint-free path can reach is unreachable under <em>every</em> constraint set,
-                        because constraints only ever remove paths — and a vertex constraint on a start cell
-                        at <InlineMath math="t=0"/> always kills its agent: no move can undo being born
-                        inside a forbidden cell.</li>
-                    <li>The queue key is (sum-of-costs, creation sequence): best-first with a FIFO tie-break,
-                        exactly the convention every other page of this repository uses. The root counts as
-                        the budget's first expansion.</li>
-                    <li>The loop runs while the queue is non-empty and the budget unspent. The budget is the
-                        honest admission of semi-decidability — why no loop condition can replace it is the
-                        second proof below.</li>
-                    <li>Popping takes the cheapest node (ties by creation order) and counts against the
-                        budget. <code>expanded_nodes</code> counts every low-level pop across all
-                        sub-searches, dead branches included — that is the honest price of optimality, and
-                        the sandbox counter shows it live.</li>
-                    <li>Conflict scan: earliest step with any conflict over all pairs at once; ties by cell
-                        row, then column, then pair order <InlineMath math="i \lt j"/>. Vertex and edge kinds
-                        are kept distinct; an edge conflict carries the canonicalized pair (direction is not
-                        encoded).</li>
-                    <li>No conflict means the node's solution is jointly conflict-free, and best-first makes
-                        it optimal (proof below). Emit the paths in agent-index order; done.</li>
-                    <li>Branching creates one child per conflicting agent, in pair order. Each child adds
-                        exactly one constraint to exactly one agent.</li>
-                    <li>The constrained agent alone is re-planned against its full constraint list — wave 1's
-                        space-time A* again, horizon included: past the last constrained step nothing binds
-                        anymore, so every feasible plan has an equivalent of length ≤ (last constrained step)
-                        + |reachable|.</li>
-                    <li>A child whose sub-search fails dies and is never pushed. The surviving child's cost
-                        updates by exchange — the other agents' paths are untouched, so subtract the replaced
-                        path's cost and add the new one's — and rides the queue with the next sequence
-                        number.</li>
-                    <li>Leaving the loop means failure, and which exit fired matters: an empty queue is a
-                        verdict of unsolvability; a spent budget only means “no solution found within
-                        budget”.</li>
+                    <li>The root is expanded at construction. Every agent is planned without constraints, in
+                        index order.</li>
+                    <li>If one of these searches fails, the whole instance fails. A goal that cannot be reached
+                        without constraints cannot be reached with them, because constraints only remove
+                        paths.</li>
+                    <li>The queue key is (sum-of-costs, creation sequence), so the search is best-first with FIFO
+                        tie-breaks. The root counts as the first expansion of the budget.</li>
+                    <li>The loop runs while the queue is non-empty and the budget is unspent. The second proof
+                        below explains why the budget is needed.</li>
+                    <li>Popping takes the cheapest node (ties by creation order) and uses one unit of budget.{" "}
+                        <code>expanded_nodes</code> counts every low-level pop across all sub-searches, including
+                        those of dead branches. This is the number shown in the sandbox.</li>
+                    <li>The conflict scan returns the earliest conflict over all pairs. Ties are broken by cell
+                        row, then column, then pair order <InlineMath math="i \lt j"/>. Vertex and edge conflicts
+                        are kept distinct, and an edge conflict stores its cell pair without a direction.</li>
+                    <li>If there is no conflict, the node's solution is conflict-free, and best-first order makes
+                        it optimal (proof below). The paths are returned.</li>
+                    <li>Branching creates one child per conflicting agent, in pair order. Each child adds one
+                        constraint to one agent. A vertex constraint on an agent's own start cell at{" "}
+                        <InlineMath math="t=0"/> cannot be satisfied, so that child dies immediately.</li>
+                    <li>Only the constrained agent is re-planned, against its full constraint list. The horizon
+                        argument also carries over. Nothing is constrained past the last constrained step, so
+                        every feasible plan has an equivalent of length ≤ (last constrained step) + |reachable|.</li>
+                    <li>A child whose sub-search fails is not pushed. For a surviving child the other agents'
+                        paths are unchanged, so its cost is the parent's cost minus the old path's cost plus the
+                        new one's. It is pushed with the next sequence number.</li>
+                    <li>Leaving the loop means failure. An empty queue proves that the instance is unsolvable. A
+                        spent budget only means that no solution was found within it.</li>
                 </ol>}
                 ko={<ol>
-                    <li>root는 생성 시점에 확장된다: 모든 agent를 무제약으로, index 순서대로 계획한다.</li>
-                    <li>sub-search 하나가 실패하면 instance 전체가 즉시 실패한다. constraint 없는 경로로 못 가는
-                        goal은 <em>모든</em> constraint 집합 아래에서도 도달 불가다. constraint는 경로를 지우기만 하고
-                        늘리지 않으니까. 특히 start 셀에 <InlineMath math="t=0"/>인 vertex constraint는 그 agent를
-                        항상 죽인다. 금지된 셀 안에서 태어나는 것은 어떤 이동으로도 되돌릴 수 없다.</li>
-                    <li>queue의 키는 (sum-of-costs, 생성 순서): FIFO tie-break이 있는 best-first이고, 이 저장소의
-                        다른 모든 페이지가 쓰는 관례와 정확히 같다. root가 예산의 첫 번째 확장으로 계산된다.</li>
-                    <li>루프는 queue가 비지 않고 예산이 남았을 동안 돈다. 예산은 semi-decidability를 정직하게
-                        인정한 것이고, 어떤 루프 조건으로도 그것을 대체할 수 없는 이유가 아래 두 번째 증명이다.</li>
-                    <li>pop은 가장 싼 노드(동률은 생성 순서)를 꺼내고 예산을 소진시킨다.
-                        <code>expanded_nodes</code>는 죽은 가지를 포함해 모든 sub-search의 모든 low-level pop을
-                        센다. 그게 최적성의 정직한 대고, sandbox의 카운터가 그걸 라이브로 보여 준다.</li>
-                    <li>conflict 스캔: 모든 pair를 동시에 훑어 가장 이른 시각의 conflict. 동률은 cell의 row,
-                        col, pair 순서 <InlineMath math="i \lt j"/>로 깬다. vertex와 edge 종류는 구분해 유지하고,
-                        edge conflict는 정준화된 쌍을 그대로 실어 나른다(방향은 인코딩되지 않는다).</li>
-                    <li>conflict가 없으면 그 노드의 해는 joint하게 conflict-free이고, best-first가 그것을 최적이라
-                        만든다(증명은 아래). 경로를 agent index 순서로 방출하고 끝낸다.</li>
-                    <li>분기는 conflict한 agent마다 자식 하나씩, pair 순서로. 각 자식은 정확히 한 agent에게
-                        정확히 하나의 constraint를 더한다.</li>
-                    <li>제약된 agent만 자기 constraint 목록 전체에 대해 다시 계획된다. wave 1의 시공간 A*가
-                        다시 쓰이는 것이고 horizon도 그대로다: 마지막 제약 스텝 너머에서는 아무것도 속박하지 않으니,
-                        모든 합법 계획은 (마지막 제약 스텝) + |reachable| 길이 이하의 동치 계획을 가진다.</li>
-                    <li>sub-search가 실패한 자식은 죽고 push되지 않는다. 살아남은 자식의 비용은 exchange로
-                        갱신한다. 다른 agent들의 경로는 손대지 않았으니 교체되는 경로의 비용을 빼고 새 경로의
-                        비용을 더하면 되고, 다음 순서 번호로 queue에 올라탄다.</li>
-                    <li>루프를 빠져나오면 실패이고, 어느 출구로 나갔는지가 중요하다. 빈 queue는 unsolvability의
-                        판정이고, 소진된 예산은 그냥 “예산 안에서 해를 찾지 못했다”일 뿐이다.</li>
+                    <li>root는 만들 때 바로 확장한다. 모든 agent를 constraint 없이 index 순서로 계획한다.</li>
+                    <li>이 중 하나라도 실패하면 instance 전체가 실패다. constraint는 경로를 없애기만 하므로,
+                        constraint 없이도 갈 수 없는 goal은 constraint를 더해도 갈 수 없다.</li>
+                    <li>queue의 키는 (sum-of-costs, 생성 순서)다. FIFO tie-break를 쓰는 best-first 탐색이 된다. root를
+                        예산의 첫 번째 확장으로 센다.</li>
+                    <li>queue가 비지 않았고 예산이 남아 있는 동안 반복한다. 예산이 필요한 이유는 아래 두 번째
+                        증명에서 다룬다.</li>
+                    <li>비용이 가장 작은 노드(동률은 생성 순서)를 pop하고 예산을 하나 쓴다.{" "}
+                        <code>expanded_nodes</code>는 죽은 가지까지 포함해 모든 sub-search의 low-level pop을 센 값이며,
+                        sandbox에 표시되는 수가 이것이다.</li>
+                    <li>모든 pair를 훑어 가장 이른 시각의 conflict를 고른다. 동률은 셀의 row, col, pair 순서{" "}
+                        <InlineMath math="i \lt j"/>로 깬다. vertex와 edge는 구분하고, edge conflict에는 방향 없이 두
+                        셀을 저장한다.</li>
+                    <li>conflict가 없으면 그 노드의 해에는 충돌이 없고, best-first 순서 덕분에 최적이다(증명은
+                        아래). 경로를 반환하고 끝낸다.</li>
+                    <li>conflict에 관련된 agent마다 자식을 하나씩, pair 순서로 만든다. 각 자식은 한 agent에
+                        constraint 하나를 더한다. agent의 start 셀에 <InlineMath math="t=0"/>의 vertex constraint가
+                        걸리면 지킬 방법이 없으므로 그 자식은 바로 죽는다.</li>
+                    <li>constraint가 추가된 agent만 자기 constraint 전체를 지키도록 다시 계획한다. horizon 논의도
+                        그대로 적용된다. 마지막 constraint의 시각이 지나면 더 이상 제약이 없으므로, 모든 합법 계획에는
+                        길이가 (마지막 constraint 시각) + |reachable| 이하인 동등한 계획이 있다.</li>
+                    <li>sub-search가 실패한 자식은 push하지 않는다. 살아남은 자식에서는 다른 agent의 경로가
+                        그대로이므로, 부모의 비용에서 이전 경로의 비용을 빼고 새 경로의 비용을 더하면 된다. 다음
+                        순서 번호를 붙여 push한다.</li>
+                    <li>루프를 빠져나오면 실패다. queue가 비어서 나왔다면 해가 없다는 증명이고, 예산이 떨어져서
+                        나왔다면 예산 안에서 찾지 못했다는 뜻일 뿐이다.</li>
                 </ol>}
             />
 
             <h2>{t("What It Guarantees, What It Cannot", "보장하는 것, 못 하는 것")}</h2>
             <T
                 en={<p>
-                    CBS buys the coupled pole's guarantees at the decoupled pole's price — and pays for that
-                    magic with one honest limitation: no budget-free termination on every instance. Expand the
-                    proofs for both halves of that claim.
+                    CBS returns an optimal solution whenever one exists, without searching the joint space. It does
+                    not guarantee termination on unsolvable instances. The proofs below cover both statements.
                 </p>}
                 ko={<p>
-                    CBS는 coupled 극단의 보장을 decoupled 극단의 가격으로 산다. 그리고 그 마법의 대가로 정직한
-                    한계를 하나 샀다: 모든 instance에 예산 없는 종결이 없다는 것. 그 주장의 양쪽을 접힌 증명에서
-                    편다.
+                    CBS는 joint 공간을 탐색하지 않으면서, 해가 있으면 최적해를 반환한다. 다만 풀 수 없는 instance에서는
+                    종료를 보장하지 않는다. 아래 증명에서 두 가지를 차례로 다룬다.
                 </p>}
             />
             <Proof title={t("Theorem (optimality)", "정리 (최적성)")}>
@@ -306,123 +283,119 @@ return failure — queue empty = verdict; budget hit = budget              # 11`
                     en={<>
                         <p>
                             <strong>Claim.</strong> If CBS pops a node whose solution is conflict-free, that
-                            solution minimizes <InlineMath math="\sum_k T_k"/> over all joint plans; and if
-                            a joint plan exists at all, some node eventually has one.
+                            solution minimizes <InlineMath math="\sum_k T_k"/> over all joint plans. If a joint
+                            plan exists, such a node is eventually popped.
                         </p>
                         <p>
-                            <strong>Proof.</strong> Fix an optimal joint plan <InlineMath math="S^{*}"/> of
-                            cost <InlineMath math="\mathrm{OPT}"/> and call a CT node{" "}
-                            <em>faithful</em> when every constraint in it is satisfied by{" "}
-                            <InlineMath math="S^{*}"/>. The root is faithful, and its cost is the sum of the
-                            unconstrained per-agent optima — at most <InlineMath math="\mathrm{OPT}"/>, since{" "}
-                            <InlineMath math="S^{*}"/> itself supplies feasible individual paths. A faithful
-                            node never dies: agent <InlineMath math="i"/>’s constrained sub-search always has
-                            a feasible path left (follow <InlineMath math="S_i^{*}"/>, then run straight to
-                            the goal past the last constrained step), so a child that survives is always
-                            pushed. And when a faithful node pops with a conflict at{" "}
-                            <InlineMath math="(x,t)"/> between agents <InlineMath math="i"/> and{" "}
-                            <InlineMath math="j"/>, at least one child stays faithful: if both children were
-                            unfaithful, then <InlineMath math="S^{*}"/> itself would occupy the pair cells in
-                            the conflicting way — a conflict inside <InlineMath math="S^{*}"/> itself,
-                            contradiction. So under non-termination a faithful chain grows forever, each pop
-                            adding one constraint that strictly changes some agent’s constrained-optimal path
-                            (the new constraint forbids exactly what the old solution did). Costs along the
-                            chain are non-decreasing and bounded by <InlineMath math="\mathrm{OPT}"/>, hence
-                            eventually constant — but a constant-cost infinite chain needs infinitely many
-                            distinct path tuples of cost ≤ <InlineMath math="\mathrm{OPT}"/>, and there are
-                            only finitely many. Contradiction: on a solvable instance the search terminates,
-                            so some node is popped conflict-free. Best-first pops in non-decreasing cost, and
-                            at that moment a faithful node of cost ≤ <InlineMath math="\mathrm{OPT}"/> still
-                            sits in the queue, so the popped cost is ≤ <InlineMath math="\mathrm{OPT}"/>;
-                            being conflict-free it is a feasible joint plan, so its cost is also ≥{" "}
-                            <InlineMath math="\mathrm{OPT}"/>. Equality: the solution is optimal.{" "}
-                            <InlineMath math="\blacksquare"/>
+                            <strong>Faithful nodes.</strong> Fix an optimal joint plan{" "}
+                            <InlineMath math="S^{*}"/> of cost <InlineMath math="\mathrm{OPT}"/> and call a CT node{" "}
+                            <em>faithful</em> if <InlineMath math="S^{*}"/> satisfies every constraint in it. The
+                            root is faithful. In a faithful node each path is at most as long as the
+                            corresponding path of <InlineMath math="S^{*}"/>, since that path is feasible under the
+                            constraints. So its cost is at most <InlineMath math="\mathrm{OPT}"/> and its
+                            sub-searches never fail.
+                        </p>
+                        <p>
+                            When a faithful node is popped with a conflict at <InlineMath math="(x,t)"/> between
+                            agents <InlineMath math="i"/> and <InlineMath math="j"/>, at least one child is
+                            faithful. If both were unfaithful, <InlineMath math="S^{*}"/> would itself have{" "}
+                            <InlineMath math="i"/> and <InlineMath math="j"/> in conflict there, a contradiction. As
+                            long as the search has not succeeded, the queue therefore always contains a faithful
+                            node.
+                        </p>
+                        <p>
+                            <strong>Termination.</strong> Because of that node, every popped node has cost at most{" "}
+                            <InlineMath math="\mathrm{OPT}"/>. If the search never ended, infinitely many such nodes
+                            would be popped. The tree is binary, so it would contain an infinite branch of them.
+                            Along a branch each new constraint forbids what the current solution does, so no path
+                            tuple repeats. But only finitely many path tuples have cost ≤{" "}
+                            <InlineMath math="\mathrm{OPT}"/>, a contradiction. On a solvable instance some
+                            conflict-free node is therefore popped.
+                        </p>
+                        <p>
+                            <strong>Optimality.</strong> The popped node has cost ≤{" "}
+                            <InlineMath math="\mathrm{OPT}"/>. Its solution is a feasible joint plan, so its cost is
+                            also ≥ <InlineMath math="\mathrm{OPT}"/>. The two are equal and the solution is
+                            optimal. <InlineMath math="\blacksquare"/>
                         </p>
                     </>}
                     ko={<>
                         <p>
-                            <strong>주장.</strong> CBS가 conflict-free 노드를 pop하면 그 해는 모든 joint 계획에
-                            대해 <InlineMath math="\sum_k T_k"/>를 최소화하고, joint 계획이 어쨌든 존재하면 어떤
-                            노드는 언젠가 conflict-free로 pop된다.
+                            <strong>주장.</strong> CBS가 conflict 없는 노드를 pop하면 그 해는 모든 joint 계획 중{" "}
+                            <InlineMath math="\sum_k T_k"/>가 최소다. joint 계획이 존재하면 언젠가 그런 노드를 pop한다.
                         </p>
                         <p>
-                            <strong>증명.</strong> 비용이 <InlineMath math="\mathrm{OPT}"/>인 최적 joint 계획{" "}
-                            <InlineMath math="S^{*}"/>를 고정하고, 자기 constraint가 전부 <InlineMath math="S^{*}"/>에
-                            의해 지켜지는 노드를 <em>faithful</em>이라 부르자. root는 faithful이고 그 비용은 무제약
-                            agent별 최적의 합이므로 <InlineMath math="S^{*}"/> 자체가 합법적인 개별 경로를 공급하므로{" "}
-                            <InlineMath math="\mathrm{OPT}"/> 이하다. faithful 노드는 죽지 않는다: agent{" "}
-                            <InlineMath math="i"/>의 constraint가 걸린 sub-search에는 항상 합법 경로가 남는다
-                            (마지막 제약 스텝 너머에서는 <InlineMath math="S_i^{*}"/>를 따라가면 되니). 그래서 살아남는
-                            자식이 항상 push된다. 그리고 faithful 노드가 <InlineMath math="(x,t)"/>의 conflict로 pop되면,
-                            적어도 한 자식은 faithful로 남는다: 두 자식 모두 unfaithful하면 <InlineMath math="S^{*}"/>
-                            자신이 pair 셀을 충돌하는 방식으로 차지하고 있다는 뜻이고, 그건 <InlineMath math="S^{*}"/>
-                            안에 conflict이 있다는 모순이다. 따라서 무종결을 가정하면 faithful chain이 영원히 자라는데,
-                            pop마다 constraint가 하나씩 추가되고 그 새 constraint는 이전 해가 정확히 하던 일을 금지하므로
-                            어떤 agent의 개별 최적 경로가 엄격히 바뀐다. chain을 따라 비용은 단조 증가하고{" "}
-                            <InlineMath math="\mathrm{OPT}"/>로 상한되므로 결국 상수인데, 비용 상수의 무한 chain은 비용이{" "}
-                            <InlineMath math="\mathrm{OPT}"/> 이하인 서로 다른 경로 tuple을 무한히 요구한다. 유한하다.
-                            모순. 그래서 solvable instance에서 탐색은 종결하고, 어떤 노드가 conflict-free로 pop된다.
-                            best-first는 비용이 감소하지 않는 순서로 pop하고, 그 순간에도 비용이 <InlineMath math="\mathrm{OPT}"/>
-                            이하인 faithful 노드가 queue에 남아 있으므로 pop된 비용은 ≤ <InlineMath math="\mathrm{OPT}"/>.
-                            conflict-free이니 합법 joint 계획이고, 따라서 비용은 ≥ <InlineMath math="\mathrm{OPT}"/>.
-                            일치한다. 최적이다. <InlineMath math="\blacksquare"/>
+                            <strong>faithful 노드.</strong> 비용이 <InlineMath math="\mathrm{OPT}"/>인 최적 joint 계획{" "}
+                            <InlineMath math="S^{*}"/>를 하나 고정한다. <InlineMath math="S^{*}"/>가 노드의 constraint를
+                            모두 지키면 그 노드를 <em>faithful</em>이라 하자. root는 faithful하다. faithful 노드에서는{" "}
+                            <InlineMath math="S^{*}"/>의 경로가 constraint를 지키므로, 노드의 각 경로는{" "}
+                            <InlineMath math="S^{*}"/>의 대응하는 경로보다 길지 않다. 따라서 비용은{" "}
+                            <InlineMath math="\mathrm{OPT}"/> 이하이고 sub-search가 실패하는 일도 없다.
+                        </p>
+                        <p>
+                            faithful 노드가 agent <InlineMath math="i"/>와 <InlineMath math="j"/>의{" "}
+                            <InlineMath math="(x,t)"/> conflict를 가진 채 pop되면, 두 자식 중 적어도 하나는 faithful하다.
+                            둘 다 아니라면 <InlineMath math="S^{*}"/>에서도 <InlineMath math="i"/>와{" "}
+                            <InlineMath math="j"/>가 그 자리에서 충돌한다는 뜻이므로 모순이다. 따라서 탐색이 성공하기
+                            전까지 queue에는 항상 faithful 노드가 있다.
+                        </p>
+                        <p>
+                            <strong>종료.</strong> 이 노드가 있으므로 pop되는 모든 노드의 비용은{" "}
+                            <InlineMath math="\mathrm{OPT}"/> 이하다. 탐색이 끝나지 않는다면 그런 노드가 무한히 많이
+                            pop된다. 트리는 이진 트리이므로 그런 노드로만 이루어진 무한한 가지가 있어야 한다. 그런데
+                            가지를 따라 추가되는 constraint는 매번 현재 해가 하던 일을 금지하므로 같은 경로 tuple이
+                            다시 나오지 않는다. 비용이 <InlineMath math="\mathrm{OPT}"/> 이하인 경로 tuple은 유한하므로
+                            모순이다. 따라서 풀 수 있는 instance에서는 conflict 없는 노드가 언젠가 pop된다.
+                        </p>
+                        <p>
+                            <strong>최적성.</strong> 그렇게 pop된 노드의 비용은 <InlineMath math="\mathrm{OPT}"/> 이하다.
+                            그 해는 실행 가능한 joint 계획이므로 비용은 <InlineMath math="\mathrm{OPT}"/> 이상이기도 하다.
+                            따라서 두 값이 같고 해는 최적이다. <InlineMath math="\blacksquare"/>
                         </p>
                     </>}
                 />
             </Proof>
-            <Proof title={t("Theorem (the empty queue is a verdict — and why you still need the budget)", "정리 (빈 queue는 판정이다. 그래도 예산이 필요한 이유)")}>
+            <Proof title={t("Theorem (an empty queue proves unsolvability, but a budget is still needed)", "정리 (빈 queue는 해가 없음을 증명하지만, 그래도 예산이 필요하다)")}>
                 <T
                     en={<>
                         <p>
-                            <strong>Claim.</strong> If the queue empties, no joint plan exists. But the converse
-                            fails: some unsolvable instances never empty the queue, which is why the search
-                            runs on an expansion budget.
+                            <strong>Claim.</strong> If the queue empties, no joint plan exists. The converse
+                            fails: on some unsolvable instances the queue never empties, so the search
+                            needs an expansion budget.
                         </p>
                         <p>
-                            <strong>Proof of the verdict.</strong> Suppose a joint plan{" "}
-                            <InlineMath math="S^{*}"/> exists while the queue empties. By the chain argument of
-                            the optimality proof, a faithful node is always in the queue and never dies — its
-                            constrained sub-searches keep succeeding because{" "}
-                            <InlineMath math="S^{*}"/>'s own paths are feasible under those constraints. A live
-                            faithful node means a non-empty queue. Contradiction: an empty queue proves no plan
-                            exists, which is why the demo's walled-off goal reports failure honestly.{" "}
+                            <strong>Proof.</strong> Suppose a joint plan <InlineMath math="S^{*}"/> exists. By the
+                            optimality proof the queue contains a faithful node until the search succeeds, so it
+                            cannot be empty. An empty queue therefore means that no plan exists.{" "}
                             <InlineMath math="\blacksquare"/>
                         </p>
                         <p>
-                            <strong>Why not always.</strong> On a genuinely unsolvable instance — two agents
-                            that can never pass in a corridor of width one — every branch merely migrates the
-                            conflict: constraining agent <InlineMath math="i"/> at cell <InlineMath math="x"/>
-                            and step <InlineMath math="t"/> makes it wait or detour, and the same head-on
-                            meeting reappears one step later on both children. Both sub-searches keep succeeding
-                            (waiting is always feasible), so no branch ever dies, and the tree grows forever
-                            while conflicts crawl toward infinity. A search that must answer cannot wait for
-                            that tree: with the budget spent, the honest report is “no solution found within
-                            budget”, never a proof of unsolvability. <InlineMath math="\blacksquare"/>
+                            <strong>Why the converse fails.</strong> Take two agents that must exchange ends in a
+                            corridor of width one. Forbidding agent <InlineMath math="i"/> from cell{" "}
+                            <InlineMath math="x"/> at step <InlineMath math="t"/> makes it wait or detour, and the
+                            two agents meet head-on again at a later step. The sub-searches keep succeeding because
+                            an agent can wait, so new branches keep appearing and the conflicts move to ever later
+                            steps. The tree grows without bound. When the budget runs out, all that can be
+                            reported is that no solution was found within it.
                         </p>
                     </>}
                     ko={<>
                         <p>
-                            <strong>주장.</strong> queue가 비면 joint 계획이 존재하지 않는다. 그러나 역은 성립하지
-                            않는다. 어떤 unsolvable instance는 queue를 절대 비우지 않고, 그래서 이 탐색은 확장 예산
-                            위에서 돈다.
+                            <strong>주장.</strong> queue가 비면 joint 계획이 존재하지 않는다. 역은 성립하지 않는다. 풀 수
+                            없는 instance 중에는 queue가 끝내 비지 않는 것이 있고, 그래서 확장 예산이 필요하다.
                         </p>
                         <p>
-                            <strong>판정의 증명.</strong> queue가 비었는데 joint 계획 <InlineMath math="S^{*}"/>가
-                            존재한다고 하자. 최적성 증명의 chain 논증에 의해 faithful 노드는 항상 queue에 있고 절대
-                            죽지 않는다. 그 constraint들 아래에서 <InlineMath math="S^{*}"/>의 경로들이 여전히 합법이니
-                            sub-search는 계속 성공한다. 살아 있는 faithful 노드가 있는데 queue가 비어 있다. 모순.
-                            그래서 빈 queue는 계획이 없다는 것을 증명하고, demo에서 goal을 벽으로 막았을 때 정직하게
-                            실패를 보고하는 이유가 이거다. <InlineMath math="\blacksquare"/>
+                            <strong>증명.</strong> joint 계획 <InlineMath math="S^{*}"/>가 존재한다고 하자. 최적성
+                            증명에서 보았듯이 탐색이 성공할 때까지 queue에는 faithful 노드가 있으므로 queue는 빌 수 없다.
+                            따라서 queue가 비었다면 계획이 없는 것이다. <InlineMath math="\blacksquare"/>
                         </p>
                         <p>
-                            <strong>왜 항상은 아닌가.</strong> 진짜 unsolvable한 instance, 예를 들어 폭 1 통로에서 절대 서로
-                            지나갈 수 없는 두 agent에서는 모든 분기가 conflict을 옮기기만 한다. agent{" "}
-                            <InlineMath math="i"/>를 셀 <InlineMath math="x"/> 시각 <InlineMath math="t"/>에서
-                            금지하면 그 agent는 기다리거나 돌아가고, 같은 정면 대치가 한 스텝 뒤 양쪽 자식에서 다시
-                            살아난다. 두 sub-search는 계속 성공한다(대기는 항상 합법). 그래서 아무 가지도 죽지 않고,
-                            conflict가 무한으로 기어가는 동안 트리는 영원히 자란다. 답해야 하는 탐색이 그 트리를 기다릴
-                            수는 없다. 예산을 다 쓴다면 정직한 보고는 “예산 안에서 해를 찾지 못했다”이지, unsolvability의
-                            증거가 아니다. <InlineMath math="\blacksquare"/>
+                            <strong>역이 성립하지 않는 이유.</strong> 폭 1 통로에서 두 agent가 양 끝을 맞바꿔야 하는
+                            경우를 보자. agent <InlineMath math="i"/>가 시각 <InlineMath math="t"/>에 셀{" "}
+                            <InlineMath math="x"/>에 있는 것을 금지하면, 그 agent는 기다리거나 물러났다가 더 늦은 시각에
+                            다시 상대와 마주친다. 기다릴 수 있으므로 sub-search는 계속 성공하고, 새 가지가 계속 생기면서
+                            conflict의 시각만 늦어진다. 트리는 끝없이 커진다. 예산이 떨어졌을 때 말할 수 있는 것은 그
+                            안에서 해를 찾지 못했다는 것뿐이다.
                         </p>
                     </>}
                 />
@@ -431,67 +404,57 @@ return failure — queue empty = verdict; budget hit = budget              # 11`
             <h2>Demo</h2>
             <T
                 en={<p>
-                    The sandbox below runs this planner live in your browser — the same engine, byte-for-byte
-                    what the Python/C++ code below emits. Watch what the tree does on the three presets. On{" "}
-                    <code>open01_cross</code> the root's two unconstrained paths already miss each other at
-                    the crossing (agent 0 passes cell (10,9) one step before agent 1 arrives), so there is no
-                    conflict to branch on: zero branching, and the expansion count — 35 — is exactly what two
-                    plain A* searches cost. On <code>maze01_two</code> both root paths thread the same corridor
-                    and swap cells (2,9)↔(3,9) at step 23: one edge conflict, one branch, and the popped child's
-                    reroute keeps length 33 — cost stays exactly 66. On <code>open01_swap</code> the head-on
-                    meeting has no clever timing left: watch the conflict migrate down the corridor (vertex at{" "}
-                    <InlineMath math="(10,9)@7"/>, then an edge swap, then more vertices) while the tree grows
-                    through seven conflicts and 574 expansions — where joint-space search needed only 92. The
-                    red X marks each selected conflict (both cells for a swap), dashed rectangles mark the
-                    constraints it spawns, and expansion blooms still show per agent: two single-agent searches
-                    at a time, never one joint space. Drag endpoints to create your own conflicts; the budget
-                    is 256 CT expansions, and on a corridor you cannot solve by editing, watch it stop honestly.
+                    The sandbox below runs this planner in your browser. On{" "}
+                    <code>open01_cross</code> the root's two paths already miss each other at
+                    the crossing (agent 0 passes cell (10,9) one step before agent 1 arrives). There is nothing to
+                    branch on, and the 35 expansions are those of two plain A* searches. On{" "}
+                    <code>maze01_two</code> the root paths swap cells (2,9)↔(3,9) at step 23. That is one edge
+                    conflict and one branch. The re-planned path keeps length 33, so the cost stays 66. On{" "}
+                    <code>open01_swap</code> the agents meet head-on in the middle of the row. The first conflict is a
+                    vertex conflict at <InlineMath math="(10,9)@7"/>, followed by two edge conflicts and four more
+                    vertex conflicts around the same cells at step 8. The tree goes through seven conflicts and 574
+                    expansions, where joint-space search needed 92. A red X marks each selected conflict (both cells
+                    for a swap), and dashed rectangles mark the constraints it produces. Expansions are colored per
+                    agent. Drag the endpoints to create your own conflicts. The budget is 256 CT expansions, so if
+                    you build a corridor that cannot be solved, the search stops there.
                 </p>}
                 ko={<p>
-                    아래 sandbox는 이 planner를 브라우저에서 직접 실행합니다. 아래 Python/C++ 코드가 내뱉는 것과
-                    바이트 단위로 같은 엔진입니다. 세 preset에서 트리가 무엇을 하는지 보라. <code>open01_cross</code>{" "}
-                   에서는 root의 무제약 경로 두 개가 교차점에서 이미 서로를 비껴간다(agent 0이 (10,9)를 agent 1이
-                    도착하기 한 스텝 전에 지난다). 분기할 conflict가 없다. 분기 0회, 확장 수 35는 그냥 A* 두 번의
-                    값이다. <code>maze01_two</code>에서는 root의 두 경로가 같은 통로를 지나고 스텝 23에서 (2,9)↔(3,9)를
-                    맞바꾼다. edge conflict 하나, 분기 하나, 그리고 pop된 자식의 재경로는 길이 33을 유지하고 비용은
-                    정확히 66이다. <code>open01_swap</code>에서는 정면 대치에 남은 영리한 타이밍이 없다. conflict가
-                    통로를 따라 이동하는 것을 보라(<InlineMath math="(10,9)@7"/>의 vertex, 그다음 edge swap, 또 여러
-                    vertex). 트리는 conflict 7개와 확장 574개로 자라고, joint-space 탐색은 92면 끝났다. 빨간 X는 선택된
-                    각 conflict(swap이면 두 셀 모두), 점선 사각형이 그 conflict에서 파생된 constraint이고, 확장 bloom은 여전히
-                    agent별로 피어난다. 동시에 두 개의 single-agent 탐색이지, joint 상태 공간 같은 것은 아니다. endpoint를
-                    끌어 직접 conflict을 만들어 보라. 예산은 CT 확장 256이고, 편집으로도 풀 수 없는 통로를 만들면 정직하게
-                    멈추는 것을 볼 수 있다.
+                    아래 sandbox는 이 planner를 브라우저에서 실행한다. <code>open01_cross</code>에서는 root의 두 경로가
+                    교차점에서 이미 어긋난다(agent 0이 agent 1보다 한 스텝 먼저 (10,9)를 지난다). 분기할 conflict가
+                    없으므로 확장 35개는 A*를 두 번 돌린 값이다. <code>maze01_two</code>에서는 root의 두 경로가 스텝
+                    23에서 (2,9)↔(3,9)를 맞바꾼다. edge conflict 하나로 한 번 분기하고, 다시 계획한 경로의 길이도 33이라
+                    비용은 66 그대로다. <code>open01_swap</code>에서는 두 agent가 행 한가운데에서 정면으로 마주친다. 첫
+                    conflict는 <InlineMath math="(10,9)@7"/>의 vertex conflict이고, 이어서 스텝 8에 그 주변 셀에서 edge
+                    conflict 두 개와 vertex conflict 네 개가 나온다. conflict 7개를 거치는 동안 574개를 확장하는데,
+                    joint-space 탐색은 92개였다. 빨간 X는 선택된 conflict(맞바꿈이면 두 셀 모두), 점선 사각형은 거기서
+                    나온 constraint다. 확장은 agent별 색으로 표시된다. endpoint를 끌어 직접 conflict를 만들어 볼 수
+                    있다. 예산은 CT 확장 256회이므로, 풀 수 없는 통로를 만들면 그 지점에서 멈춘다.
                 </p>}
             />
             <Sandbox maxAgents={4} label={t(
-                "Live cbs sandbox — byte-identical to the Python/C++ planner. Draw walls, drag endpoints; every edit re-plans and replays: expansions per agent, conflicts as red X, constraints as dashed rectangles",
-                "라이브 cbs sandbox — Python/C++ planner와 바이트 단위로 동일합니다. 벽을 그리고 endpoint를 끄면 모든 편집이 재계획과 재생으로 이어집니다: agent별 확장, 빨간 X의 conflict, 점선 사각형의 constraint",
+                "Live cbs sandbox. Draw walls or drag endpoints to re-plan and replay. Red X: conflict, dashed rectangle: constraint",
+                "라이브 cbs sandbox. 벽을 그리거나 endpoint를 끌면 다시 계획하고 재생한다. 빨간 X는 conflict, 점선 사각형은 constraint",
             )} presets={PRESETS} run={runLive}/>
 
             <h2>Implementation</h2>
             <T
                 en={<p>
-                    The Python and C++ implementations are line-for-line mirrors of each other, and the
-                    browser engine that powers the live sandbox above is a third mirror: same fixed neighbor
-                    order, same <InlineMath math="(f, \text{seq})"/> tie-break inside every sub-search, same{" "}
-                    <InlineMath math="(\mathrm{cost}, \text{seq})"/> queue order on top, same canonicalized
-                    edge constraints — so all three produce byte-identical traces on every scenario, which{" "}
-                    <code>check-engine-parity</code> verifies on every build. Trace chronology is part of the
-                    contract: root expansions come first in agent-index order, each pop emits its{" "}
-                    <code>conflict_found</code> before its children's <code>constraint_added</code> and re-plan
-                    expansions, and <code>path_found</code> appears only for the final solution paths. The code
-                    below is the actual source, not an excerpt.
+                    The planner is implemented in Python and C++, and the sandbox above runs a TypeScript version.
+                    All three use the same neighbor order, the same <InlineMath math="(f, \text{seq})"/> tie-break
+                    inside the sub-searches and the same <InlineMath math="(\mathrm{cost}, \text{seq})"/> queue
+                    order, so they produce the same trace on the same scenario. In the trace the root expansions
+                    come first in agent-index order. Each pop then emits its <code>conflict_found</code>, followed
+                    by <code>constraint_added</code> and the re-planning expansions for each child.{" "}
+                    <code>path_found</code> appears only for the final solution. The code below is the repository
+                    source.
                 </p>}
                 ko={<p>
-                    Python과 C++ 구현은 서로 줄 대 줄 미러이고, 위 라이브 sandbox를 움직이는 브라우저 엔진이
-                    세 번째 미러다. 동일한 고정 이웃 순서, 모든 sub-search 안의 동일한{" "}
-                    <InlineMath math="(f, \text{seq})"/> tie-break, 그 위의 동일한{" "}
-                    <InlineMath math="(\mathrm{cost}, \text{seq})"/> queue 순서, 동일한 정준화 edge constraint.
-                    그래서 셋 모두 모든 시나리오에서 바이트 단위로 동일한 trace를 만들고,{" "}
-                    <code>check-engine-parity</code>가 빌드마다 이를 검증한다. trace 연대기도 계약의 일부다.
-                    root 확장이 agent index 순서로 먼저 오고, 각 pop은 자기 <code>conflict_found</code>를 자식들의{" "}
-                    <code>constraint_added</code>와 재확장보다 앞에 방출하고, <code>path_found</code>는 최종 해의
-                    경로에만 나타난다. 아래 코드는 발췌가 아니라 실제 소스 그대로다.
+                    Python과 C++로 구현했고, 위 sandbox는 TypeScript 버전을 실행한다. 셋 모두 이웃 순서, sub-search의{" "}
+                    <InlineMath math="(f, \text{seq})"/> tie-break,{" "}
+                    <InlineMath math="(\mathrm{cost}, \text{seq})"/> queue 순서가 같아서 같은 시나리오에서 같은 trace를
+                    낸다. trace에는 root의 확장이 agent index 순서로 먼저 나온다. 그다음 pop할 때마다{" "}
+                    <code>conflict_found</code>가 나오고, 자식별로 <code>constraint_added</code>와 재계획의 확장이
+                    이어진다. <code>path_found</code>는 최종 해에만 나온다. 아래 코드는 저장소의 실제 소스다.
                 </p>}
             />
             <CodeTabs
@@ -525,19 +488,19 @@ return failure — queue empty = verdict; budget hit = budget              # 11`
                     },
                 ]}
                 caption={t(
-                    "The planner and its C++ mirror, embedded from the repository sources",
-                    "planner와 그 C++ 미러. 저장소 소스를 그대로 embed 한 것이다",
+                    "Python planner and its C++ counterpart, from the repository sources",
+                    "저장소의 Python planner와 C++ 구현",
                 )}
             />
 
             <h2>References</h2>
             <T en={<p>
-                CBS was introduced for MAPF by Sharon, Stern, Felner and Sturtevant — first at AAAI 2012,
-                then in the journal version this repository implements; the survey is the same one that names
-                the genealogy's three poles.
+                CBS was introduced by Sharon, Stern, Felner and Sturtevant, first at AAAI 2012 and then in the
+                journal version, which this implementation follows. The second paper standardizes the MAPF
+                definitions.
             </p>} ko={<p>
-                CBS는 Sharon, Stern, Felner, Sturtevant가 MAPF를 위해 도입했다. 2012년 AAAI에 먼저 실렸고, 이
-                저장소가 구현한 것은 저널 판이다. survey는 이 계보의 세 극단에 이름을 붙여 준 그 논문이다.
+                CBS는 Sharon, Stern, Felner, Sturtevant가 제안했다. 2012년 AAAI에 먼저 발표되었고, 이 구현은 저널
+                논문을 따른다. 두 번째는 MAPF의 용어와 정의를 정리한 논문이다.
             </p>} />
             <ol>
                 <li>

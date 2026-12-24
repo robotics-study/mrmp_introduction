@@ -98,9 +98,9 @@ const Scene = () => {
             <div className="text-xs text-muted text-center">
                 {yield_
                     ? t("agent 1 (lower priority) steps into the pocket and lets agent 0 pass",
-                        "agent 1(낮은 우선순위)이 pocket으로 비켜 agent 0을 먼저 보낸다")
-                    : t("both take the shortest path and meet head-on in the one-wide corridor",
-                        "둘 다 최단으로 가다 폭 1 통로에서 정면으로 만난다")}
+                        "우선순위가 낮은 agent 1이 pocket으로 비켜 agent 0을 먼저 보낸다")
+                    : t("both agents take their shortest path and meet head-on in the one-wide corridor",
+                        "둘 다 최단 경로로 가다가 폭 1 통로에서 정면으로 만난다")}
             </div>
         </div>
     )
@@ -110,8 +110,8 @@ const MultiCorridorPriority = () => {
     const t = useTr()
     return <CanvasFigure
         label={t(
-            "In a one-wide corridor the only way past a head-on conflict is for one robot to yield. Prioritized planning fixes an order; the lower-priority agent treats the higher one as a moving obstacle and ducks into the pocket.",
-            "폭 1 통로에서 정면 충돌을 피하는 길은 한 로봇이 양보하는 것뿐이다. Prioritized planning은 순서를 정하고, 낮은 우선순위 agent가 높은 쪽을 움직이는 장애물로 보고 pocket으로 비킨다.",
+            "In a one-wide corridor one robot has to yield to avoid a head-on conflict. Prioritized planning fixes an order. The lower-priority agent treats the other as a moving obstacle and waits in the pocket.",
+            "폭 1 통로에서 정면 충돌을 피하려면 한 로봇이 양보해야 한다. Prioritized planning은 순서를 정한다. 우선순위가 낮은 agent는 높은 agent를 움직이는 장애물로 보고 pocket으로 비켜 기다린다.",
         )}
         tight bodyClassName="w-fit" className="w-full"
         modal={<Scene/>}

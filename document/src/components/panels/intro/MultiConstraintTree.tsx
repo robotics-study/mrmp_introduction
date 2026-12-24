@@ -26,13 +26,13 @@ const Scene = () => {
 
     const root: NodeSpec = {
         x: W / 2 - 95, y: 14, w: 190, h: 46,
-        title: t("root: each agent alone", "root: agent 각자 계획"),
+        title: t("root: each agent alone", "root: agent를 따로 계획"),
         sub: t("conflict: 1 & 2 at (v, t=3)", "충돌: 1·2가 (v, t=3)"),
     }
     const left: NodeSpec = {
         x: 20, y: 130, w: 150, h: 52,
         title: t("agent 1 ⊘ (v, t=3)", "agent 1 ⊘ (v, t=3)"),
-        sub: t("replanned · cost 12 · clear", "재계획 · 비용 12 · 충돌 없음"),
+        sub: t("replanned · cost 15 · clear", "재계획 · 비용 15 · 충돌 없음"),
         solved: true,
     }
     const right: NodeSpec = {
@@ -43,7 +43,7 @@ const Scene = () => {
     const rightChild: NodeSpec = {
         x: W - 170, y: 232, w: 150, h: 46,
         title: t("+ agent 2 ⊘ (u, t=5)", "+ agent 2 ⊘ (u, t=5)"),
-        sub: t("cost 15 · continue…", "비용 15 · 계속…"),
+        sub: t("cost 16 · not expanded", "비용 16 · 확장 안 함"),
     }
 
     const bottom = (n: NodeSpec): [number, number] => [n.x + n.w / 2, n.y + n.h]
@@ -100,8 +100,8 @@ const Scene = () => {
             </Stage>
             <div className="text-xs text-muted text-center" style={{maxWidth: W}}>
                 {t(
-                    "one conflict splits into two constraints; the tree is searched best-first by cost and grows only where conflicts remain",
-                    "충돌 하나가 제약 둘로 갈라지고, 트리는 비용 기준 best-first로 탐색되며 충돌이 남은 곳에서만 자란다",
+                    "Each conflict creates two children. The node with the lowest cost is expanded first, so 14 comes before 15 (one of its two children is shown)",
+                    "충돌마다 자식 노드가 둘 생긴다. 비용이 가장 낮은 노드부터 확장하므로 15보다 14가 먼저다(14의 두 자식 중 하나만 표시)",
                 )}
             </div>
         </div>
@@ -112,8 +112,8 @@ const MultiConstraintTree = () => {
     const t = useTr()
     return <CanvasFigure
         label={t(
-            "CBS's high-level constraint tree: the root plans every agent independently; each conflict branches into two nodes, one forbidding agent i and the other agent j from the contested cell-time. Only conflicting agents ever get coupled.",
-            "CBS의 high-level constraint tree. root는 모든 agent를 독립으로 계획하고, 충돌마다 두 갈래로 분기해 한쪽은 agent i를, 다른쪽은 agent j를 문제의 칸·시각에서 금지한다. 실제로 충돌한 agent만 결합된다.",
+            "The high-level constraint tree of CBS. The root plans every agent independently. Each conflict creates two nodes, one forbidding agent i and the other agent j from the conflicting cell at that time.",
+            "CBS의 high-level constraint tree. root에서는 모든 agent를 따로 계획한다. 충돌마다 노드가 둘로 나뉘어, 한쪽은 agent i가, 다른 쪽은 agent j가 그 시각에 해당 셀에 있지 못하게 한다.",
         )}
         tight bodyClassName="w-fit" className="w-full"
         modal={<Scene/>}

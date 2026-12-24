@@ -40,7 +40,7 @@ const data: IAlgoData[] = [
         supportedExample: {python: true, "c++": true},
         contents: lazy(() => import("./search/push_and_swap")),
         sections: [
-            {en: "From Frozen Reservations to Push and Swap", ko: "얼린 예약에서 Push and Swap으로"},
+            {en: "From Frozen Reservations to Push and Swap", ko: "고정된 예약에서 Push and Swap으로"},
             {en: "Properties and Complexity", ko: "성질과 복잡도"},
             {en: "The Algorithm", ko: "알고리즘"},
             {en: "What It Guarantees, What It Cannot", ko: "보장하는 것, 못 하는 것"},
@@ -50,7 +50,7 @@ const data: IAlgoData[] = [
         ],
     },
     // priority 갈래가 판정 절차로 완성되는 지점 — free graph를 biconnected subgraph와
-    // plank로 분해하고, 맞교환은 degree-3 junction의 rotate로 확장된다. 폭 1 통로도 해친다.
+    // plank로 분해하고, swap은 degree ≥ 3 정점에서 한다. 풀 수 없는 instance는 실패로 판정한다.
     {
         slug: "push_and_rotate",
         title: {en: "Push and Rotate", ko: "Push and Rotate"},
@@ -136,9 +136,8 @@ const data: IAlgoData[] = [
             {en: "References", ko: "References"},
         ],
     },
-    // subdimensional 갈래의 첫 회원 — joint 공간을 통째로 탐색하는 대신 개별 policy를
-    // 먼저 세우고 충돌이 나는 곳에서만 차원을 올린다. 논문 자체의 이산화 없이도
-    // 격자 위에서 정확히 구성 가능(BFS tree가 optimal individual policy)하다.
+    // joint 공간을 통째로 탐색하는 대신 개별 policy를 먼저 세우고 충돌이 나는 곳에서만
+    // 차원을 올린다. 격자에서는 BFS tree가 optimal individual policy가 된다.
     {
         slug: "subdimensional_rrt",
         title: {en: "sRRT", ko: "sRRT"},
@@ -155,8 +154,8 @@ const data: IAlgoData[] = [
             {en: "References", ko: "References"},
         ],
     },
-    // implicit roadmap 갈래의 첫 회원 — 개별 PRM의 tensor product를 표본으로 더듬는다.
-    // 논문 자체의 continuous 설정을 그대로 따른다(저장소의 raster 위에 disc robot).
+    // 개별 PRM의 tensor product를 명시적으로 만들지 않고 탐색한다. 논문의 continuous 설정을
+    // 따른다(저장소의 raster 위에 disc robot).
     {
         slug: "drrt",
         title: {en: "dRRT", ko: "dRRT"},
@@ -231,8 +230,8 @@ const data: IAlgoData[] = [
             {en: "References", ko: "References"},
         ],
     },
-    // --- kinodynamic 갈래의 첫 회원 — 계보의 종착점. 계획을 되돌려 받고(아래에선 CBS가
-    // 조용히 계속 돈다) 시간 실린 스케줄로 변환한다: TPG → STN, 대기 → dwell, 스텝 → 시각.
+    // --- kinodynamic 갈래. CBS의 이산 계획을 TPG → STN으로 바꿔 도착 시각이 있는 스케줄을
+    // 만든다.
     {
         slug: "mapf_post",
         title: {en: "MAPF-POST", ko: "MAPF-POST"},
@@ -249,10 +248,9 @@ const data: IAlgoData[] = [
             {en: "References", ko: "References"},
         ],
     },
-    // kinodynamic 갈래의 두 번째 회원 — 접힘의 끝: 계획이 운동 자체를 탐색한다. CBS의
-    // 저수준이 (cell, velocity) 상태 위(이산 이중 적분자)로 내려가고 불연속성 경계가 칸마다
-    // 좁아진다(Moldagalieva, Ortiz-Haro, Toussaint & Hönig) — 속도가 상태로 들어오니 swap은
-    // 더 이상 충돌이 아니고, 폭 1 통로의 정직한 실패가 solvable이 된다.
+    // CBS의 저수준이 (cell, velocity) 상태를 탐색하고 불연속성 경계를 줄여 가며 반복한다
+    // (Moldagalieva, Ortiz-Haro, Toussaint & Hönig). 정수 스텝에서만 충돌을 검사하므로 swap은
+    // 충돌이 아니고, 폭 1 통로도 풀린다.
     {
         slug: "db_cbs",
         title: {en: "db-CBS", ko: "db-CBS"},
@@ -260,7 +258,7 @@ const data: IAlgoData[] = [
         supportedExample: {python: true, "c++": true},
         contents: lazy(() => import("./kinodynamic/db_cbs")),
         sections: [
-            {en: "From Schedules to Motion as State", ko: "스케줄에서 운동의 상태로"},
+            {en: "From Schedules to Motion as State", ko: "속도를 상태에 넣기"},
             {en: "Properties and Complexity", ko: "성질과 복잡도"},
             {en: "The Algorithm", ko: "알고리즘"},
             {en: "What It Guarantees, What It Cannot", ko: "보장하는 것, 못 하는 것"},
