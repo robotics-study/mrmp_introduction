@@ -228,7 +228,12 @@ const clearPair = (sim: Sim, segment: Move[], rp: number, sp: number, v: Cell): 
                 sim.Pi.length = piLen;
                 break;  // 안쪽 실패가 stage 2를 멈춘다 — stage 3으로 넘어간다
             }
-            if (ok) return true;  // lines 17-18: 커밋은 암시적(라이브 상태가 이미 갱신됐다)
+            if (ok) {
+                // line 17: 호출자가 segment를 거꾸로 재생해 exchange 외의 이동을 되돌리므로,
+                // 받아들인 복사본의 이동도 segment에 들어가야 한다.
+                segment.push(...seg2);
+                return true;
+            }
         } catch {
             ok = false;  // 구성상 불가능 — 바깥 clear 실패로 취급한다
         }
@@ -254,7 +259,10 @@ const clearPair = (sim: Sim, segment: Move[], rp: number, sp: number, v: Cell): 
                 sim.Pi.length = piLen;
                 break;  // line 27(line 19와 같은 중첩)
             }
-            if (ok) return true;
+            if (ok) {
+                segment.push(...seg3);  // line 25: line 17과 같은 이유
+                return true;
+            }
         } catch {
             ok = false;  // 구성상 불가능 — 바깥 clear 실패로 취급한다
         }

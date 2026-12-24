@@ -8,7 +8,10 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cstdlib>
+#include <random>
+#include <set>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -258,4 +261,96 @@ TEST(PushAndRotate, TraceEventsAndMetrics) {
   EXPECT_NE(last.find("\"makespan\":12"), std::string::npos);
   EXPECT_NE(last.find("\"sum_of_costs\":12"), std::string::npos);
   EXPECT_NE(last.find("\"expanded_nodes\":60"), std::string::npos);
+}
+
+TEST(PushAndRotate, SwapUndoesTheMovesThatClearedItsVertex) {
+  // Clearing two neighbors of the swap vertex takes stage 3 (first case) or stage 2
+  // (the second one) here. The swap must undo those moves too: an agent left behind
+  // makes the walk loop forever or strands a finished agent off its goal.
+  auto grid = test::make_grid({"..#..", ".....", "..#.."});
+  const std::vector<std::vector<core::AgentTask>> cases{
+      {{{2, 4}, {1, 1}}, {{1, 2}, {2, 3}}, {{0, 0}, {1, 2}}, {{1, 1}, {2, 4}}},
+      {{{1, 4}, {0, 0}}, {{2, 3}, {1, 0}}, {{0, 1}, {0, 4}}, {{1, 0}, {1, 3}}},
+  };
+  for (const auto& tasks : cases) {
+    core::MultiPlanResult r = search::PushAndRotate(config()).plan(grid, tasks, nullptr);
+    ASSERT_TRUE(r.success);
+    assert_single_moves(r.paths, tasks);
+  }
+}
+
+namespace {
+
+// Ground truth: BFS over every assignment reachable by single moves.
+bool solvable(const std::vector<std::string>& rows, const std::vector<core::Cell>& starts,
+              const std::vector<core::Cell>& goals) {
+  std::set<std::vector<core::Cell>> seen{starts};
+  std::vector<std::vector<core::Cell>> frontier{starts};
+  for (size_t head = 0; head < frontier.size(); ++head) {
+    const std::vector<core::Cell> state = frontier[head];
+    if (state == goals) return true;
+    for (size_t i = 0; i < state.size(); ++i) {
+      for (const auto& [dr, dc] : {std::pair{-1, 0}, {1, 0}, {0, -1}, {0, 1}}) {
+        const core::Cell to{state[i].row + dr, state[i].col + dc};
+        if (to.row < 0 || to.col < 0 || to.row >= static_cast<int>(rows.size()) ||
+            to.col >= static_cast<int>(rows[0].size())) {
+          continue;
+        }
+        if (rows[static_cast<size_t>(to.row)][static_cast<size_t>(to.col)] != '.') continue;
+        if (std::find(state.begin(), state.end(), to) != state.end()) continue;
+        std::vector<core::Cell> after = state;
+        after[i] = to;
+        if (seen.insert(after).second) frontier.push_back(after);
+      }
+    }
+  }
+  return false;
+}
+
+}  // namespace
+
+TEST(PushAndRotate, RandomInstancesAgreeWithExhaustiveSearch) {
+  // At least two empty cells, the paper's completeness condition. Every success must
+  // be a valid plan and every failure must be a truly unsolvable instance.
+  const std::vector<std::vector<std::string>> maps{
+      {"..#..", ".....", "..#.."}, {"....", ".##.", "...."},  {"...", "...", "..."},
+      {"##.##", ".....", "##.##"}, {"#.#", "...", "#.#"},     {"..####", "......", "..####"},
+  };
+  std::mt19937 rng(7);
+  auto below = [&](size_t n) { return static_cast<size_t>(rng() % n); };
+  int solved = 0, failed = 0;
+  for (int trial = 0; trial < 300; ++trial) {
+    const auto& rows = maps[below(maps.size())];
+    std::vector<core::Cell> cells;
+    for (size_t r = 0; r < rows.size(); ++r) {
+      for (size_t c = 0; c < rows[r].size(); ++c) {
+        if (rows[r][c] == '.') cells.push_back({static_cast<int>(r), static_cast<int>(c)});
+      }
+    }
+    const size_t k = 2 + below(std::min<size_t>(cells.size() - 2, 7) - 1);
+    auto sample = [&] {
+      std::vector<core::Cell> pool = cells;
+      for (size_t i = 0; i < k; ++i) std::swap(pool[i], pool[i + below(pool.size() - i)]);
+      pool.resize(k);
+      return pool;
+    };
+    const std::vector<core::Cell> starts = sample();
+    const std::vector<core::Cell> goals = sample();
+    std::vector<core::AgentTask> tasks;
+    for (size_t i = 0; i < k; ++i) tasks.push_back({starts[i], goals[i]});
+    core::MultiPlanResult r =
+        search::PushAndRotate(config()).plan(test::make_grid(rows), tasks, nullptr);
+    if (r.success) {
+      ++solved;
+      assert_single_moves(r.paths, tasks);
+      if (HasFatalFailure()) return;
+    } else {
+      ++failed;
+      if (k <= 4) {  // the state space grows as |V|^k
+        ASSERT_FALSE(solvable(rows, starts, goals)) << "trial " << trial;
+      }
+    }
+  }
+  EXPECT_GT(solved, 0);
+  EXPECT_GT(failed, 0);
 }

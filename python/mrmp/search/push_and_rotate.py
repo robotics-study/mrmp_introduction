@@ -327,7 +327,10 @@ class PushAndRotate(MultiAgentPlanner):
                     del sim.Pi[pi_len:]
                     break  # inner failure stops stage 2 — fall through to stage 3
                 if ok:
-                    return True  # lines 17-18: commit is implicit (live state mutated)
+                    # Line 17: the caller replays `segment` in reverse to undo everything but
+                    # the exchange, so the moves of the committed copy have to join it.
+                    segment.extend(seg2)
+                    return True
             except AssertionError:
                 pass  # impossible by construction; treated as the outer clear failing
             sim.A[:] = before
@@ -348,6 +351,7 @@ class PushAndRotate(MultiAgentPlanner):
                     del sim.Pi[pi_len:]
                     break  # line 27 (same nesting as line 19)
                 if ok:
+                    segment.extend(seg3)  # line 25, for the same reason as line 17
                     return True
             except AssertionError:
                 pass  # impossible by construction; treated as the outer clear failing
