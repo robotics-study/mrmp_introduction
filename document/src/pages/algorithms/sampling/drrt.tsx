@@ -110,7 +110,7 @@ const Drrt = () => {
                         implementation picks the largest cosine, which is equivalent. It scans the adjacency list in
                         ascending order with a strict comparison, so ties go to the lower insertion index.
                     </p>
-                    <BlockMath math="O_D(C, q) = \big(O_D(c_1, q_1),\ \dots,\ O_D(c_m, q_m)\big), \qquad O_D(c_i, q_i) = \arg\max_{v \in N(c_i)} \cos\angle\big(\rho(c_i, q_i),\ \rho(c_i, v)\big)"/>
+                    <BlockMath math="\begin{gathered} O_D(C, q) = \big(O_D(c_1, q_1),\ \dots,\ O_D(c_m, q_m)\big), \\[6pt] O_D(c_i, q_i) = \arg\max_{v \in N(c_i)} \cos\angle\big(\rho(c_i, q_i),\ \rho(c_i, v)\big) \end{gathered}"/>
                     <Terms items={[
                         ["\\rho(v, v')", <>the ray starting at <InlineMath math="v"/> that goes through <InlineMath math="v'"/>. The oracle ranks neighbors by the angle between two rays</>],
                         ["N(c_i)", <>the neighbor list of vertex <InlineMath math="c_i"/> in the individual roadmap (ascending order). If any robot has no neighbors, <InlineMath math="O_D = \varnothing"/> and the sample is ignored</>],
@@ -156,7 +156,7 @@ const Drrt = () => {
                         이를 각도가 가장 작은 이웃으로 정의한다. 구현에서는 동치인 cosine 최댓값으로 고른다. 인접 목록을
                         오름차순으로 훑으며 strict 비교를 하므로 동률이면 삽입 index가 낮은 쪽이 남는다.
                     </p>
-                    <BlockMath math="O_D(C, q) = \big(O_D(c_1, q_1),\ \dots,\ O_D(c_m, q_m)\big), \qquad O_D(c_i, q_i) = \arg\max_{v \in N(c_i)} \cos\angle\big(\rho(c_i, q_i),\ \rho(c_i, v)\big)"/>
+                    <BlockMath math="\begin{gathered} O_D(C, q) = \big(O_D(c_1, q_1),\ \dots,\ O_D(c_m, q_m)\big), \\[6pt] O_D(c_i, q_i) = \arg\max_{v \in N(c_i)} \cos\angle\big(\rho(c_i, q_i),\ \rho(c_i, v)\big) \end{gathered}"/>
                     <Terms items={[
                         ["\\rho(v, v')", <><InlineMath math="v"/>에서 시작해 <InlineMath math="v'"/>을 지나는 ray. oracle은 두 ray 사이의 각도로 이웃의 순위를 매긴다</>],
                         ["N(c_i)", <>개별 roadmap에서 vertex <InlineMath math="c_i"/>의 이웃 목록(오름차순). 이웃이 없는 robot이 하나라도 있으면 <InlineMath math="O_D = \varnothing"/>이고 표본은 무시된다</>],
