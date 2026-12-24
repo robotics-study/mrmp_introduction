@@ -80,10 +80,10 @@ const Scene = () => {
             </div>
             <div className="text-xs text-muted text-center">
                 {resolved
-                    ? t("red agent waits one step — one constraint removes the conflict",
-                        "빨간 agent가 한 스텝 기다린다. 제약 하나가 conflict를 없앤다")
-                    : t("both paths are individually optimal, and they meet at t = 3",
-                        "두 경로는 각자 최적이지만 t = 3에서 만난다")}
+                    ? t("the agent moving down waits one step, and the conflict disappears",
+                        "아래로 내려가는 agent가 한 스텝 기다리면 conflict가 사라진다")
+                    : t("each path is optimal on its own, but the agents meet at t = 3",
+                        "각 경로는 따로 보면 최적이지만 두 agent가 t = 3에서 만난다")}
             </div>
         </div>
     )
@@ -93,8 +93,8 @@ const SpaceTimeConflict = () => {
     const t = useTr()
     return <CanvasFigure
         label={t(
-            "Two individually optimal paths, one shared cell: scrub time to find the vertex conflict, then resolve it with a single wait constraint",
-            "각자 최적인 두 경로와 하나의 공유 셀. 시간을 움직여 vertex conflict를 찾고, 대기 제약 하나로 해결해 보라",
+            "Two paths that are optimal on their own share one cell. Move the time slider to find the vertex conflict, then resolve it by making one agent wait",
+            "따로 보면 최적인 두 경로가 한 셀에서 겹친다. 시간 슬라이더를 움직여 vertex conflict를 찾고, 한 agent를 기다리게 해서 해결해 보자",
         )}
         tight bodyClassName="w-fit" className="w-full"
         modal={<Scene/>}

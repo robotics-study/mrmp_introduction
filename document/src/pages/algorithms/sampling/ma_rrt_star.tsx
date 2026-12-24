@@ -46,32 +46,25 @@ const MaRrtStar = () => {
         <>
             <T
                 en={<p>
-                    CBS was the search branch's last word, and it is still enumeration — cleverly
-                    scoped, but a space-time graph whose cells are all visited in principle. Now remove
-                    enumeration itself. The single-robot escape from enumeration (the sister repository's
-                    whole lineage) is to throw samples at the space and connect what sees each other.
-                    Karaman & Frazzoli added <em>rewiring</em> to that idea and turned probabilistic
-                    completeness into asymptotic optimality: RRT*. This page is what Čáp, Novák, Vokřínek
-                    and Pěchouček get when they lift RRT* to k agents: MA-RRT*, one tree over the joint
-                    state space — the sampling branch's own coupled pole, the exact counterpart of
-                    joint-space A*. The paper discretizes its own waypoints onto a grid (its G-RRT*), so
-                    this first member of the sampling branch lives on the very same motion graph as the
-                    search branch. What changes is not the space. It is how it gets explored: nothing here
-                    ever enumerates a state — states arrive by <em>sample</em>, and optimality arrives by{" "}
-                    <em>rewiring</em>.
+                    CBS avoids the joint space where it can, but it still enumerates states one by one. The usual
+                    single-robot alternative is to draw random samples from the space and connect those that can see
+                    each other. Karaman and Frazzoli added <em>rewiring</em> to this idea, and the resulting RRT* is
+                    asymptotically optimal as well as probabilistically complete. MA-RRT* by Čáp, Novák, Vokřínek and
+                    Pěchouček extends RRT* to k agents by growing one tree over the joint state space. It is the coupled
+                    method of the sampling branch and the counterpart of joint-space A*. The paper runs RRT* on a grid
+                    graph instead of continuous space (the graph version is called G-RRT*), so this page uses the same
+                    motion graph as the search branch. Only the way of exploring it differs. States are not enumerated
+                    but added by <em>sampling</em>, and the path cost is improved by <em>rewiring</em>.
                 </p>}
                 ko={<p>
-                    CBS는 search 갈래의 마지막 말이었고, 그래도 여전히 열거다. 간섭 지점만 건드릴 뿐인데도
-                    space-time 그래프의 칸을 원리적으로는 전부 방문한다. 이제 열거 자체를 걷어 내자. 단일 robot
-                    시절 열거에서 벗어나는 탈출구는 자매 저장소의 계보 전체였다. 공간에 표본을 던지고 서로
-                    보이는 것들을 잇는 것이다. Karaman과 Frazzoli는 그 생각에 <em>rewiring</em>을 더해서
-                    확률적 완전성을 점근 최적성으로 바꿔 놓았다. RRT*다. 이 페이지는 Čáp, Novák, Vokřínek,
-                    Pěchouček이 RRT*를 k명의 agent로 끌어올릴 때 얻는 것이다. joint 상태 공간 위의 트리 하나
-                    MA-RRT*, sampling 갈래 자신의 coupled 극단이며 joint-space A*의 그대로의 대응물이다. 논문은
-                    자기 waypoint를 스스로 격자에 이산화한다(논문의 G-RRT*). 그래서 sampling 갈래의 첫 회원이
-                    search 갈래와 정확히 같은 motion graph 위에 산다. 바뀌는 것은 공간이 아니다. 어떻게
-                    탐색하느냐다. 여기서는 어떤 상태도 열거되지 않는다. 상태는 <em>표본</em>으로 도착하고,
-                    최적성은 <em>rewiring</em>으로 도착한다.
+                    CBS는 가능한 한 joint 공간을 피하지만 여전히 상태를 하나씩 열거한다. 단일 robot 계획에서 흔히 쓰는
+                    대안은 공간에서 표본을 무작위로 뽑고 서로 보이는 것끼리 잇는 방법이다. Karaman과 Frazzoli는 여기에{" "}
+                    <em>rewiring</em>을 더했고, 그 결과인 RRT*는 확률적으로 완전할 뿐 아니라 점근적으로 최적이다. Čáp, Novák,
+                    Vokřínek, Pěchouček의 MA-RRT*는 joint 상태 공간 위에 트리 하나를 키워 RRT*를 k대의 agent로 확장한다.
+                    sampling 갈래의 coupled 방식이며 joint-space A*에 대응한다. 논문은 연속 공간 대신 격자 그래프 위에서
+                    RRT*를 돌린다(그래프 버전을 G-RRT*라고 부른다). 그래서 이 페이지도 search 갈래와 같은 motion graph를 쓴다.
+                    다른 점은 탐색 방법이다. 상태를 열거하지 않고 <em>표본</em>으로 추가하며, 경로 비용은{" "}
+                    <em>rewiring</em>으로 줄여 나간다.
                 </p>}
             />
 
@@ -79,88 +72,83 @@ const MaRrtStar = () => {
             <T
                 en={<>
                     <p>
-                        The state is the same tuple as the joint-space page:{" "}
-                        <InlineMath math="x = (x_0, \dots, x_{k-1}) \in V^k"/>, one waypoint per agent over
-                        the motion graph <InlineMath math="G_M = (V, E)"/> whose vertices are free cells and
-                        whose primitives are the unit moves plus the wait self-loop. The cost metric is the
-                        same too: a primitive costs 0 exactly when start = end = that agent's goal, so a
-                        chain's cost is again summed arrival time. What was enumerated before is now sampled —
-                        and that flips every ingredient of the algorithm.
+                        The state is the same tuple as on the joint-space page,{" "}
+                        <InlineMath math="x = (x_0, \dots, x_{k-1}) \in V^k"/>, with one waypoint per agent. The motion
+                        graph <InlineMath math="G_M = (V, E)"/> has free cells as vertices, and its primitives are unit
+                        moves plus a wait self-loop. A primitive costs 0 when an agent waits at its own goal and 1
+                        otherwise, so the cost of a path is the total time the agents spend outside their goals. If no
+                        agent leaves its goal after arriving, this equals the sum of arrival times. Joint-space A*
+                        enumerates these states, and MA-RRT* samples them.
                     </p>
                     <p>
-                        Plain RRT connects each sample to its nearest tree vertex and never looks back; the
-                        tree is probabilistically complete but its cost converges to nothing. RRT*'s move is
-                        to stop trusting “nearest”: a new vertex scans all tree vertices within a{" "}
-                        <em>shrinking</em> radius, takes whichever parent reaches it cheapest, and offers
-                        every near vertex a cheaper route through itself:
+                        Plain RRT connects each sample to its nearest tree vertex and never revises that choice. It is
+                        probabilistically complete, but its path cost does not converge to the optimum. RRT* considers all
+                        tree vertices within a <em>shrinking</em> radius of the new vertex. It picks the parent that reaches
+                        the new vertex at the lowest cost, and it reroutes any nearby vertex that becomes cheaper to reach
+                        through the new one. The radius is
                     </p>
                     <BlockMath math="r_n = \max\left\{\gamma \left(\frac{\log n}{n}\right)^{1/d},\; m\right\}"/>
                     <Terms items={[
-                        ["x", <>the joint state — the same tuple as the joint-space page's, every coordinate a
+                        ["x", <>the joint state, the same tuple as on the joint-space page. Every coordinate is a
                             free cell of the motion graph <InlineMath math="G_M"/></>],
-                        ["r_n", <>the shrinking radius. With n tree nodes it selects which vertices are rewiring
-                            candidates; it shrinks as n grows but never below m</>],
-                        ["\\gamma", <>the shrinkage constant the paper leaves a free parameter; this repository
-                            uses 5.0. Larger rewires more aggressively</>],
-                        ["d", <>dimensionality of the joint state space, <InlineMath math="2k"/> — each agent's
-                            planar waypoint adds one dimension. The exponent <InlineMath math="1/d"/> is where
-                            the curse of dimensionality lives</>],
-                        ["m", <>the floor: the longest primitive (one cell per unit time). Below one edge length
-                            the ball would kill rewiring, so it gets a floor</>],
+                        ["r_n", <>the shrinking radius that selects rewiring candidates when the tree has n nodes. It
+                            shrinks as n grows but never below m</>],
+                        ["\\gamma", <>the constant that scales the radius. It is a free parameter, set to 5.0 here. A
+                            larger value rewires more vertices</>],
+                        ["d", <>dimension of the joint state space, <InlineMath math="2k"/>. Each agent's planar waypoint
+                            adds two dimensions. As d grows, the exponent <InlineMath math="1/d"/> makes the radius shrink
+                            more slowly with n</>],
+                        ["m", <>the lower bound on the radius: the length of the longest primitive (one cell per unit
+                            time). With a radius below one edge length there would be no vertices left to rewire</>],
                     ]}/>
                     <p>
-                        MA-RRT* lifts every ingredient to the joint state. A sample is a whole tuple: with
-                        probability <InlineMath math="p_{\text{goal}}"/> it is the goal tuple itself (goal
-                        biasing), otherwise each agent's waypoint is drawn uniformly from{" "}
-                        <InlineMath math="V"/>, in agent order. Steering is the paper's GREEDY: every agent
-                        steps simultaneously toward its own coordinate of the sample, and a step that would
-                        collide aborts the segment — conflicts are never steered through, they end the walk.
-                        NEAREST and NEAR run on the joint distance{" "}
-                        <InlineMath math="\sum_i \lVert x_i - y_i \rVert"/>, which is exactly a lower bound on
-                        the cost of any joint transition between the two states. The tree's vertices are joint
-                        states, its edges are whole conflict-free segments, and when the goal tuple itself
-                        becomes a vertex, the chain from root to it <em>is</em> the answer — concatenated per
-                        agent and trimmed after each agent's last move.
+                        MA-RRT* applies each of these steps to joint states. A sample is a whole tuple. With probability{" "}
+                        <InlineMath math="p_{\text{goal}}"/> it is the goal tuple (goal biasing). Otherwise each agent's
+                        waypoint is drawn uniformly from <InlineMath math="V"/>, in agent order. Steering uses the paper's
+                        GREEDY procedure. All agents step simultaneously toward their own coordinates of the sample, and the
+                        segment ends before any step that would collide. NEAREST and NEAR use the joint distance{" "}
+                        <InlineMath math="\sum_i \lVert x_i - y_i \rVert"/>, which is a lower bound on the cost of moving
+                        from one joint state to the other. Tree vertices are joint states and tree edges are conflict-free
+                        segments. Once the goal tuple becomes a vertex, the path from the root to it is a solution. It is
+                        concatenated per agent and trimmed after each agent's last move.
                     </p>
                 </>}
                 ko={<>
                     <p>
-                        상태는 joint-space 페이지와 같은 tuple이다. agent마다 waypoint 하나씩,{" "}
-                        <InlineMath math="x = (x_0, \dots, x_{k-1}) \in V^k"/>. vertex가 자유 셀이고 primitive가
-                        단위 이동 + wait self-loop인 motion graph <InlineMath math="G_M = (V, E)"/> 위의 tuple이다.
-                        비용 척도도 같다. start = end = 자기 goal일 때만 primitive 비용이 0이니 chain의 비용은
-                        다시 도착 시각의 합이다. 전에 열거되던 것이 이제 표본으로 온다. 그리고 그 한 번이 알고리즘의
-                        모든 재료를 뒤집는다.
+                        상태는 joint-space 페이지와 같은 tuple <InlineMath math="x = (x_0, \dots, x_{k-1}) \in V^k"/>이고,
+                        agent마다 waypoint를 하나씩 갖는다. motion graph <InlineMath math="G_M = (V, E)"/>의 vertex는 자유
+                        셀이고 primitive는 단위 이동과 wait self-loop이다. 자기 goal에서 기다리는 primitive의 비용은 0, 나머지는
+                        1이다. 따라서 경로의 비용은 agent들이 goal 밖에서 보낸 시간의 합이다. goal에 도착한 agent가 다시 떠나지
+                        않는다면 이 값은 도착 시각의 합과 같다. joint-space A*는 이 상태들을 열거하고 MA-RRT*는 샘플링한다.
                     </p>
                     <p>
-                        plain RRT는 각 표본을 최근접 트리 vertex에 연결하고 돌아보지 않는다. 트리는 확률적으로
-                        완전하지만 비용은 아무 데도 수렴하지 않는다. RRT*의 수는 “최근접”을 믿는 것을 그만두는 것이다.
-                        새 vertex는 <em>수축하는</em> 반지름 안의 트리 vertex를 전부 훑어서 가장 싸게 도달하는 parent를
-                        고르고, 가까운 vertex마다 자기를 통하는 더 싼 경로를 제안한다:
+                        plain RRT는 각 표본을 가장 가까운 트리 vertex에 연결하고 그 선택을 다시 고치지 않는다. 확률적으로
+                        완전하지만 경로 비용이 최적으로 수렴하지는 않는다. RRT*는 새 vertex에서 <em>점점 줄어드는</em> 반지름
+                        안에 있는 트리 vertex를 모두 살핀다. 그중 새 vertex에 가장 적은 비용으로 도달하는 것을 parent로 고르고,
+                        새 vertex를 거치는 편이 더 싼 주변 vertex는 그쪽으로 경로를 바꾼다. 반지름은 다음과 같다.
                     </p>
                     <BlockMath math="r_n = \max\left\{\gamma \left(\frac{\log n}{n}\right)^{1/d},\; m\right\}"/>
                     <Terms items={[
                         ["x", <>joint 상태. joint-space 페이지와 같은 tuple이고 각 좌표는 motion graph{" "}
                             <InlineMath math="G_M"/>의 자유 셀이다</>],
-                        ["r_n", <>수축하는 반지름. 트리 노드 n개일 때 rewiring 후보를 고르는 반지름. n이 커지면
-                            줄지만 m 아래로는 내려가지 않는다</>],
-                        ["\\gamma", <>수축 상수. 논문이 자유 파라미터로 남긴 값이고 이 저장소는 5.0을 쓴다. 크게
-                            쓰면 더 공격적으로 rewire한다</>],
-                        ["d", <>joint 상태 공간의 차원 <InlineMath math="2k"/>. agent마다 평면 waypoint 하나가
-                            차원을 하나씩 더한다. 지수 <InlineMath math="1/d"/>가 차원의 저주가 사는 자리다</>],
-                        ["m", <>하한 = 가장 긴 primitive의 길이(단위 시간당 셀 한 칸). 반지름이 간선 하나보다
-                            작아지면 rewiring이 죽으므로 마룻값을 깐다</>],
+                        ["r_n", <>트리 node가 n개일 때 rewiring 후보를 고르는 반지름. n이 커지면 줄어들지만 m 아래로는
+                            내려가지 않는다</>],
+                        ["\\gamma", <>반지름의 크기를 정하는 상수. 자유 파라미터이고 여기서는 5.0을 쓴다. 크게 잡으면 더 많은
+                            vertex를 rewire한다</>],
+                        ["d", <>joint 상태 공간의 차원 <InlineMath math="2k"/>. agent 하나의 평면 waypoint가 두 차원을 더한다.
+                            d가 커지면 지수 <InlineMath math="1/d"/> 때문에 n이 늘어도 반지름이 더 천천히 줄어든다</>],
+                        ["m", <>반지름의 하한이고, 가장 긴 primitive의 길이(단위 시간당 셀 한 칸)와 같다. 반지름이 edge 하나보다
+                            짧아지면 rewire할 vertex가 남지 않는다</>],
                     ]}/>
                     <p>
-                        MA-RRT*는 이 재료를 전부 joint 상태로 끌어올린다. 표본이 통째로 tuple이다. 확률{" "}
-                        <InlineMath math="p_{\text{goal}}"/>로 goal tuple 자체이고, 아니면 agent 순서대로 각
-                        waypoint를 <InlineMath math="V"/>에서 균일하게 뽑는다. 조향은 논문의 GREEDY다. 모든 agent가
-                        표본의 자기 좌표로 동시에 한 칸씩 가고, 충돌할 스텝은 구간을 중단시킨다. conflict는 조향을
-                        통과하는 게 아니라 조향을 끝낸다. NEAREST와 NEAR은 joint 거리{" "}
-                        <InlineMath math="\sum_i \lVert x_i - y_i \rVert"/> 위에서 돈다. 이 거리가 두 상태 사이 어떤
-                        joint 전이의 비용보다도 작다는 것은 정확히 아래에서 증명한다. 트리의 vertex는 joint 상태이고
-                        edge는 통째로 conflict-free한 구간이며, goal tuple 자체가 vertex가 되는 순간 root에서 그까지의
-                        chain이 그대로 답이다. agent별로 이어붙이고 각 agent의 마지막 이동 이후를 잘라 낸다.
+                        MA-RRT*는 이 단계들을 모두 joint 상태에 적용한다. 표본은 tuple 전체다. 확률{" "}
+                        <InlineMath math="p_{\text{goal}}"/>로 goal tuple을 뽑고(goal biasing), 아니면 agent 순서대로 각
+                        waypoint를 <InlineMath math="V"/>에서 균일하게 뽑는다. 조향에는 논문의 GREEDY를 쓴다. 모든 agent가
+                        표본의 자기 좌표를 향해 동시에 한 칸씩 움직이고, 충돌이 생기는 스텝 직전에서 구간을 끝낸다. NEAREST와
+                        NEAR은 joint 거리 <InlineMath math="\sum_i \lVert x_i - y_i \rVert"/>를 쓴다. 이 거리는 한 joint
+                        상태에서 다른 joint 상태로 가는 비용의 하한이다. 트리의 vertex는 joint 상태이고 edge는 conflict-free한
+                        구간이다. goal tuple이 vertex가 되면 root에서 그곳까지의 경로가 해가 된다. 이를 agent별로 이어 붙이고 각
+                        agent의 마지막 이동 이후를 잘라낸다.
                     </p>
                 </>}
             />
@@ -170,61 +158,52 @@ const MaRrtStar = () => {
                 en={<>
                     <ul>
                         <li>
-                            <strong>Probabilistically complete, asymptotically optimal.</strong> The paper's
-                            guarantees are RRT*'s lifted to the joint space: a solution is found almost surely
-                            if one exists, and the tree's cost converges to the optimum as iterations go to
-                            infinity. Both are limit statements. A finite budget ends in an honest “no solution
-                            found within budget”, never an unsolvability verdict — the same honesty CBS's
-                            expansion budget buys. And asymptotic is not now: on <code>open01_cross</code> this
-                            planner hits cost 33, exactly joint-space A*'s optimum, but on{" "}
-                            <code>maze01_two</code> it reports 118 where the exact answer is 66. The tree was
-                            still improving when its budget ran out.
+                            <strong>Probabilistically complete and asymptotically optimal.</strong> These are the guarantees
+                            of RRT* applied to the joint space. If a solution exists, the probability of finding it tends to
+                            1, and the cost converges to the optimum as the number of iterations goes to infinity. Neither
+                            says anything about a finite run. If the budget ends without a solution, the result is “no
+                            solution found within budget”, not a proof that none exists. On <code>open01_cross</code> the
+                            planner finds cost 33, the same as the optimum of joint-space A*. On <code>maze01_two</code> it
+                            returns 118 where the optimum is 66.
                         </li>
                         <li>
-                            <strong>The same objective as the search branch.</strong> A primitive costs 0 exactly
-                            at one's own goal and 1 per step otherwise, so a chain's cost is summed arrival time{" "}
-                            <InlineMath math="\sum_k T_k"/> — literally the number every search-branch page
-                            reports. That is what makes 118 vs. 66 a fair sentence to write.
+                            <strong>Its costs are comparable with the search branch.</strong> Each step costs 1 except waiting
+                            at one's own goal, so when agents stay at their goals the cost is the sum of arrival times{" "}
+                            <InlineMath math="\sum_k T_k"/> reported on the search pages. The numbers 118 and 66 above are in
+                            the same unit.
                         </li>
                         <li>
-                            <strong>Paid in dimension, not in enumeration.</strong> Per iteration this planner
-                            touches the tree it has grown, never{" "}
-                            <InlineMath math="|V|^k"/>: on <code>maze01_two</code> it touched 700 joint states
-                            across its whole budget where joint-space A* enumerated 10,344 at once. But dimension
-                            is not free either — every agent
-                            added doubles down on the exponent in{" "}
-                            <InlineMath math="(\log n/n)^{1/2k}"/>, and a sample must land near a whole joint
-                            state that can still reach the goal. The paper's own experiments show exactly this
-                            trade: sampling scales better than forward search precisely where maps are large
-                            and sparse, which is where enumeration drowns.
+                            <strong>The cost depends on dimension.</strong> Each iteration works only with the tree grown so
+                            far and never touches all of <InlineMath math="|V|^k"/>. On <code>maze01_two</code> the tree holds
+                            700 joint states at the end of the budget, while joint-space A* expands 10,344. Dimension still
+                            matters. Each added agent raises d by 2 in{" "}
+                            <InlineMath math="(\log n/n)^{1/2k}"/>, so far more samples are needed to cover the joint space at
+                            the same density. In the paper's experiments, sampling scales better than forward search on large
+                            and sparse maps, at the price of slightly worse solutions.
                         </li>
                     </ul>
                 </>}
                 ko={<>
                     <ul>
                         <li>
-                            <strong>확률적으로 완전하고 점근적으로 최적이다.</strong> 논문의 보장은 RRT*의 보장을
-                            joint 상태로 끌어올린 것이다. 해가 존재하면 거의 확실히 찾고, 반복이 무한으로 가면 트리의
-                            비용이 최적에 수렴한다. 둘 다 극한 명제다. 유한한 예산은 정직하게 “예산 안에서 해를 찾지
-                            못했다”로 끝나고 unsolvability의 판정이 절대 아니다. CBS의 확장 예산이 산 것과 같은 정직함이다.
-                            그리고 점근은 지금이 아니다. <code>open01_cross</code>에서는 비용 33, 정확히 joint-space A*의
-                            최적값을 맞히지만 <code>maze01_two</code>에서는 정확한 답이 66인 곳에 118을 보고한다. 예산이
-                            떨어질 때 트리는 아직 개선 중이었다.
+                            <strong>확률적으로 완전하고 점근적으로 최적이다.</strong> RRT*의 보장을 joint 공간에 적용한 것이다.
+                            해가 존재하면 찾을 확률이 1로 수렴하고, 반복 횟수가 무한히 커지면 비용이 최적으로 수렴한다. 둘 다
+                            유한한 실행에 대해서는 아무것도 말해 주지 않는다. 해 없이 예산이 끝나면 “예산 안에서 해를 찾지
+                            못했다”는 뜻이고, 해가 없다는 증명은 아니다. <code>open01_cross</code>에서는 비용 33을 찾는데, 이는
+                            joint-space A*의 최적값과 같다. <code>maze01_two</code>에서는 최적값이 66인데 118을 반환한다.
                         </li>
                         <li>
-                            <strong>목적함수는 search 갈래와 동일하다.</strong> primitive는 자기 goal에서 정확히 0,
-                            그 외 스텝당 1이다. 그래서 chain의 비용은 도착 시각의 합{" "}
-                            <InlineMath math="\sum_k T_k"/>이고, 이건 말 그대로 search 갈래 모든 페이지가 보고해 온 그
-                            숫자다. 118 대 66이라는 문장을 공정하게 쓸 수 있는 이유가 이것이다.
+                            <strong>비용을 search 갈래와 비교할 수 있다.</strong> 자기 goal에서 기다리는 스텝을 빼면 스텝당 비용이
+                            1이다. 따라서 agent가 goal에 머무는 한 비용은 search 페이지들이 보고하는 도착 시각의 합{" "}
+                            <InlineMath math="\sum_k T_k"/>와 같다. 위의 118과 66도 같은 단위의 값이다.
                         </li>
                         <li>
-                            <strong>대가의 통화는 열거가 아니라 차원이다.</strong> 반복마다 이 planner가 건드리는 것은
-                            자라난 트리뿐이고 <InlineMath math="|V|^k"/>를 건드리지 않는다. <code>maze01_two</code>에서
-                            예산 전체에 걸쳐 joint 상태 700개를 건드렸고 joint-space A*는 한 번에 10,344개를 열거했다. 그러나 차원도 공짜가
-                            아니다. agent가 한 대 늘 때마다 <InlineMath math="(\log n/n)^{1/2k}"/>의 지수가 두 배로
-                            걸리고, 표본은 goal에 도달 가능한 joint 상태 근처 전체에 떨어져야 한다. 논문의 실험이 정확히
-                            이 교환을 보여 준다. 샘플링은 맵이 크고 sparse한 곳에서 forward search보다 잘 확장되고,
-                            정확히 그곳에서 열거가 잠긴다.
+                            <strong>비용은 차원에 좌우된다.</strong> 각 반복은 지금까지 자란 트리만 다루고{" "}
+                            <InlineMath math="|V|^k"/> 전체를 건드리지 않는다. <code>maze01_two</code>에서 예산이 끝났을 때 트리의
+                            joint 상태는 700개이고, joint-space A*는 10,344개를 확장한다. 그래도 차원의 영향은 남는다. agent가 하나
+                            늘 때마다 <InlineMath math="(\log n/n)^{1/2k}"/>에서 d가 2씩 커지고, joint 공간을 같은 밀도로 덮는 데
+                            필요한 표본이 훨씬 많아진다. 논문의 실험에서 샘플링은 크고 sparse한 맵에서 forward search보다 잘
+                            확장되며, 대신 해의 품질이 조금 떨어진다.
                         </li>
                     </ul>
                 </>}
@@ -233,22 +212,20 @@ const MaRrtStar = () => {
             <h2>{t("The Algorithm", "알고리즘")}</h2>
             <T
                 en={<p>
-                    One loop, and the multi-agent content lives inside two of its steps: SAMPLE draws a whole
-                    joint state, and GREEDY steers every agent at once. Everything else is RRT* verbatim —
-                    nearest, near-ball, parent selection, rewiring — run on joint states with joint distances.
-                    The paper leaves three things ambiguous (which point GREEDY starts from during rewiring,
-                    what a duplicate sample means, how greedy's ties break); every choice is fixed below and
-                    identical in all three language engines.
+                    The algorithm is a single loop, and two of its steps are specific to multiple agents. SAMPLE draws a
+                    whole joint state, and GREEDY steers all agents at once. The rest is RRT* on joint states with joint
+                    distances: nearest vertex, near ball, parent selection and rewiring. The steps below also fix three
+                    details the paper leaves unclear: where GREEDY starts during rewiring, what to do with a duplicate
+                    sample, and how GREEDY breaks ties.
                 </p>}
                 ko={<p>
-                    루프 하나이고 multi-agent 내용은 그중 두 단계 안에 들어 있다. SAMPLE은 통째로 joint 상태를
-                    뽑고 GREEDY는 모든 agent를 동시에 조향한다. 나머지는 그대로 RRT*다. 최근접, near ball, parent
-                    선택, rewiring. 전부 joint 상태 위에서 joint 거리로 돈다. 논문이 모호하게 남긴 세 가지(rewiring에서
-                    GREEDY가 어디서 시작하는지, duplicate 표본이 의미하는 것, greedy의 동률 처리)를 아래에서 모두
-                    고정했고 세 언어 엔진에 동일하다.
+                    알고리즘은 루프 하나이고, multi-agent에 특화된 단계는 둘이다. SAMPLE은 joint 상태 전체를 뽑고, GREEDY는
+                    모든 agent를 동시에 조향한다. 나머지는 joint 상태와 joint 거리 위에서 도는 RRT*로, nearest vertex, near ball,
+                    parent 선택, rewiring으로 이루어진다. 논문에 분명히 나와 있지 않은 세 가지도 아래 단계에서 정했다.
+                    rewiring에서 GREEDY가 어디서 시작하는지, 중복 표본을 어떻게 처리하는지, GREEDY의 동률을 어떻게 정하는지다.
                 </p>}
             />
-            <Pseudocode code={`# T = (V, E): V는 joint 상태의 집합 (삽입 순서가 순서다), root = start tuple        # 1
+            <Pseudocode code={`# T = (V, E): V = joint states in insertion order, root = start tuple            # 1
 repeat max_iterations times:                                                     # 2
     u ← uniform(); x ← goal w.p. p_goal else k independent uniform waypoints     # 3
     x_near ← argmin_{v ∈ V} d_joint(v, x)          (ties → lowest insertion index)   # 4
@@ -263,81 +240,66 @@ repeat max_iterations times:                                                    
             />
             <T
                 en={<ol>
-                    <li>The tree is the answer. Vertices are joint states indexed by insertion order, and that
-                        order is load-bearing: it breaks NEAREST ties and orders the NEAR scan. The root is the
-                        start tuple; its segment has no steps, so it contributes 0 to every chain cost.</li>
-                    <li>The loop runs a fixed budget of iterations — “until interrupted” made finite. The tree
-                        only ever improves (see step 12), so more iterations never hurt a found solution; they
-                        only refine it.</li>
-                    <li>SAMPLE: one draw decides the bias first. With probability p_goal the sample is the goal
-                        tuple outright (§4.3's informed sampling); otherwise every agent's waypoint is drawn
-                        uniformly from V, in agent order — k draws, not one joint draw.</li>
-                    <li>NEAREST scans the whole tree on the joint distance; ties break to the lowest insertion
-                        index, which is why insertion order is part of the algorithm's identity, not an
-                        implementation detail.</li>
-                    <li>GREEDY (the paper's Algorithm 4): every agent simultaneously steps to the child that
-                        first strictly minimizes Euclidean distance to its own coordinate of the target — ties
-                        broken by the map's fixed neighbor order (up/down/left/right, then wait).</li>
-                    <li>A step that would repeat a cell (vertex conflict) or swap a pair (edge conflict) aborts:
-                        the segment ends at the pre-step snapshot. A step where every agent's argmin picked wait
-                        changes no state and can never reach the target either, so it ends the walk too. The
-                        accumulated primitive cost is capped at c_max.</li>
-                    <li>An empty segment means the sample was already a vertex — and so does a partial segment
-                        landing on an existing vertex. The paper's set-union line never says what a duplicate
-                        means for the parent edge; not adding one is the only reading that keeps T a tree.</li>
-                    <li>NEAR: every vertex within r_n of x_new, scanned in insertion order. n is |V| before this
-                        insertion. The radius is floored to a 1/64 lattice so libm log/pow rounding cannot move
-                        the ball across language boundaries.</li>
-                    <li>Parent selection defaults to x_near (the vertex GREEDY extended from) and takes a
-                        candidate parent only on strict cost improvement: chain(x′) + cost(GREEDY(x′, x_new)){" "}
-                        <InlineMath math="\lt"/> current. A candidate whose greedy walk does not reach x_new is
-                        not a candidate at all.</li>
-                    <li>Informed pruning (§4.4): if the new vertex's chain cost plus the metric lower bound to
-                        the goal tuple exceeds the incumbent solution, the vertex is dead weight — it is not
-                        added and nothing rewires through it. Before the first solution the incumbent is infinite,
-                        so nothing can be pruned.</li>
-                    <li>Rewiring: a near vertex re-parents through the new vertex only on strict improvement.
-                        The paper's Algorithm 2 line 19 names GREEDY(G_M, x, x_near) with x still naming the
-                        sample; that is read as a typo for x_new — reaching x_near <em>through</em> the new
-                        vertex is the whole point of rewiring.</li>
-                    <li>The incumbent is recomputed exactly (chain walk over immutable segment costs) after every
-                        iteration once the goal tuple has become a vertex. The answer itself: chain root → goal,
-                        concatenated per agent with each duplicated head skipped, trimmed after each agent's last
-                        move — trailing waits sit at their own goal and cost 0, so trimming cannot change the cost.</li>
+                    <li>Tree vertices are joint states indexed by insertion order. That order breaks NEAREST ties and
+                        fixes the order of the NEAR scan. The root is the start tuple with cost 0.</li>
+                    <li>The loop runs for a fixed number of iterations instead of “until interrupted”. The cost of a found
+                        solution never increases (see step 12), so more iterations cannot make it worse.</li>
+                    <li>SAMPLE: one random draw decides the bias. With probability p_goal the sample is the goal tuple.
+                        Otherwise each agent's waypoint is drawn separately and uniformly from V, in agent order.</li>
+                    <li>NEAREST scans the whole tree with the joint distance. Ties go to the lowest insertion index.</li>
+                    <li>GREEDY: every agent simultaneously moves to the neighbor with the smallest Euclidean distance to
+                        its own coordinate of the target. Ties follow the map's fixed neighbor order (up, down, left,
+                        right, then wait).</li>
+                    <li>If a step puts two agents on one cell (vertex conflict) or makes a pair swap cells (edge conflict),
+                        the segment ends just before that step. It also ends when every agent's best choice is to wait,
+                        since the state would never change again. The accumulated cost is capped at c_max.</li>
+                    <li>An empty segment means the sample is already a vertex. A segment that ends on an existing vertex is
+                        treated the same way. Neither adds anything, which keeps T a tree.</li>
+                    <li>NEAR returns every vertex within r_n of x_new, in insertion order. Here n is |V| before the
+                        insertion. The radius is rounded down to a multiple of 1/64 so that small differences in log and
+                        pow between languages do not change the result.</li>
+                    <li>The default parent is x_near, the vertex GREEDY extended from. Another near vertex x′ replaces it
+                        only if chain(x′) + cost(GREEDY(x′, x_new)) <InlineMath math="\lt"/> the current cost, and only if
+                        GREEDY from x′ actually reaches x_new.</li>
+                    <li>Pruning: if the cost of the new vertex plus the distance lower bound to the goal tuple exceeds the
+                        best solution so far (the incumbent), the vertex is not added. Before the first solution the
+                        incumbent is infinite and nothing is pruned.</li>
+                    <li>Rewiring: a near vertex takes the new vertex as its parent only if that strictly lowers its cost.
+                        The paper's pseudocode passes x, the sample, to GREEDY in this step. This implementation reads it as
+                        x_new, because rewiring is about reaching x_near through the new vertex.</li>
+                    <li>Once the goal tuple is a vertex, the incumbent cost is recomputed after every iteration by summing
+                        the segment costs along its path. The answer is the path root → goal, concatenated per agent without
+                        the duplicated segment heads and trimmed after each agent's last move. The trimmed steps are waits
+                        at the goal with cost 0, so trimming does not change the cost.</li>
                 </ol>}
                 ko={<ol>
-                    <li>트리가 답이다. vertex는 joint 상태이고 index는 삽입 순서다. 이 순서는 기능을 한다. NEAREST
-                        동률을 깨고 NEAR scan의 순서를 정한다. root는 start tuple이고 그 구간은 스텝이 없으니 모든
-                        chain 비용에 0을 더한다.</li>
-                    <li>루프는 반복 예산을 고정하고 돈다. “interrupt될 때까지”를 유한하게 만든 것뿐이다. 트리는
-                        좋아지기만 하므로(12단계 참고) 반복이 해를 망칠 일은 없고 개선만 한다.</li>
-                    <li>SAMPLE: draw 하나가 먼저 bias를 정한다. 확률 p_goal로 표본은 goal tuple 자체고(§4.3의 informed
-                        sampling), 아니면 agent 순서대로 각 waypoint를 V에서 균일하게 뽑는다. joint draw 하나가
-                            아니라 k개의 draw다.</li>
-                    <li>NEAREST는 트리를 joint 거리로 훑고 동률은 최소 삽입 index로 깬다. 그래서 삽입 순서가 구현
-                        디테일이 아니라 알고리즘 정체성의 일부다.</li>
-                    <li>GREEDY(논문의 Algorithm 4): 모든 agent가 동시에, 자기 좌표와의 Euclidean 거리를 처음 strict-min으로
-                        줄이는 child로 한 칸 간다. 동률은 맵의 고정 이웃 순서(up/down/left/right, 그다음 wait)로 깬다.</li>
-                    <li>셀을 반복하는 스텝(vertex conflict)이나 쌍이 셀을 맞바꾸는 스텝(edge conflict)은 abort다. 구간은
-                        직전 snapshot에서 끝난다. 모든 agent의 argmin이 wait을 고른 스텝은 상태를 안 바꾸고 target에도
-                        닿지 못하니 역시 중단한다. 누적 primitive 비용은 c_max에서 끊긴다.</li>
-                    <li>빈 구간은 표본이 이미 vertex였다는 뜻이고, 기존 vertex에 도착한 부분 구간도 같다. 논문의
-                        set-union 줄은 duplicate가 parent edge에 무슨 의미인지 말하지 않는다. 트리를 트리로 남기는 유일한
-                        읽기가 추가하지 않는 것이다.</li>
-                    <li>NEAR: x_new에서 r_n 이내의 모든 vertex를 삽입 순서로 훑는다. n은 이 삽입 전 |V|다. 반지름을
-                        1/64 격자로 내림해서 libm log/pow의 반올림이 언어 경계를 넘어 공을 움직이지 못하게 한다.</li>
-                    <li>parent 선택의 기본값은 x_near(GREEDY가 출발한 vertex)이고 strict 개선에서만 후보를 받는다:
-                        chain(x′) + cost(GREEDY(x′, x_new)) &lt; 현재. x_new에 도달하지 못하는 GREEDY는 후보가 아니다.</li>
-                    <li>informed pruning(§4.4): 새 vertex의 chain 비용 + goal까지 metric lower bound가 incumbent를
-                        넘으면 그 vertex는 dead weight다. 추가되지 않고 아무것도 그로 rewire하지 않는다. 첫 해 이전에는
-                        incumbent가 무한이라 아무것도 prune될 수 없다.</li>
-                    <li>Rewiring: 가까운 vertex는 strict 개선에서만 새 vertex로 parent를 옮긴다. 논문 Algorithm 2의
-                        19번째 줄은 GREEDY(G_M, x, x_near)에서 x를 여전히 표본을 가리키게 쓰는데, 이건 x_new의 오타로
-                        읽는다. 새 vertex를 <em>통해서</em> x_near에 도달하는 것이 rewiring의 전부다.</li>
-                    <li>incumbent는 goal tuple이 vertex가 된 뒤 매 반복 정확히 다시 계산된다(chain을 불변 구간 비용 위로
-                        거슬러 합산). 답 자체도 그 chain이다: root → goal을 agent별로 이어붙이고 중복된 각 구간의 head를
-                        건너뛰고, 각 agent의 마지막 이동 이후를 잘라 낸다. trailing wait은 자기 goal에서 0이므로 자르기가
-                        비용을 바꿀 수 없다.</li>
+                    <li>트리의 vertex는 joint 상태이고 삽입 순서로 index를 매긴다. 이 순서로 NEAREST의 동률을 정하고 NEAR의 탐색
+                        순서도 정한다. root는 start tuple이고 비용은 0이다.</li>
+                    <li>루프는 “중단될 때까지” 대신 정해진 횟수만큼 반복한다. 찾은 해의 비용은 늘어나지 않으므로(12단계) 반복을
+                        늘려도 해가 나빠지지 않는다.</li>
+                    <li>SAMPLE: 난수 하나로 bias를 정한다. 확률 p_goal로 goal tuple을 표본으로 쓰고, 아니면 agent 순서대로 각
+                        waypoint를 V에서 따로 균일하게 뽑는다.</li>
+                    <li>NEAREST는 joint 거리로 트리 전체를 훑는다. 동률이면 삽입 index가 가장 낮은 것을 고른다.</li>
+                    <li>GREEDY: 모든 agent가 target의 자기 좌표와 Euclidean 거리가 가장 가까운 이웃으로 동시에 움직인다. 동률은
+                        맵의 고정된 이웃 순서(up, down, left, right, wait)를 따른다.</li>
+                    <li>두 agent가 같은 셀에 들어가거나(vertex conflict) 서로 셀을 맞바꾸는(edge conflict) 스텝이 나오면 그 직전에서
+                        구간을 끝낸다. 모든 agent가 wait을 고른 경우에도 상태가 더는 바뀌지 않으므로 끝낸다. 누적 비용의 상한은
+                        c_max다.</li>
+                    <li>빈 구간은 표본이 이미 vertex라는 뜻이다. 구간이 기존 vertex에서 끝나는 경우도 똑같이 처리한다. 두 경우 모두
+                        아무것도 추가하지 않으며, 그래야 T가 트리로 유지된다.</li>
+                    <li>NEAR은 x_new에서 r_n 이내인 vertex를 삽입 순서로 모두 반환한다. n은 삽입하기 전의 |V|다. 언어마다 log와
+                        pow의 결과가 미세하게 달라도 영향을 받지 않도록 반지름을 1/64의 배수로 내림한다.</li>
+                    <li>parent의 기본값은 GREEDY가 출발한 vertex인 x_near다. 다른 주변 vertex x′에서 GREEDY가 실제로 x_new에
+                        도달하고, chain(x′) + cost(GREEDY(x′, x_new))가 현재 비용보다 strict하게 작을 때만 parent를 x′로
+                        바꾼다.</li>
+                    <li>Pruning: 새 vertex의 비용에 goal tuple까지의 거리 하한을 더한 값이 지금까지 찾은 최선의 해(incumbent)를
+                        넘으면 그 vertex를 추가하지 않는다. 첫 해를 찾기 전에는 incumbent가 무한대이므로 아무것도 버리지 않는다.</li>
+                    <li>Rewiring: 주변 vertex는 비용이 strict하게 줄어들 때만 새 vertex를 parent로 삼는다. 논문의 pseudocode는 이
+                        단계에서 GREEDY에 표본 x를 넘긴다. rewiring은 새 vertex를 거쳐 x_near에 도달하는 것이므로 이 구현에서는
+                        x_new로 읽는다.</li>
+                    <li>goal tuple이 vertex가 된 뒤에는 매 반복이 끝날 때 경로의 구간 비용을 더해 incumbent를 다시 계산한다. 답은
+                        root → goal 경로다. 구간마다 중복되는 첫 상태를 빼고 agent별로 이어 붙인 뒤 각 agent의 마지막 이동 이후를
+                        잘라낸다. 잘라낸 스텝은 goal에서의 대기라 비용이 0이므로 전체 비용은 그대로다.</li>
                 </ol>}
             />
 
@@ -345,103 +307,88 @@ repeat max_iterations times:                                                    
             <T
                 en={<>
                     <p>
-                        What it guarantees is the paper's pair of limit statements: probabilistic completeness and
-                        asymptotic optimality, RRT*'s guarantees lifted to the joint space. What it cannot do is
-                        promise anything about a finite run — the budget always ends, and when it ends without the
-                        goal tuple ever having become a vertex, the honest report is “no solution found within
-                        budget”, never “unsolvable”. Two things are provable here, though: every plan this planner
-                        does emit is valid, and the informed pruning can never hide a better solution. Expand for
-                        both.
+                        MA-RRT* inherits probabilistic completeness and asymptotic optimality from RRT*. It promises nothing
+                        about a finite run. If the budget ends before the goal tuple becomes a vertex, the result is “no
+                        solution found within budget”, not “unsolvable”. Two properties do hold for every run. Every returned
+                        plan is valid, and pruning never discards a better solution. Both proofs are below.
                     </p>
                 </>}
                 ko={<>
                     <p>
-                        보장하는 것은 논문의 극한 명제 쌍이다. 확률적 완전성과 점근 최적성, joint 상태로 끌어올려진
-                        RRT*의 보장. 못 하는 것은 유한한 실행에 대해 무엇도 약속하지 못하는 것이다. 예산은 항상 끝나고
-                        goal tuple이 끝내 vertex가 되지 못한 채 끝나면 정직한 보고는 “예산 안에서 해를 찾지 못했다”이지
-                        “unsolvable”이 아니다. 그래도 여기서 증명 가능한 두 가지는 있다. 이 planner가 실제로 내보내는
-                        모든 계획은 합법이고, informed pruning은 더 나은 해를 절대 숨길 수 없다. 둘 다 접힌 증명을 편다.
+                        MA-RRT*는 RRT*의 확률적 완전성과 점근 최적성을 물려받는다. 유한한 실행에 대해서는 아무것도 약속하지
+                        않는다. goal tuple이 vertex가 되기 전에 예산이 끝나면 “예산 안에서 해를 찾지 못했다”는 뜻이지
+                        “unsolvable”이라는 뜻이 아니다. 다만 모든 실행에서 성립하는 성질이 둘 있다. 반환하는 계획은 항상 유효하고,
+                        pruning은 더 나은 해를 버리지 않는다. 증명은 아래에 있다.
                     </p>
                 </>}
             />
-            <Proof title={t("Theorem (every emitted plan is valid)", "정리 (방출되는 모든 계획은 합법이다)")}>
+            <Proof title={t("Theorem (every returned plan is valid)", "정리 (반환하는 모든 계획은 유효하다)")}>
                 <T
                     en={<>
                         <p>
-                            <strong>Claim.</strong> Every path pair the planner emits is collision-free, and its
-                            cost equals the summed arrival times of what was actually driven.
+                            <strong>Claim.</strong> The paths the planner returns are collision-free, and their cost is the
+                            total number of steps the agents spend other than waiting at their own goals.
                         </p>
                         <p>
-                            <strong>Proof.</strong> A tree edge exists only for a segment GREEDY accepted, and
-                            GREEDY accepts a step only after checking it: no two agents land on one cell (vertex
-                            conflict) and no pair swaps cells across the step (edge conflict). Concatenating
-                            segments along a parent chain therefore concatenates step-wise conflict-free motion —
-                            consecutive segments meet exactly at the shared joint state, so the concatenation is
-                            itself a legal joint path. Trimming cuts each agent's path after its last move; every
-                            cut step was a wait at that agent's own goal, which costs 0, so neither the cost nor
-                            any other agent's motion changes. The emitted per-agent paths are the coordinates of
-                            that joint path, and their lengths minus one are exactly what the summed chain cost
-                            charged for them. <InlineMath math="\blacksquare"/>
+                            <strong>Proof.</strong> Every tree edge is a segment produced by GREEDY, which checks each step
+                            before accepting it: no two agents enter one cell (vertex conflict) and no pair swaps cells (edge
+                            conflict). Consecutive segments along a parent chain share a joint state, so their concatenation
+                            is also a conflict-free joint path. Trimming removes the steps after an agent's last move. Those
+                            are waits at its own goal with cost 0, so neither the cost nor the motion of the other agents
+                            changes. The cost of the chain is the sum of its segment costs, and each segment charges 1 for
+                            every step that is not a wait at the agent's own goal. <InlineMath math="\blacksquare"/>
                         </p>
                     </>}
                     ko={<>
                         <p>
-                            <strong>주장.</strong> 이 planner가 내보내는 모든 경로 쌍은 conflict-free이고 비용은
-                            실제로 주행한 것의 도착 시각의 합과 같다.
+                            <strong>주장.</strong> planner가 반환하는 경로들은 충돌하지 않고, 그 비용은 agent들이 자기 goal에서
+                            기다리는 스텝을 제외한 스텝 수의 합이다.
                         </p>
                         <p>
-                            <strong>증명.</strong> 트리 edge는 GREEDY가 받아들인 구간에 대해서만 존재하고 GREEDY는
-                            스텝을 검사한 뒤에만 받아들인다. 두 agent가 한 셀에 착지하지 않고(vertex conflict) 쌍이
-                            스텝을 넘어 셀을 맞바꾸지도 않는다(edge conflict). 그래서 parent chain을 따라 구간들을
-                            이어붙이면 스텝별로 conflict-free한 움직임들이 이어붙여진다. 연속한 구간은 공유된 joint
-                            상태에서 정확히 만나니 연결 자체가 합법적인 joint 경로다. 자르기는 각 agent의 마지막 이동
-                            이후를 잘라내고 잘린 모든 스텝은 자기 goal에서의 대기였는데 그 비용은 0이다. 그래서 비용도
-                            다른 agent의 움직임도 변하지 않는다. 방출된 agent별 경로는 그 joint 경로의 좌표들이고 길이
-                            빼기 1이 chain 비용이 정확히 계산한 값이다. <InlineMath math="\blacksquare"/>
+                            <strong>증명.</strong> 트리의 모든 edge는 GREEDY가 만든 구간이다. GREEDY는 스텝마다 두 agent가 한 셀에
+                            들어가지 않는지(vertex conflict), 서로 셀을 맞바꾸지 않는지(edge conflict) 검사한 뒤 받아들인다. parent
+                            chain에서 연속한 구간은 joint 상태 하나를 공유하므로, 이어 붙인 결과도 conflict-free한 joint 경로다. 각
+                            agent의 마지막 이동 이후를 잘라내도 잘린 스텝은 자기 goal에서의 대기이고 비용이 0이다. 따라서 비용도 다른
+                            agent의 움직임도 변하지 않는다. chain의 비용은 구간 비용의 합이고, 각 구간은 자기 goal에서의 대기가 아닌
+                            스텝마다 1을 매긴다. <InlineMath math="\blacksquare"/>
                         </p>
                     </>}
                 />
             </Proof>
-            <Proof title={t("Theorem (pruning cannot hide a better solution)", "정리 (pruning은 더 나은 해를 숨길 수 없다)")}>
+            <Proof title={t("Theorem (pruning never discards a better solution)", "정리 (pruning은 더 나은 해를 버리지 않는다)")}>
                 <T
                 en={<>
                     <p>
-                        <strong>Claim.</strong> Skipping a candidate whose chain cost plus the metric lower bound
-                        exceeds the incumbent can never discard every chain that would have beaten the incumbent.
+                        <strong>Claim.</strong> Suppose the cost of a candidate vertex plus the distance lower bound exceeds the
+                        incumbent. Then no solution that extends this candidate's path is as good as the incumbent.
                     </p>
                     <p>
-                        <strong>Proof.</strong> A joint path from{" "}
-                        <InlineMath math="x_{\text{new}}"/> to the goal tuple moves each agent{" "}
-                        <InlineMath math="i"/> along some walk; every step that changes agent <InlineMath math="i"/>
-                        's cell costs 1 and moves it exactly one cell, while a wait at its own goal costs 0, so any
-                        continuation out of <InlineMath math="x_{\text{new}}"/> costs at least{" "}
-                        <InlineMath math="\sum_i \lVert x_{{\text{new}},i} - g_i \rVert"/> — the metric is admissible.
-                        Every chain through <InlineMath math="x_{\text{new}}"/> therefore costs at least{" "}
-                        <InlineMath math="\mathrm{cost}(x_{\text{new}}) + d_{\text{joint}}(x_{\text{new}}, g)"/>, and
-                        when that already exceeds the incumbent strictly, no chain through the candidate could tie or
-                        beat it. The strict inequality is what makes this safe: an alternative exactly as good as the
-                        incumbent survives pruning. And before any solution exists the incumbent is infinite, so the
-                        tree grows unpruned until the first goal vertex lands — which is also why the pruning can never
-                        cause a failure to find a plan at all. <InlineMath math="\blacksquare"/>
+                        <strong>Proof.</strong> Take any joint path from <InlineMath math="x_{\text{new}}"/> to the goal tuple.
+                        Each step that changes the cell of agent <InlineMath math="i"/> costs 1 and moves it by one cell, so the
+                        rest of the path costs at least{" "}
+                        <InlineMath math="\sum_i \lVert x_{{\text{new}},i} - g_i \rVert"/>. Every solution that extends the path
+                        to <InlineMath math="x_{\text{new}}"/> therefore costs at least{" "}
+                        <InlineMath math="\mathrm{cost}(x_{\text{new}}) + d_{\text{joint}}(x_{\text{new}}, g)"/>. If this is
+                        strictly greater than the incumbent, no such solution can match or beat it. If a cheaper path to the
+                        same state is found later, the state is evaluated again with its lower cost. Before the first solution
+                        the incumbent is infinite and nothing is pruned, so pruning cannot prevent a first solution either.{" "}
+                        <InlineMath math="\blacksquare"/>
                     </p>
                 </>}
                 ko={<>
                     <p>
-                        <strong>주장.</strong> chain 비용 + metric lower bound가 incumbent를 초과하는 candidate을
-                        건너뛰는 것은 incumbent를 이겼을 모든 chain을 폐기할 수 없다.
+                        <strong>주장.</strong> 후보 vertex의 비용에 거리 하한을 더한 값이 incumbent를 넘으면, 그 후보의 경로를 연장해서
+                        얻는 해 중에는 incumbent만큼 좋은 것이 없다.
                     </p>
                     <p>
-                        <strong>증명.</strong> <InlineMath math="x_{\text{new}}"/>에서 goal tuple로 가는 joint 경로는
-                        agent <InlineMath math="i"/>를 어떤 walk를 따라 이동시키고, cell을 바꾸는 스텝마다 비용 1에
-                        정확히 한 칸을 움직이고 자기 goal에서의 대기는 0이다. 그래서{" "}
-                        <InlineMath math="x_{\text{new}}"/>에서 나가는 모든 연속 경로는 최소{" "}
-                        <InlineMath math="\sum_i \lVert x_{{\text{new}},i} - g_i \rVert"/>이고 metric은 admissible하다.
-                        따라서 <InlineMath math="x_{\text{new}}"/>를 지나는 모든 chain은 최소{" "}
-                        <InlineMath math="\mathrm{cost}(x_{\text{new}}) + d_{\text{joint}}(x_{\text{new}}, g)"/>이고
-                        그게 이미 incumbent를 strict하게 초과하면 candidate을 지나는 어떤 chain도 동률 이상일 수 없다.
-                        strict 부등식이 이걸 안전하게 만드는 부분이다. incumbent와 정확히 같은 해는 pruning에서 살아남는다.
-                        그리고 해가 존재하기 전에는 incumbent가 무한이라 첫 goal vertex가 도착할 때까지 트리는 prune 없이
-                        자란다. 그래서 pruning이 계획 찾기를 실패하게 만들 수도 없다. <InlineMath math="\blacksquare"/>
+                        <strong>증명.</strong> <InlineMath math="x_{\text{new}}"/>에서 goal tuple까지 가는 임의의 joint 경로를 보자.
+                        agent <InlineMath math="i"/>의 셀을 바꾸는 스텝은 비용이 1이고 한 칸을 움직인다. 따라서 남은 경로의
+                        비용은 최소 <InlineMath math="\sum_i \lVert x_{{\text{new}},i} - g_i \rVert"/>이다.{" "}
+                        <InlineMath math="x_{\text{new}}"/>까지의 경로를 연장한 모든 해의 비용은 최소{" "}
+                        <InlineMath math="\mathrm{cost}(x_{\text{new}}) + d_{\text{joint}}(x_{\text{new}}, g)"/>가 된다. 이 값이
+                        incumbent보다 strict하게 크면 그런 해는 incumbent와 같거나 더 나을 수 없다. 나중에 같은 상태로 가는 더 싼 경로가
+                        나오면 줄어든 비용으로 다시 평가한다. 첫 해를 찾기 전에는 incumbent가 무한대라 아무것도 버리지 않으므로, pruning
+                        때문에 첫 해를 놓치는 일도 없다. <InlineMath math="\blacksquare"/>
                     </p>
                 </>}
                 />
@@ -450,61 +397,47 @@ repeat max_iterations times:                                                    
             <h2>Demo</h2>
             <T
                 en={<p>
-                    The sandbox below runs this planner live in your browser — the same engine, byte-for-byte what
-                    the Python/C++ code below emits. The seed is part of a run's identity: all three engines replay
-                    identical sample streams from it, and the presets below are exactly the scenarios the search
-                    branch solved optimally, so you can watch what sampling costs. On <code>open01_cross</code>{" "}
-                    the goal tuple itself gets sampled on the very first iteration and GREEDY's simultaneous descent
-                    is conflict-free: two expanded nodes, cost 33 — exactly joint-space A*’s optimum. On
-                    <code>maze01_two</code> the tree grows through 700 joint states across its whole budget
-                    (joint-space A* enumerated 10,344 in one pass) and its cost stays at 118 against the exact 66 —
-                    that is what asymptotic means before the limit. Drag endpoints and add agents: watch expansions bloom at both
-                    agents' cells at once (a joint state is being expanded, not an individual path), watch the
-                    incumbent improve after the first solution — rewiring keeps working until the budget ends.
+                    The sandbox below runs the planner in your browser. The presets are the scenarios the search branch
+                    solves optimally, so the solution quality can be compared directly. On <code>open01_cross</code> the
+                    first iteration samples the goal tuple and GREEDY reaches it without a conflict. The run ends with two
+                    tree nodes and cost 33, the same as the optimum of joint-space A*. On <code>maze01_two</code> the tree
+                    grows to 700 joint states and the cost is 118, while the optimum is 66 (joint-space A* expands 10,344
+                    states). Drag endpoints or add agents to see other cases. Each expansion marks one cell per agent at the
+                    same time, because a joint state is being added. After the first solution, rewiring continues until the
+                    budget ends.
                 </p>}
                 ko={<p>
-                    아래 sandbox는 이 planner를 브라우저에서 직접 실행합니다. 아래 Python/C++ 코드가 내뱉는 것과
-                    바이트 단위로 같은 엔진입니다. seed는 실행 정체성의 일부입니다. 세 엔진 모두에서 동일한 표본 열이
-                    재생되고 아래 preset은 search 갈래가 최적적으로 푼 바로 그 시나리오들이니 sampling의 대가를 직접
-                    비교할 수 있습니다. <code>open01_cross</code>에서는 첫 반복에서 goal tuple 자체가 샘플되고 GREEDY의
-                    동시 하강이 conflict-free합니다. 확장 2개, 비용 33 — joint-space A* 최적값과 정확히 같습니다.
-                    <code>maze01_two</code>에서는 트리가 예산 전체에 걸쳐 joint 상태 700개로 자라고(joint-space A*는
-                    상태를 한 번에 10,344개 열거했습니다) 비용은 여전히 118로 정확한 답 66 앞에서 극한 이전의 점근이 무엇인지 보여 줍니다.
-                    endpoint를 끌어 agent를 추가해 보라. 확장이 두 agent의 셀에 동시에 피어나는 것(개별 경로가 joint
-                    상태가 확장되는 것이다)과 첫 해 이후에도 incumbent가 계속 개선되는 것을 보라. rewiring은 예산이 끝날
-                    때까지 일한다.
+                    아래 sandbox는 planner를 브라우저에서 직접 실행한다. preset은 search 갈래가 최적으로 푸는 시나리오들이라 해의
+                    품질을 바로 비교할 수 있다. <code>open01_cross</code>에서는 첫 반복에서 goal tuple이 표본으로 뽑히고 GREEDY가
+                    충돌 없이 거기에 도달한다. 트리 node 2개, 비용 33으로 끝나며 joint-space A*의 최적값과 같다.{" "}
+                    <code>maze01_two</code>에서는 트리가 joint 상태 700개까지 자라고 비용은 118이다. 최적값은 66이고 joint-space
+                    A*는 상태 10,344개를 확장한다. endpoint를 끌거나 agent를 추가해 다른 경우도 볼 수 있다. 확장할 때마다 joint
+                    상태 하나가 추가되므로 agent마다 셀이 하나씩 동시에 표시된다. 첫 해를 찾은 뒤에도 rewiring은 예산이 끝날 때까지
+                    계속된다.
                 </p>}
             />
             <Sandbox maxAgents={4} label={t(
-                "Live ma_rrt_star sandbox — byte-identical to the Python/C++ planner. Draw walls, drag endpoints; every edit re-plans and replays: joint-state expansions bloom on all agents' cells at once, the goal chain appears when sampled, rewiring refines it after",
-                "라이브 ma_rrt_star sandbox — Python/C++ planner와 바이트 단위로 동일합니다. 벽을 그리고 endpoint를 끄면 모든 편집이 재계획과 재생으로 이어집니다: joint 상태 확장이 모든 agent의 셀에 동시에 피어나고 goal chain은 샘플되는 순간 나타나고 rewiring이 그 뒤로 다듬습니다",
+                "Live MA-RRT* sandbox. Draw walls or drag endpoints and the planner re-runs. Each expansion marks one cell per agent at the same time, and rewiring keeps refining the path after the goal tuple is reached",
+                "라이브 MA-RRT* sandbox. 벽을 그리거나 endpoint를 끌면 다시 계획하고 재생한다. 확장할 때마다 agent별 셀이 동시에 표시되고, goal tuple에 도달한 뒤에는 rewiring이 경로를 계속 다듬는다",
             )} presets={PRESETS} run={runLive}/>
 
             <h2>Implementation</h2>
             <T
                 en={<p>
-                    The Python and C++ implementations are line-for-line mirrors of each other, and the browser
-                    engine that powers the live sandbox above is a third mirror. Byte-identical trees from one seed
-                    need three cross-language coincidences, and all three are engineered: the PRNG is MINSTD Lehmer
-                    (<InlineMath math="s \leftarrow 16807 s \bmod (2^{31}-1)"/>), integer-exact in Python and C++
-                    int64 and exact in IEEE doubles everywhere; distances are sums of correctly-rounded sqrt over
-                    integer deltas, which already agree bit-for-bit; and{" "}
-                    <InlineMath math="r_n"/> is floored to a 1/64 lattice so that libm's log/pow cannot disagree at
-                    the ULP level. Every tie-break the paper leaves open (first-min child in fixed neighbor order,
-                    lowest insertion index) is part of the contract, and <code>check-engine-parity</code> verifies on
-                    every build that all three engines produce identical traces on every scenario. The code below is
-                    the actual source, not an excerpt.
+                    The Python and C++ implementations have the same structure, and the sandbox above runs a TypeScript port
+                    of them. Three things make the same seed produce the same tree in every language. The random number
+                    generator is MINSTD Lehmer (<InlineMath math="s \leftarrow 16807 s \bmod (2^{31}-1)"/>), whose state
+                    update is exact both in 64-bit integers and in JavaScript doubles. Distances are sums of correctly rounded
+                    square roots of integers, which agree bit for bit. And <InlineMath math="r_n"/> is rounded down to a
+                    multiple of 1/64, because log and pow may differ in the last bit between math libraries. Ties are always
+                    broken by the fixed neighbor order or by the lowest insertion index.
                 </p>}
                 ko={<p>
-                    Python과 C++ 구현은 서로 줄 대 줄 미러이고 위 라이브 sandbox를 움직이는 브라우저 엔진이 세 번째
-                    미러다. seed 하나로 바이트 단위로 동일한 트리가 내려면 언어를 넘는 일치 세 가지가 필요하고 셋 다
-                    엔지니어링된 것입니다. PRNG는 MINSTD Lehmer(<InlineMath math="s \leftarrow 16807 s \bmod (2^{31}-1)"/>)이고
-                    Python과 C++ int64에서 integer-exact하며 IEEE double 어디서나 정확합니다. 거리는 정수 차이의
-                    correctly-rounded sqrt의 합이라 원래 비트 단위로 일치하고 <InlineMath math="r_n"/>은 1/64 격자로
-                    내림해서 libm의 log/pow가 ULP 수준으로 어긋날 수 없게 합니다. 논문이 열어 둔 모든 tie-break(고정
-                    이웃 순서의 첫 strict-min, 최소 삽입 index)이 계약의 일부이고 <code>check-engine-parity</code>는
-                    빌드마다 세 엔진이 모든 시나리오에서 동일한 trace를 만드는지 검증합니다. 아래 코드는 발췌가 아니라
-                    실제 소스 그대로입니다.
+                    Python과 C++ 구현은 구조가 같고, 위 sandbox는 이를 TypeScript로 옮긴 엔진을 실행한다. 같은 seed에서 언어와
+                    상관없이 같은 트리가 나오도록 세 가지를 맞췄다. 난수 생성기는 MINSTD Lehmer(<InlineMath math="s \leftarrow 16807 s \bmod (2^{31}-1)"/>)이고,
+                    상태 갱신은 64-bit 정수와 JavaScript double 모두에서 오차가 없다. 거리는 정수의 제곱근을 올바르게 반올림해 더한
+                    값이라 비트 단위로 일치한다. log와 pow는 수학 라이브러리마다 마지막 비트가 다를 수 있으므로{" "}
+                    <InlineMath math="r_n"/>은 1/64의 배수로 내림한다. 동률은 항상 고정된 이웃 순서나 가장 낮은 삽입 index로 정한다.
                 </p>}
             />
             <CodeTabs
@@ -538,20 +471,18 @@ repeat max_iterations times:                                                    
                     },
                 ]}
                 caption={t(
-                    "The planner and its C++ mirror, embedded from the repository sources",
-                    "planner와 그 C++ 미러. 저장소 소스를 그대로 embed 한 것이다",
+                    "Python and C++ sources of the planner",
+                    "planner의 Python과 C++ 소스",
                 )}
             />
 
             <h2>References</h2>
             <T en={<p>
-                MA-RRT* was introduced for cooperative pathfinding by Čáp, Novák, Vokřínek and Pěchouček at
-                AAMAS 2013; the asymptotic-optimality machinery it lifts — the shrinking near-ball, rewiring, the
-                analysis this page's honesty section leans on — is Karaman and Frazzoli's RRT*.
+                MA-RRT* was presented by Čáp, Novák, Vokřínek and Pěchouček as an extended abstract at AAMAS 2013. The
+                shrinking near ball, rewiring and the proof of asymptotic optimality come from Karaman and Frazzoli's RRT*.
             </p>} ko={<p>
-                MA-RRT*는 cooperative pathfinding를 위해 Čáp, Novák, Vokřínek, Pěchouček가 AAMAS 2013에 도입했다.
-                이 끌어올린 점근 최적성 메커니즘(수축하는 near ball, rewiring, 이 페이지의 정직함 섹션이 기대는 그
-                해석)은 Karaman과 Frazzoli의 RRT*다.
+                MA-RRT*는 Čáp, Novák, Vokřínek, Pěchouček이 AAMAS 2013에서 extended abstract로 발표했다. 점점 줄어드는 near ball,
+                rewiring, 점근 최적성 증명은 Karaman과 Frazzoli의 RRT*에서 왔다.
             </p>} />
             <ol>
                 <li>
@@ -559,7 +490,7 @@ repeat max_iterations times:                                                    
                     <a href="https://doi.org/10.5555/2484920.2485174" target="_blank" rel="noopener noreferrer">
                         <em>Multi-agent RRT*: sampling-based cooperative pathfinding</em>
                     </a>,
-                    AAMAS, 2013.
+                    AAMAS, 2013. arXiv:1302.2828.
                 </li>
                 <li>
                     S. Karaman, E. Frazzoli,{" "}

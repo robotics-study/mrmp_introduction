@@ -70,15 +70,12 @@ const Home = () => {
                 <h1>mrmp<span className="wm-dim"> study</span></h1>
                 <p className="sub">
                     {t(
-                        "A study of multi-agent motion planning along its genealogy — the " +
-                        "search-based branch (MAPF), the sampling-based branch, the " +
-                        "decentralized branch that drops the plan itself, and the kinodynamic " +
-                        "branch that hands the plan back a clock — each algorithm derived, " +
-                        "proven, and shown as the real C++ and Python source that implements it.",
-                        "계보를 따라 읽는 multi-agent motion planning — search 기반 갈래(MAPF)와 " +
-                        "sampling 기반 갈래, 계획 자체를 버린 decentralized 갈래, 그리고 계획에 시계를 " +
-                        "되돌려 주는 kinodynamic 갈래까지. 알고리즘마다 유도하고 증명하고, 그것을 구현한 " +
-                        "실제 C++·Python 소스까지 함께 읽는다.",
+                        "Study notes on multi-agent motion planning: search-based (MAPF), sampling-based, " +
+                        "decentralized, and kinodynamic planners. Each algorithm comes with its " +
+                        "derivation, proofs, and C++ and Python source.",
+                        "Multi-agent motion planning 학습 노트. search 기반(MAPF), sampling 기반, " +
+                        "decentralized, kinodynamic 순서로 다룬다. 알고리즘마다 유도와 증명, " +
+                        "C++·Python 소스를 함께 싣는다.",
                     )}
                 </p>
                 <div className="lander-chips">

@@ -49,7 +49,7 @@
       "type": "array",
       "items": { "type": "number" },
       "minItems": 1,
-      "description": "planning_started 선택 (timed/kinodynamic trace 전용): agent index 순서대로 각 velocity limit(칸/시간). 재생은 이 속도로 uniform velocity execution을 재현한다 — 셀 중심에 머물다가 departure = 다음 arrival − l(e)/vmax 에 떠나 정확히 vmax 로 이동."
+      "description": "planning_started 선택 (timed/kinodynamic trace 전용): agent index 순서대로 각 velocity limit(칸/시간). schedule_found 가 있는 trace 는 uniform velocity model 로 재생한다. 각 이동 간선을 params.delta 만큼 떨어진 안전 마커 둘로 나누고, 셀과 마커 사이는 vmax 로, 마커 사이는 남은 시간에 맞춘 등속으로 지난다. path_found 만 있는 timed trace(db-CBS)는 스텝 사이를 직선으로 잇는다."
     },
     "state": {
       "$ref": "#/$defs/state",
@@ -83,7 +83,7 @@
       "type": "array",
       "items": { "type": "number" },
       "minItems": 1,
-      "description": "schedule_found 전용: cells[i]의 earliest 도착 시각 (시간 단위 float). times[0] 은 항상 0 — 모든 start 이벤트는 STN source 에 못박혀 있다."
+      "description": "schedule_found 전용: cells[i]의 earliest 도착 시각 (시간 단위 float). times[0] 은 항상 0 — 모든 start 이벤트는 STN source 에 고정된다. 안전 마커를 지나는 시각은 times[i] + delta/vmax 와 times[i+1] − delta/vmax 로 정해진다."
     },
     "vertices": {
       "type": "array",

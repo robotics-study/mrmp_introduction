@@ -145,13 +145,13 @@ export function applyPageMeta({title, description, lang, subpath, topics}: PageM
 
 const HOME_DESC: Record<Lang, string> = {
     en:
-        "Study notes on multi-agent motion planning, branch by branch: search-based MAPF " +
-        "(prioritized planning, joint-space search, CBS) and the sampling-based branch " +
-        "(MA-RRT*, sRRT, dRRT*), with interactive visualizations and C++/Python implementations.",
+        "Study notes on multi-agent motion planning: search-based MAPF (prioritized planning, " +
+        "joint-space search, CBS), sampling-based (MA-RRT*, sRRT, dRRT*), decentralized (PIBT) and " +
+        "kinodynamic (MAPF-POST, db-CBS) planners, with interactive visualizations and C++/Python implementations.",
     ko:
-        "multi-agent motion planning 학습 노트를 계보의 갈래별로: search 기반 MAPF(우선순위 " +
-        "계획, joint-space 탐색, CBS)와 sampling 기반 갈래(MA-RRT*, sRRT, dRRT*). 충돌을 " +
-        "time step과 함께 재생하는 인터랙티브 시각화와 C++/Python 구현.",
+        "Multi-agent motion planning 학습 노트. search 기반 MAPF(우선순위 계획, joint-space 탐색, CBS), " +
+        "sampling 기반(MA-RRT*, sRRT, dRRT*), decentralized(PIBT), kinodynamic(MAPF-POST, db-CBS) " +
+        "알고리즘을 시각화와 C++/Python 구현으로 다룬다.",
 }
 
 // 알고리즘 → 페이지 메타. 설명은 한 줄 소개(내용 요약) + 주요 절 제목으로 만든다.

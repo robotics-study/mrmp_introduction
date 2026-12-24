@@ -15,12 +15,12 @@ repository only ever hands it a 4-connected grid):
 - SHORTEST_PATH is BFS over free cells in the map layer's fixed neighbor order
   (up/down/left/right — the wait self-loop is not an action here, so it is
   filtered out). The parent chain doubles as the push chain.
-- A swap needs a free 2x2 block: r@v and s@w1 exchange iff some w2 in N(v)\\{w1}
-  and w4 in N(w1)\\{v} ∩ N(w2) are clearable (an occupant is cleared by stepping it
-  into its own first free neighbor, fixed order). Grid graphs are bipartite — no
-  triangle — so the paper's Figure-1 T-junction sketch cannot host a swap; only a
-  2x2 block can. This is also why Case 3 of the paper's CLEAR discussion is
-  unnecessary rather than merely skipped.
+- A swap here needs a free 2x2 block: r@v and s@w1 exchange iff some w2 in
+  N(v)\\{w1} and w4 in N(w1)\\{v} ∩ N(w2) are clearable (an occupant is cleared by
+  stepping it into its own first free neighbor, fixed order). This is a restriction
+  of this implementation. The paper swaps at any vertex of degree >= 3 with two empty
+  neighbors besides the other agent, which includes a T-junction, and its CLEAR has
+  further cases for freeing them.
 - The paper leaves POP() order over swap vertices unspecified; pinned here to BFS
   dequeue order from A[r] (nearest candidate first, deterministic across
   languages). A candidate fails iff s sits on path(A[r], v) — the composite pair
@@ -36,11 +36,10 @@ repository only ever hands it a 4-connected grid):
   displaced U agent back onto its goal.
 
 Completeness: the paper claims completeness for n <= |V| - 2 agents on any graph.
-On grids that claim is NOT literally true and this implementation does not fake
-it: a parked (U) agent standing between r and T[r] on a tree can only be moved by
-a swap, and a tree has no 2x2 block — so e.g. the corridor head-on scenario fails
-honestly even though a human would duck the blocker into the pocket first. The
-pinned semantics are the faithful algorithm, not an omniscient repair oracle.
+This implementation is not complete. A parked (U) agent standing between r and T[r]
+can only be moved by a swap, and a tree has no 2x2 block, so a T-junction that the
+paper's swap could use fails here. A width-1 corridor has no vertex of degree >= 3
+either, so there the paper's swap would not apply either and no exchange exists.
 
 Determinism contract: every tie-break is pinned (neighbor order up/down/left/
 right everywhere, BFS enqueue order for hole selection and candidate iteration),
@@ -283,9 +282,9 @@ class PushAndSwap(MultiAgentPlanner):
     def _swap(self, sim: _Sim, r: int) -> bool:
         """Exchange r with the agent s blocking r's first step on its shortest
         path. The paper iterates ALL degree-≥3 vertices (POP() order unspecified);
-        pinned here to BFS-dequeue order from A[r] — nearest candidate first. On a
-        grid a swap physically needs a free 2x2 block, which is exactly what the
-        CLEAR check below decides."""
+        pinned here to BFS-dequeue order from A[r] — nearest candidate first. This
+        implementation swaps only on a free 2x2 block, which the CLEAR check below
+        decides."""
         if sim.A[r] == sim.T[r]:
             return True  # vacuously done (defensive)
         p_star = self._path(sim, sim.A[r], sim.T[r])
@@ -354,7 +353,7 @@ class PushAndSwap(MultiAgentPlanner):
         return sim.A[r] == v and sim.A[s] in _nbrs(sim.free, sim.A[r])
 
     def _clear_and_swap(self, sim: _Sim, segment: list[Move], r: int, s: int) -> bool:
-        """CLEAR + EXECUTE_SWAP fused (the paper's cases 1/2): r sits on v = A[r],
+        """CLEAR + EXECUTE_SWAP fused, on a 2x2 block only: r sits on v = A[r],
         s on its neighbor w1 = A[s]. The exchange exists iff some w2 in N(v)\\{w1}
         and w4 in N(w1)\\{v} ∩ N(w2) are clearable — an occupant is cleared by
         stepping it into its own first free neighbor (fixed order; no free neighbor

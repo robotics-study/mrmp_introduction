@@ -4,7 +4,8 @@ import {Cell, TraceEvent} from "../trace/types";
 // 브라우저 라이브 데모용 joint-space A*. python/mrmp/search/joint_astar.py의 정확한
 // 미러 — lazy-deletion A*, (f, seq) tie-break(seq는 1부터), itertools.product와
 // 동일한 successor 순서(마지막 agent가 가장 빨리 변함), 도착한 agent의 self-loop
-// 고정까지 그대로라 trace가 필드 단위로 일치한다. 시각화용이 아니라 parity 검증의
+// 고정까지 그대로라 trace가 필드 단위로 일치한다. goal에 처음 도착한 agent를 고정하므로
+// 완전성과 최적성은 이 모델 안에서만 성립한다. 시각화용이 아니라 parity 검증의
 // 한 축이다 (scripts/check-engine-parity.mjs).
 
 interface HeapNode {

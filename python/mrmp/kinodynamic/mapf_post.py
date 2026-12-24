@@ -1,57 +1,55 @@
-"""MAPF-POST — plan post-processing, the kinodynamic branch's (only) algorithm.
+"""MAPF-POST — plan post-processing, the first algorithm of the kinodynamic branch.
 
 Hönig, Kumar, Cohen, Ma, Xu, Ayanian & Koenig (ICAPS 2016), "Multi-Agent Path
 Finding with Kinematic Constraints": MAPF solvers plan on a graph in discrete
-steps; real robots move continuously at finite velocity. MAPF-POST plans NOTHING
-new — it takes the search branch's collision-free discrete plan (CBS runs here,
+steps; real robots move continuously at finite velocity. MAPF-POST plans no new
+paths. It takes the search branch's collision-free discrete plan (CBS runs here,
 silently, as the underlying solver) and converts it into a plan-execution
 schedule: per-agent routes with wait actions removed plus one earliest arrival
-time per retained location, so each agent dwells on a cell until its departure
-and traverses at exactly its own velocity limit.
+time per retained location.
 
-The conversion (the paper's Algorithm 1, implemented literally):
+The conversion (the paper's Algorithm 1):
 
 * TPG. A vertex is an event — "agent j enters location s at discrete step t"
   (waits removed: the first occurrence of each retained location keeps its step).
   Type-1 edges chain each agent's own events in route order. Type-2 edges encode
   the plan's collision-freeness as precedence: for every location two agents both
   enter, an edge runs from the EARLIER visitor's event to the LATER one (the scan
-  stops at the first later visit — later ones are implied by transitivity). Both
-  directions of a same-edge swap can never appear in a collision-free plan (t > s
-  and t <= s+1 force t = s+1, exactly an edge conflict), so the earlier visitor
-  always has an outgoing move edge and the later one an incoming one: the
-  degenerate case where an edge would have no chain to attach to cannot occur.
+  stops at the first later visit — later ones are implied by transitivity). The
+  earlier visitor always has an outgoing move edge, since an agent parked there
+  would collide with the later one, and the later visitor arrives at a step >= 1
+  and so has an incoming one.
 * Augmentation. Every Type-1 edge e (length l(e) = 1 here, always — retained
   cells are adjacent) splits into v -> m1 (length delta), m1 -> m2 (l - 2*delta),
   m2 -> v' (delta); each Type-2 edge is rewired from the earlier visitor's safety
   marker m1 (delta past its cell, on the outgoing edge) to the later visitor's
-  marker m2 (delta before its cell, on the incoming edge). Delta must keep every
-  edge longer than 2*delta: validated 0 < delta <= 0.5 = l/2; with OPEN protected
-  clouds of radius delta around cells, 2*delta <= l keeps every pair disjoint.
+  marker m2 (delta before its cell, on the incoming edge). The paper requires
+  l(e) > 2*delta, so only 0 < delta < 0.5 is accepted. At delta = 0.5 both markers
+  of an edge fall on its midpoint: an agent waiting there can be hit by the one
+  following it.
 * STN. Every augmented edge becomes a simple temporal constraint [LB, inf] with
   LB = its length / v_k (that agent's own velocity limit) and Type-2 edges get
   [0, inf]; each agent's first event is pinned to t = 0 ([0, 0] from X_S). The
-  graph stays acyclic (Type-2 edges always point forward in discrete step), so a
-  negative-cost cycle is impossible — the STN is always consistent (paper Theorem
-  1) and the EARLIEST schedule exists. This repo computes it as max-relaxation
-  Bellman-Ford on the constraint edges directly, which yields exactly the paper's
-  t(v) = -dist(v, X_S) over the distance graph; expanded_nodes counts every
-  relaxation that strictly improved a label (the algorithm's own work metric).
+  graph stays acyclic (Type-2 edges always point forward in discrete step), so the
+  STN is always consistent (paper Theorem 1) and the EARLIEST schedule exists. It
+  is computed as max-relaxation Bellman-Ford on the constraint edges, which yields
+  the paper's t(v) = -dist(v, X_S) over the distance graph; expanded_nodes counts
+  every relaxation that strictly improved a label (the algorithm's own work metric,
+  never the base search's).
 
-Execution semantics (the uniform velocity model): an agent dwells at cell c_i
-until its departure D_i = T(next) - l(e)/v_k and then traverses at exactly v_k,
-arriving exactly on the scheduled time. Safety (paper Theorem 2): point agents
-executing a consistent schedule keep graph distance >= 2*delta*v_min/v_max > 0 —
-the Type-2 edge makes the later visitor reach its delta-marker only after the
-earlier one passed ITS delta-marker leaving that cell, and both markers sit at
-distance delta from the shared cell on distinct edges (a same-edge swap is not a
-collision-free plan, see above).
+Execution (the uniform velocity model, core `timed_position`): an agent crosses
+each edge of the augmented graph, marker to marker, at a constant speed. If it has
+to wait for a later cell it slows down between the two markers instead of stopping
+on the cell, so it leaves the cell's cloud at its scheduled marker time. Safety
+(paper Theorem 2): point agents executing the schedule this way keep graph distance
+>= 2*delta*v_min/v_max > 0, where v_min and v_max are the slowest and fastest of
+those speeds. The Type-2 edge lets the later visitor reach its marker only after the
+earlier one has passed its own.
 
-The paper's LP variants (minimize flow time / maximize v_min) are NOT implemented
-— this is the earliest schedule of Algorithm 1; sum_of_costs here is the resulting
-flow-time analogue (goal arrival times summed), not an optimized objective. The
-non-holonomic extension (orientation vertices, rotate actions) is out of scope:
-this repo's robots stay point agents on a grid.
+The earliest schedule already minimizes both flow time (sum_of_costs, the goal
+arrival times summed) and makespan over all schedules of this TPG. The paper's LP
+that maximizes v_min is not implemented. The non-holonomic extension (orientation
+vertices, rotate actions) is out of scope: robots here stay point agents on a grid.
 
 Determinism across languages: vertex numbering and edge-list order are fixed by
 construction order (agents in index order, segments ascending; Type-2 scans agent
@@ -96,16 +94,16 @@ class MapfPost(KinodynamicPlanner):
         recorder: TraceRecorder | None = None,
     ) -> TimedPlanResult:
         delta = float(self.params.get_float("delta"))
-        # The config range already clamps into [0.0, 0.5]; the paper's condition is
-        # strict positivity — delta = 0 would collapse every safety marker onto its
-        # location vertex and void Theorem 2's positive bound.
-        if not delta > 0.0:
-            raise ValueError(f"mapf_post: delta must be > 0 (got {delta})")
+        # Config ranges are inclusive, the paper's condition is not: delta = 0 collapses
+        # every safety marker onto its location, delta = 0.5 collapses the two markers of
+        # an edge onto each other, and either one voids Theorem 2's positive bound.
+        if not 0.0 < delta < 0.5:
+            raise ValueError(f"mapf_post: delta must be in (0, 0.5) (got {delta})")
 
         # The underlying discrete plan: CBS runs SILENTLY (recorder=None) — this
         # branch's trace carries only the schedule it produces, and its own metric
         # counts STN relaxations, not the base search's expansions. A budget hit or
-        # an exhausted tree is inherited honestly as "no plan to post-process".
+        # an exhausted tree is reported as "no plan to post-process".
         base = Cbs(self.params).plan(space, tasks, None)
         if not base.success:
             if recorder is not None:

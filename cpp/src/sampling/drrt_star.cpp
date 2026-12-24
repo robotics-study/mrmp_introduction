@@ -127,10 +127,10 @@ core::ContinuousPlanResult DrrtStar::plan(const core::ContinuousSpace& space,
   const std::array<double, 4> extent = space.extent();
   const double x_min = extent[0], y_min = extent[1], x_max = extent[2], y_max = extent[3];
 
-  // Theorem 1's radius at d = 2 (zeta_2 = pi), verbatim — fixed expression order,
+  // Theorem 1's radius at d = 2 (zeta_2 = pi) — fixed expression order,
   // identical bits in every engine.
   const double nf = static_cast<double>(n_samples);
-  const double radius_r = ((1.0 + eta) * (1.0 + eta)) *
+  const double radius_r = (2.0 * (1.0 + eta)) *
                           std::sqrt((space.area() * std::log(nf)) / (2.0 * kPi * nf));
 
   // --- individual roadmaps G_i (§4): [start, goal] first, n rejection samples

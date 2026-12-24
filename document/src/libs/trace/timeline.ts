@@ -28,6 +28,8 @@ export interface MultiTimeline {
     timed: boolean;
     // agent별 속도 한계(칸/시간, agent index 순서) — timed 실행 재생의 속도다.
     vmax?: number[];
+    // schedule 재생에 쓰는 안전 마커 거리(칸). MAPF-POST의 params.delta다.
+    delta?: number;
     // joint state 확장은 agent별로 풀어 담는다 — 좌표와 그 agent 인덱스.
     expanded: Array<{step: number; point: Point; agent: number}>;
     // agent별 space-time 경로 (path[t] = 시각 t의 상태). step = path_found 이벤트 순번.
@@ -48,6 +50,30 @@ export interface MultiTimeline {
 
 const asPair = (state?: number[]): Point | null =>
     state && state.length >= 2 ? [state[0], state[1]] : null
+
+// 스케줄을 실행하는 agent의 시각 tau에서의 위치([row, col], 칸 단위). 단위 간선은 양끝에서
+// delta 떨어진 안전 마커 둘로 나뉘고, agent는 세 조각을 각각 등속으로 지난다. 바깥 두 조각은
+// vmax로, 가운데 조각은 남은 시간에 맞춰 지난다. 기다리는 agent가 셀 위에 멈춰 있으면 다음
+// agent가 그 셀에 들어올 때 부딪히므로, 대기는 마커 사이에서 느려지는 것으로 나타난다.
+export function timedPosition(
+    cells: Cell[], times: number[], vmax: number, delta: number, tau: number,
+): Point {
+    if (tau <= times[0]) return [cells[0][0], cells[0][1]]
+    for (let i = 0; i + 1 < times.length; i++) {
+        const arrive = times[i + 1]
+        if (tau >= arrive) continue
+        const exitMarker = times[i] + delta / vmax
+        const entryMarker = arrive - delta / vmax
+        const f = tau < exitMarker ? (tau - times[i]) * vmax
+            : tau < entryMarker
+                ? delta + (1 - 2 * delta) * (tau - exitMarker) / (entryMarker - exitMarker)
+                : 1 - (arrive - tau) * vmax
+        const a = cells[i], b = cells[i + 1]
+        return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]
+    }
+    const last = cells[cells.length - 1]
+    return [last[0], last[1]]
+}
 
 export function buildTimeline(events: TraceEvent[]): MultiTimeline {
     const timeline: MultiTimeline = {
@@ -74,6 +100,7 @@ export function buildTimeline(events: TraceEvent[]): MultiTimeline {
                 if (ev.vmax) {
                     timeline.timed = true
                     timeline.vmax = ev.vmax
+                    if (typeof ev.params?.delta === "number") timeline.delta = ev.params.delta
                 }
                 break
             case "roadmap_built": {

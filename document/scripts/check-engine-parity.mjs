@@ -55,7 +55,7 @@ const RUNNERS = {
 // metricKeys 가 없으면 sum_of_costs(expand 시 exact)와 expanded_nodes 를 비교한다.
 const CHECKS = [
     // mapf_post 는 search 갈래의 CBS 가 조용히 푼 이산 계획을 TPG→STN 으로 바꿔 가장 빠른
-    // 실행 스케줄로 바꾼다 — timed 시나리오 여섯 개 전부(정직한 실패인 corridor 포함)를
+    // 실행 스케줄로 바꾼다 — timed 시나리오 여섯 개 전부(실패하는 corridor 포함)를
     // 필드 단위로 대조한다. 지표는 시간 단위이므로 makespan 도 exact 로 비교한다.
     {
         algo: "mapf_post",

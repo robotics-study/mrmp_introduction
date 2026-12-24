@@ -6,8 +6,8 @@ import {Cell, TraceEvent} from "../trace/types";
 // 같은 정준 순서로 돈다: successor는 (row, col, v_row, v_col) 사전식으로 정렬된 집합,
 // 힙은 (f, seq)/(cost, seq) lexicographic tie-break, conflict 선택은 가장 이른 스텝의
 // 공재(cell row → col, 그다음 pair i<j — 이 갈래에 edge conflict는 없다), 제약은 부피
-// (cell,t)에서 Manhattan floor(δ) 이내 금지. 라더 [delta_start, delta_end]는 독립적인
-// 새 트리이고 마지막 성공 칸의 해가 답이며 expanded_nodes는 전 rung에 누적된다.
+// (cell,t)에서 Manhattan floor(δ) 이내 금지. [delta_start, delta_end]의 각 δ는 독립적인
+// 새 트리로 풀고, 마지막으로 성공한 해가 답이며 expanded_nodes는 전체를 합산한다.
 // trace가 필드 단위로 일치하는 게 parity 검증의 근거다 (scripts/check-engine-parity.mjs).
 
 interface DbConstraint {
@@ -237,7 +237,8 @@ export function runDbCbs(
     // 결코 개선되지 않으므로 pop이 곧 확장이고 모든 상태는 정확히 한 번 push된다.
     const planOne = (start: Cell, goal: Cell, vmaxK: number, constraints: DbConstraint[],
                      f: number, agent: number): { path: Cell[] | null; expanded: number } => {
-        // 금지 부피 안에서 태어나는 것은 되돌릴 수 없다 — 스텝 0을 지우는 이동은 없다.
+        // 스텝 0의 충돌은 두 agent의 start가 같다는 뜻이다. 어떤 이동으로도 start에 걸린
+        // 제약을 피할 수 없으므로 이 자식에는 경로가 없다.
         for (const c of constraints) {
             if (c.t === 0 && manhattan(c.cell, start) <= f) return {path: null, expanded: 0};
         }
@@ -361,8 +362,8 @@ export function runDbCbs(
 
             const conflict = firstConflict(node.paths);
             if (conflict === null) {
-                // best-first가 개별 최적 경로들의 충돌 없는 조합을 pop했다 — 이 rung의 δ에서
-                // jointly 최적이다. 끝.
+                // δ < 1이면 처음 꺼낸 충돌 없는 노드가 jointly 최적이다. δ >= 1에서는 두 자식이
+                // 모두 충돌 셀의 이웃까지 막으므로 더 싼 해가 분기에서 사라졌을 수 있다.
                 return {paths: node.paths, expanded};
             }
 
@@ -394,10 +395,9 @@ export function runDbCbs(
         return {paths: null, expanded};
     };
 
-    // 라더: 파라미터 쌍이 만드는 사다리 — 좁아지기만 한다. 각 칸은 독립적인 새 트리다
-    // (느슨한 rung은 제약 부피도 살찌우므로 단조 개선이 아니다)와 마지막 성공 칸의 해가
-    // 답이고 expanded_nodes는 전 rung에 누적된다. 생존 없이는 정직한 실패 — 그때 delta는
-    // 시도된 가장 좁은 칸(모든 가지가 죽은 모델).
+    // δ는 줄어들기만 하고 δ마다 새 트리로 푼다. δ가 크면 제약이 막는 범위도 넓어지므로
+    // 해가 단조롭게 좋아지지는 않는다. 마지막으로 성공한 해가 답이고 expanded_nodes는
+    // 전체를 합산한다. 모두 실패하면 마지막에 시도한 δ를 지표에 적는다.
     const ladder = deltaStart === deltaEnd ? [deltaStart] : [deltaStart, deltaEnd];
     let expanded = 0;
     let solved: Cell[][] | null = null;

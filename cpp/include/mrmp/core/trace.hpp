@@ -49,7 +49,7 @@ class TraceRecorder {
   // the discrete default); `radius` carries each agent's disc radius in meters —
   // continuous traces only, so discrete traces keep their exact old bytes. `vmax`
   // carries each agent's velocity limit in cells per time unit — timed (kinodynamic)
-  // traces only; replay replays the uniform velocity model from these numbers.
+  // traces only.
   void planning_started(const std::string& algorithm, const std::string& map_path,
                         const std::map<std::string, ParamValue>& params,
                         const std::optional<Coords>& coords = {},
@@ -77,7 +77,8 @@ class TraceRecorder {
 
   // One timed route per agent (kinodynamic branch only): `cells` is the route with
   // wait actions removed (consecutive cells are adjacent), times[i] the earliest
-  // arrival time at cells[i] — times[0] is 0 for every agent.
+  // arrival time at cells[i] — times[0] is 0 for every agent. With planning_started's
+  // vmax and params.delta these fix the motion (timed_position in types.hpp).
   void schedule_found(int agent, const std::vector<Cell>& cells,
                       const std::vector<double>& times);
 

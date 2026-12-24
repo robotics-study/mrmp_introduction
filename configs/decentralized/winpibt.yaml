@@ -8,7 +8,8 @@ section: decentralized
 # 매트릭스 러너/웹 수출기가 이 알고리즘을 돌리는 시나리오 목록 (spec/param_schema.json).
 # discrete 알고리즘이므로 셀 시나리오만 — discs 시나리오는 dRRT 영역이다.
 # PIBT와 같은 여섯 시나리오, 그러나 창이 축이라서 결과가 창에 따라 달라진다 (기본값 w=2):
-# open01_cross/maze01_two 는 모든 창에서 성공(PIBT와 같은 비용), open01_swap 은 창 1에서는 PIBT와
+# open01_cross 는 모든 창에서 PIBT와 같은 비용으로 성공한다. maze01_two 도 모든 창에서 성공하지만
+# 비용은 w≤2에서 PIBT와 같은 66, w=3에서 70, w=4에서 68이다. open01_swap 은 창 1에서는 PIBT와
 # 같은 makespan 17이지만 창 2 이상에서는 미리 보는 양보가 makespan 16을 만든다. pocket01_swap 이
 # 칼날이다: w≤2에서는 agent 1이 주머니 입구에 먼저 도달해 [4,6]으로 교환 성공, w≥3에서는 우선순위가
 # 높은 agent가 통로 전체를 미리 예약해 주머니 입구를 봉쇄하므로 정직한 실패로 빠진다 — 창이 커지면

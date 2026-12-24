@@ -1,6 +1,6 @@
 // db-CBS: CBS whose low level has momentum. The pins below ARE the lattice — at
 // delta < 1 (floor 0) a move is exactly x' = x + v' with |v' - v| <= 1 per axis, so a
-// vmax=1 agent moves like the search branch's 4-connected... no: like its 8-connected
+// vmax=1 agent steps to any of the 8 neighbors, unlike the search branch's 4-connected
 // cousin (every axis independently steps), while a vmax=2 agent visibly ramps (the
 // first step off rest is ONE cell, never two). At delta >= 1 physics negotiates: the
 // landing may miss the ideal landing by one Manhattan unit and velocity jumps by up to

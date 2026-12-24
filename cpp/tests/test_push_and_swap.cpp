@@ -171,9 +171,9 @@ TEST(PushAndSwap, Maze01TwoSolvedThroughOneCorridorGap) {
 }
 
 TEST(PushAndSwap, HeadOnCorridorSwapIsHonestlyUnsolvable) {
-  // One-wide corridor, agents swapping ends: a swap physically needs a free 2x2
-  // block (grid graphs have no triangles), and a width-1 corridor has none — the
-  // planner fails honestly even though n = |V| - 2 holds here.
+  // One-wide corridor, agents swapping ends: this planner swaps only on a free 2x2
+  // block, and a width-1 corridor has none (nor any vertex of degree >= 3), so it
+  // fails even though n = |V| - 2 holds here.
   search::PushAndSwap planner(config());
   auto grid = test::make_grid({"#######", "#.....#", "#######"});
   std::vector<core::AgentTask> tasks{{core::Cell{1, 1}, core::Cell{1, 5}},

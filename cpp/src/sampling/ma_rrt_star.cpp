@@ -159,18 +159,6 @@ core::MultiPlanResult MaRrtStar::plan(const DiscreteSpace& space,
     return r;
   };
 
-  // Σ over steps of Σ_i [0 if both endpoints are agent i's goal else 1] — the
-  // paper's cost(p): summed time outside the goal.
-  auto segment_cost = [&](const std::vector<std::vector<Cell>>& seg) {
-    double total = 0.0;
-    for (size_t t = 1; t < seg[0].size(); ++t) {
-      for (size_t i = 0; i < k; ++i) {
-        if (!(seg[i][t] == seg[i][t - 1] && seg[i][t] == goals[i])) total += 1.0;
-      }
-    }
-    return total;
-  };
-
   // The tree: parallel vectors indexed by insertion order (insertion order IS
   // the NEAREST tie-break and the NEAR scan order). Root = start tuple; its
   // segment has no steps, so it contributes 0 to every chain cost. Segment costs

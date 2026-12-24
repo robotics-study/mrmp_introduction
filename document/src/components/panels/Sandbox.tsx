@@ -10,8 +10,7 @@ import {Localized} from "../../../types/global";
 
 // 라이브 sandbox — 페이지의 알고리즘을 브라우저에서 직접 돌린다. 벽을 그리고,
 // agent의 start/goal 핸들을 드래그하고, agent를 더하고 빼면 엔진이 즉시 다시
-// 계획하고 재생이 처음부터 돈다. 저장소의 Python/C++ 구현과 필드 단위로 동일한
-// 미러 엔진(libs/algorithms)이 그대로 실행된다 — recorded trace 재생은 어디에도 없다.
+// 계획하고 재생이 처음부터 돈다. 녹화된 trace가 아니라 libs/algorithms의 엔진을 실행한다.
 
 export interface ScenarioPreset {
     // 버튼 라벨 (수출 trace 시나리오 이름과 동일).
@@ -32,40 +31,38 @@ export interface ScenarioPreset {
     // 클릭마다 1 → 2 → 3으로 순환한다. 없는 알고리즘은 run이 네 번째 인자를 무시한다.
     window?: number;
     // db-CBS의 불연속성 경계 δ 기본값 — 있으면 δ 칩이 렌더되고 클릭마다 사다리를 순환한다.
-    // floor(δ)가 값의 전부다: 0.5와 1은 같은 격자(floor 0 — 정확한 이중 적분자)이고
-    // 1.5부터 착지 여유 한 칸이 열린다. 없는 알고리즘은 run이 다섯 번째 인자를 무시한다.
+    // floor(δ)만 계산에 쓰인다. 0.5는 floor 0(정확한 이중 적분자)이고 1과 1.5는 floor 1로
+    // 결과가 같다. 없는 알고리즘은 run이 다섯 번째 인자를 무시한다.
     delta?: number;
 }
 
-// 창 사다리 — 칩 클릭마다 순환. winPIBT에서 이 값이 곧 갈래의 축이다: w=1은 PIBT로
-// 돌아가고, 커지면 prioritized planning에 가까워진다(pocket 시나리오가 칼날이 되는 지점).
-// RHCR에서는 창 자체가 알고리즘의 축이다 — 좁히면 근시안이 연구 대상이 된다.
+// 창 사다리 — 칩 클릭마다 순환. winPIBT는 w=1이면 PIBT와 같고 커질수록 prioritized
+// planning에 가까워진다. pocket 시나리오는 w=2와 3 사이에서 성공과 실패가 갈린다.
 const WINDOW_LADDER = [1, 2, 3]
 
-// db-CBS의 δ 사다리 — 칩 클릭마다 순환. floor(δ)가 값의 전부라 0.5 → 1은 동작이 전혀
-// 같고(둘 다 floor 0), 1.5에서야 격자가 바뀐다 — 그 자체가 교훈이다.
+// db-CBS의 δ 사다리 — 칩 클릭마다 순환. floor(δ)만 쓰이므로 1과 1.5의 결과는 같다.
 const DELTA_LADDER = [0.5, 1, 1.5]
 
 // timed preset의 속도 한계 사다리 — 칩 클릭마다 ×2로 순환(4를 넘으면 0.25로 돌아간다).
-// 전부 이진 유리수라 모든 시간이 정확히 표현 가능한 double에 착지한다는 관례와 같다.
+// 2의 거듭제곱만 쓰므로 도착 시각을 double로 계산해도 오차가 없다.
 const VMAX_LADDER = [0.25, 0.5, 1, 2, 4]
 const SUBSCRIPT = ["₀", "₁", "₂", "₃", "₄", "₅"]
 
 export interface SandboxProps {
     presets: ScenarioPreset[];
-    // 라이브 엔진 — Python/C++ planner의 정확한 미러 (libs/algorithms). timed 알고리즘은
+    // 라이브 엔진(libs/algorithms). timed 알고리즘은
     // 세 번째 인자(agent별 속도 한계)를, 창 달린 알고리즘은 네 번째 인자(창 크기)를,
     // db-CBS는 다섯 번째 인자(불연속성 경계 δ)를 쓰고 나머지는 무시한다. 엔진이 던지면
     // (db-CBS의 정수 vmax 거부처럼) 크래시가 아니라 error 카드로 보인다.
     run: (map: GridMap, tasks: Array<[Cell, Cell]>, vmax: number[], win: number,
           delta: number) => TraceEvent[];
     // agent 수 상한. 라이브 실행은 동기 호출이라 coupled(joint-space) 탐색은
-    // agent가 늘면 |V|^k로 폭발한다 — 그 페이지는 2로 막는다 (그 자체가 교훈).
+    // agent가 늘면 상태 수가 |V|^k로 커져 화면이 멈춘다. 그런 페이지는 2로 제한한다.
     maxAgents?: number;
     label: string;
-    // 창 칩이 있는 알고리즘만 쓰는 칩 설명(언어 쌍) — 창이 무엇을 노브인지 각 페이지가 쓴다.
+    // 창 칩이 있는 알고리즘만 쓰는 칩 설명(언어 쌍). 창의 의미가 알고리즘마다 달라 페이지가 쓴다.
     windowHint?: Localized<string>;
-    // δ 칩이 있는 알고리즘(db-CBS)만 쓰는 칩 설명 — 불연속성 경계가 무엇을 노브인지.
+    // δ 칩이 있는 알고리즘(db-CBS)만 쓰는 칩 설명.
     deltaHint?: Localized<string>;
 }
 
@@ -117,8 +114,7 @@ export const SandboxScene = ({presets, run, maxAgents = 6, panel = 340, windowHi
     }, [presetName, nonce])
 
     // 라이브: map/agents/창/δ가 바뀔 때마다 엔진을 다시 돌리고 재생이 0부터 돈다. 엔진이
-    // 던지는 거부(db-CBS의 비정수 vmax 같은)는 크래시가 아니라 error 카드다 — 거부된
-    // 실행도 정직한 결과다.
+    // 던지는 거부(db-CBS의 비정수 vmax 같은)는 크래시가 아니라 error 카드로 보인다.
     const outcome = useMemo<{ timeline: MultiTimeline } | { message: string } | null>(() => {
         if (!map) return null
         try {
@@ -190,7 +186,7 @@ export const SandboxScene = ({presets, run, maxAgents = 6, panel = 340, windowHi
         const i = WINDOW_LADDER.indexOf(prev)
         return i < 0 ? 1 : WINDOW_LADDER[(i + 1) % WINDOW_LADDER.length]
     })
-    // δ 칩 클릭 — 사다리 [0.5, 1, 1.5]를 한 칸 순환 (floor가 값의 전부: 0.5와 1은 같은 격자).
+    // δ 칩 클릭 — 사다리 [0.5, 1, 1.5]를 한 칸 순환.
     const cycleDelta = () => setDelta((prev) => {
         const i = DELTA_LADDER.indexOf(prev)
         return i < 0 ? 0.5 : DELTA_LADDER[(i + 1) % DELTA_LADDER.length]
@@ -243,17 +239,15 @@ export const SandboxScene = ({presets, run, maxAgents = 6, panel = 340, windowHi
                 </div>
             )}
             <div className="text-xs text-muted text-center">
-                {t("drag cells to draw walls · drag the numbered dot and ring to move an agent's start/goal — " +
-                    "playback is one clock over both phases: scrub anywhere with the slider, or step one event / one move at a time",
-                    "셀을 드래그해 벽을 그리고, 번호가 적힌 점과 링을 끌어 agent의 start/goal을 옮겨 보라 — " +
-                    "재생은 탐색과 실행 두 phase를 하나의 시계로 관통합니다. 슬라이더로 어디든 스크럽하고, ⏮/⏭으로 이벤트 하나·이동 한 칸씩 직접 밟아 보세요")}
+                {t("Drag over cells to draw walls. Drag a numbered dot or ring to move an agent's start or goal. " +
+                    "Playback shows the search first and then the execution. Use the slider to jump to any point and the ⏮/⏭ buttons to move one step at a time.",
+                    "셀을 드래그하면 벽이 그려진다. 번호가 적힌 점이나 링을 끌면 agent의 start나 goal이 옮겨진다. " +
+                    "재생은 탐색 과정을 먼저 보여주고 이어서 실행을 보여준다. 슬라이더로 원하는 시점으로 가고, ⏮/⏭ 버튼으로 한 단계씩 움직인다.")}
             </div>
             {preset.vmax !== undefined && (
                 <div className="text-xs text-muted text-center">
-                    {t("velocity chips: every click doubles that agent's limit (4 wraps back to 0.25) — " +
-                        "scale every vmax by the same factor and every time scales by its inverse; there is no absolute clock",
-                        "속도 칩: 클릭할 때마다 그 agent의 한계가 두 배가 됩니다 (4를 넘으면 0.25로 돌아간다) — " +
-                        "모든 vmax에 같은 인자를 걸면 모든 시간이 그 역수로만 스케일됩니다. 절대 시계는 없습니다")}
+                    {t("Each click on a velocity chip doubles that agent's limit. After 4 it returns to 0.25.",
+                        "속도 칩을 누를 때마다 그 agent의 속도 한계가 두 배가 된다. 4 다음에는 0.25로 돌아간다.")}
                 </div>
             )}
             {preset.window !== undefined && windowHint && (
@@ -279,17 +273,17 @@ export const SandboxScene = ({presets, run, maxAgents = 6, panel = 340, windowHi
         return <div className="flex flex-col items-center gap-2">
             <div className="grid place-items-center text-sm text-muted border border-border rounded-lg"
                  style={{width: panel, height: panel}}>
-                {error ? `${t("failed to load map", "맵 로드 실패")}: ${error}` : "Loading…"}
+                {error ? `${t("Failed to load the map", "맵을 불러오지 못했다")}: ${error}` : t("Loading…", "불러오는 중…")}
             </div>
             {controls}
         </div>
     }
     if ("message" in outcome) {
-        // 엔진이 실행을 거부했다 (db-CBS의 정수 vmax 거부처럼) — 크래시가 아니라 결과다.
+        // 엔진이 입력을 거부했다 (예: db-CBS의 비정수 vmax).
         return <div className="flex flex-col items-center gap-2">
             <div className="grid place-items-center text-sm text-muted border border-border rounded-lg"
                  style={{width: panel, height: panel}}>
-                {`${t("the planner refused", "planner가 거부했습니다")}: ${outcome.message}`}
+                {`${t("The planner rejected this input", "planner가 입력을 거부했다")}: ${outcome.message}`}
             </div>
             {controls}
         </div>

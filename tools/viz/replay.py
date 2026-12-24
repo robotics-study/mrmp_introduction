@@ -14,9 +14,9 @@ polylines; "world" (continuous planners, dRRT family) draws expanded joint state
 as dots at their world points, each agent's individual roadmap (roadmap_built
 events) as faint edges + vertex dots, and execution discs at the TRUE radius from
 the trace's `radius` field. A timed (kinodynamic) trace keeps cell pairs but adds
-per-agent velocity limits (`vmax`) and schedule_found events instead of path_found:
-execution replays the uniform velocity model — dwell on a cell until departure
-(next arrival minus 1/vmax), traverse at exactly vmax — over fractional time.
+per-agent velocity limits (`vmax`). With schedule_found events (MAPF-POST) execution
+follows the uniform velocity model over fractional time (mrmp.core.types
+timed_position); with path_found events (db-CBS) it interpolates between steps.
 
 Output modes (combinable; all but interactive are headless via the Agg backend):
   (default)          interactive window with the full accumulated frame + final
@@ -95,34 +95,12 @@ class Roadmap:
 @dataclass
 class Schedule:
     """One schedule_found event (timed/kinodynamic traces): the wait-free route and
-    each retained location's earliest arrival time. Execution replays the uniform
-    velocity model: dwell on cells[i] until departure D_i = times[i+1] − 1/vmax,
-    traverse at exactly vmax, arrive exactly at times[i+1]."""
+    each retained location's earliest arrival time."""
 
     agent: int
     order: float
     cells: list[Point]
     times: list[float]
-
-
-def timed_position(sch: Schedule, vmax: float, tau: float) -> Point:
-    """Position (row, col in cell units) at time tau under the uniform velocity
-    model: dwell on c_i until D_i = T_{i+1} − 1/vmax, then linear at exactly
-    vmax so arrival lands exactly on the scheduled time. Before the departure the
-    position IS the cell — inside a dwell there is no traversal to extrapolate."""
-    times = sch.times
-    if tau <= times[0]:
-        return sch.cells[0]
-    for i in range(len(times) - 1):
-        arrive = times[i + 1]
-        depart = arrive - 1.0 / vmax
-        if tau < depart:
-            return sch.cells[i]  # dwell — still on the cell, never extrapolated past it
-        if tau < arrive:
-            fraction = (tau - depart) * vmax
-            a, b = sch.cells[i], sch.cells[i + 1]
-            return (a[0] + (b[0] - a[0]) * fraction, a[1] + (b[1] - a[1]) * fraction)
-    return sch.cells[-1]
 
 
 @dataclass
@@ -132,19 +110,20 @@ class Scene:
     Each drawable element carries the normalized seq at which it appeared, so a
     frame showing "the first N events" is a prefix cut across the per-type lists.
     The execution phase replays each agent's space-time path over discrete steps
-    (cell mode) or fractional τ with linear interpolation (world mode)."""
+    (cell mode) or fractional τ with linear interpolation (world mode, timed traces)."""
 
     grid: OccupancyGrid2D
     # State interpretation declared by planning_started ("cell" default).
     coords: str = "cell"
-    # Timed (kinodynamic) trace: schedule_found events replace path_found and the
-    # execution phase replays the uniform velocity model over fractional time.
+    # Timed (kinodynamic) trace: the execution phase runs over fractional time.
     timed: bool = False
     # Per-agent disc radius in meters (continuous traces only) — the execution
     # discs draw at this TRUE radius, not one cell.
     radius: list[float] = field(default_factory=list)
     # Per-agent velocity limit in cells per time unit (timed traces only).
     vmax: list[float] = field(default_factory=list)
+    # Safety-marker distance in cells, for replaying schedules (MAPF-POST's delta).
+    delta: float = 0.0
     # expanded states per agent: (point, agent index, normalized order in [0, 1]).
     # In "cell" mode a point is still a (row, col) pair — the renderer knows which.
     expanded: list[tuple[Point, int, float]] = field(default_factory=list)
@@ -205,10 +184,10 @@ def build_scene(trace_path: str, map_override: str | None = None) -> Scene:
             if ev.get("radius") is not None:
                 scene.radius = [float(r) for r in ev["radius"]]
             if ev.get("vmax") is not None:
-                # A vmax field IS the timed declaration: routes arrive via
-                # schedule_found, execution replays the uniform velocity model.
+                # A vmax field IS the timed declaration.
                 scene.timed = True
                 scene.vmax = [float(v) for v in ev["vmax"]]
+                scene.delta = float(ev.get("params", {}).get("delta", 0.0))
         elif kind == "schedule_found":
             route = [(float(c[0]), float(c[1])) for c in ev["cells"]]
             times = [float(t) for t in ev["times"]]
@@ -256,14 +235,15 @@ def draw(ax: Axes, scene: Scene, cutoff: float, exec_step: float | None) -> None
     u = (x - origin_x)/res, v = h - (y - origin_y)/res — so both modes land on
     identical pixels for a cell center. When exec_step is not None, each agent's
     disc also sits at step exec_step of its space-time path (linear interpolation
-    between waypoints in world mode; frozen at the path end after arrival). Timed
-    traces instead replay every schedule under the uniform velocity model at time
-    τ = exec_step (dwell, then traverse at exactly vmax — timed_position).
+    between waypoints in world mode and in timed traces; frozen at the path end after
+    arrival). Schedules are replayed under the uniform velocity model at time
+    τ = exec_step (timed_position).
     """
     import matplotlib.pyplot as plt
     import numpy as np
     from matplotlib.colors import LinearSegmentedColormap
     from matplotlib.patches import Circle
+    from mrmp.core.types import timed_position
 
     ax.clear()
     grid = scene.grid
@@ -361,37 +341,34 @@ def draw(ax: Axes, scene: Scene, cutoff: float, exec_step: float | None) -> None
     # Execution phase: each agent's disc at step exec_step of its path. World mode
     # interpolates linearly between waypoints (motion between waypoints IS linear)
     # and draws the disc at its true radius (meters → cell units via resolution).
-    # Timed traces replay every schedule at τ = exec_step under the uniform
-    # velocity model instead (point robots — no radius field on timed traces).
-    if exec_step is not None and scene.timed:
+    # Schedules are replayed at τ = exec_step under the uniform velocity model
+    # (point robots — no radius field on timed traces).
+    if exec_step is not None:
         for sch in scene.schedules:
             base = _AGENT_PALETTE[sch.agent % len(_AGENT_PALETTE)]
             v = scene.vmax[sch.agent % len(scene.vmax)]
-            pos = timed_position(sch, v, exec_step)
+            pos = timed_position(sch.cells, sch.times, v, scene.delta, exec_step)
             u, vxy = disp(pos)
             ax.scatter([u], [vxy], s=90, color=base, edgecolors="white",
                        linewidths=1.2, zorder=8)
             ax.text(u, vxy, str(sch.agent), color="white", fontsize=7,
                     ha="center", va="center", zorder=9)
-    elif exec_step is not None:
         for ap in scene.paths:
             base = _AGENT_PALETTE[ap.agent % len(_AGENT_PALETTE)]
             n = len(ap.points)
+            tau = min(exec_step, n - 1)
+            lo = int(tau)
+            f = tau - lo
+            a_pt, b_pt = ap.points[lo], ap.points[min(lo + 1, n - 1)]
+            pos = (a_pt[0] + (b_pt[0] - a_pt[0]) * f, a_pt[1] + (b_pt[1] - a_pt[1]) * f)
+            u, v = disp(pos)
             if world:
-                tau = min(exec_step, n - 1)
-                lo = int(tau)
-                f = tau - lo
-                a_pt, b_pt = ap.points[lo], ap.points[min(lo + 1, n - 1)]
-                pos = (a_pt[0] + (b_pt[0] - a_pt[0]) * f, a_pt[1] + (b_pt[1] - a_pt[1]) * f)
-                u, v = disp(pos)
                 r_disp = scene.radius[ap.agent % len(scene.radius)] / res if scene.radius else 0.5
                 ax.add_patch(Circle((u, v), r_disp, facecolor=base, edgecolor="white",
                                    linewidth=1.2, zorder=8))
                 ax.text(u, v, str(ap.agent), color="white", fontsize=7,
                         ha="center", va="center", zorder=9)
             else:
-                r, c = ap.points[min(int(exec_step), n - 1)]
-                u, v = disp((r, c))
                 ax.scatter([u], [v], s=90, color=base, edgecolors="white",
                            linewidths=1.2, zorder=8)
                 ax.text(u, v, str(ap.agent), color="white", fontsize=7,
@@ -457,7 +434,7 @@ def main() -> None:
             else:
                 # Cell mode steps whole cells; world mode glides fractionally; a
                 # timed trace replays its schedule at the raw fractional time τ.
-                raw = (i - search_frames + 1) / max(1, exec_frames - 1) * scene.makespan
+                raw = (i - search_frames) / max(1, exec_frames - 1) * scene.makespan
                 discrete_step = scene.coords != "world" and not scene.timed
                 draw(ax, scene, 1.0, round(raw) if discrete_step else raw)
             return [ax]

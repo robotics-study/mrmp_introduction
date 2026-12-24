@@ -1,6 +1,6 @@
 """Push and Rotate: the priority branch's decision procedure — solvable instances
 resolve through push, swap (generalized to degree >= 3 junctions) or rotate (cycle
-rotation), unsolvable ones (a head-on swap on a tree) fail honestly; single-move
+rotation), unsolvable ones (a head-on swap in a corridor) fail; single-move
 validity of the emitted assignment sequence, and the trace shape of a search-free
 planner. Where both algorithms solve the same instance, costs are pinned against
 Push and Swap's numbers (the suboptimality trade differs per map)."""
@@ -212,3 +212,43 @@ def test_trace_events_and_metrics() -> None:
     assert finished["metrics"]["makespan"] == 12.0
     assert finished["metrics"]["sum_of_costs"] == 12.0
     assert finished["metrics"]["expanded_nodes"] == 60.0
+
+
+@pytest.mark.parametrize(("rows", "starts", "goals"), [
+    # Rooms joined at a crossing, 6 or 8 holes: swaps push parked agents aside and back.
+    (["..#..", ".....", "..#.."],
+     [(0, 0), (1, 3), (2, 4), (1, 2), (1, 1), (2, 0), (0, 1)],
+     [(0, 1), (0, 0), (1, 3), (1, 4), (2, 4), (0, 3), (0, 4)]),
+    (["..#..", ".....", "..#.."],
+     [(1, 4), (2, 3), (0, 0), (2, 0), (2, 1), (1, 2), (1, 3)],
+     [(1, 3), (1, 1), (0, 1), (2, 0), (1, 0), (2, 3), (2, 1)]),
+    (["..#..", ".....", "..#.."],
+     [(2, 0), (1, 3), (1, 0), (0, 0), (2, 1)],
+     [(2, 1), (1, 0), (0, 0), (2, 4), (1, 4)]),
+    # Two holes on an open 3x3 block.
+    (["...", "...", "..."],
+     [(2, 0), (1, 1), (0, 2), (0, 0), (0, 1), (2, 1), (1, 0)],
+     [(2, 1), (1, 2), (1, 1), (0, 0), (2, 2), (1, 0), (2, 0)]),
+    # A plus: the center is the only junction and has no 2x2 block around it.
+    (["#.#", "...", "#.#"], [(2, 1), (1, 1), (1, 2)], [(1, 2), (1, 0), (1, 1)]),
+    # A 2x2 ring has no junction, but rotating along it is enough here.
+    (["..", ".."], [(1, 1), (0, 0)], [(1, 0), (1, 1)]),
+])
+def test_crowded_instances_end_at_their_goals(
+    rows: list[str], starts: list[Cell], goals: list[Cell],
+) -> None:
+    tasks = [AgentTask(s, g) for s, g in zip(starts, goals, strict=True)]
+    result = PushAndRotate(config("push_and_rotate")).plan(grid_from(rows), tasks)
+    assert result.success
+    assert_single_moves(result.paths, starts, goals)
+
+
+def test_a_ring_keeps_the_cyclic_order() -> None:
+    # A ring has no degree >= 3 vertex, so two neighbors can never trade places in the
+    # cyclic order: with three agents one transposition is unreachable.
+    starts, goals = [(0, 0), (0, 1), (0, 2)], [(0, 1), (0, 0), (0, 2)]
+    tasks = [AgentTask(s, g) for s, g in zip(starts, goals, strict=True)]
+    result = PushAndRotate(config("push_and_rotate")).plan(
+        grid_from(["...", ".#.", "..."]), tasks)
+    assert not result.success
+    assert result.paths == []

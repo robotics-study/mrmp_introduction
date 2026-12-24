@@ -11,6 +11,7 @@ time axis: per-agent routes plus each retained location's earliest arrival time.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 # Discrete state: grid index (row, col), ints; row 0 = top image row. Every agent
@@ -95,13 +96,11 @@ class TimedPlanResult:
     wait actions removed (consecutive cells are adjacent; every move edge has unit
     length). times[k][i] is the earliest arrival time at routes[k][i]; times[k][0]
     is 0 for every agent (every start event is pinned to t = 0 by the STN source).
-    Execution under the uniform velocity model: an agent dwells on a cell until its
-    departure (arrival of the next location minus l(e)/v_k) and traverses at exactly
-    v_k — so arrival lands exactly on the scheduled time.
+    `timed_position` below turns a route and its times into a motion.
 
     Metrics are explicit like ContinuousPlanResult: cost is the sum over agents of
-    their goal arrival times (the flow-time analogue the paper's LP variant minimizes)
-    and makespan is t(X_F), the latest arrival. Both are in TIME units, not steps."""
+    their goal arrival times (the flow time) and makespan is t(X_F), the latest
+    arrival. Both are in TIME units, not steps."""
 
     success: bool
     routes: list[list[Cell]] = field(default_factory=list)
@@ -109,3 +108,41 @@ class TimedPlanResult:
     cost: float = 0.0
     makespan: float = 0.0
     stats: PlanStats = field(default_factory=PlanStats)
+
+
+def timed_position(
+    route: Sequence[Sequence[float]],
+    times: Sequence[float],
+    vmax: float,
+    delta: float,
+    tau: float,
+) -> Point:
+    """(row, col) of an agent at time tau, in cell units, while it executes a timed route.
+
+    Safety markers sit `delta` after the start and `delta` before the end of every unit
+    edge, and the agent crosses each of the three pieces at a constant speed: the two
+    outer ones at vmax, the middle one in whatever time is left. A wait therefore becomes
+    a slower middle piece and never a stop on a cell, because an agent stopped there
+    would still be inside the cell's safety zone when the next visitor is let in.
+
+    `times` alone fixes the marker times: in the earliest schedule the exit marker
+    depends only on the arrival before it, and an arrival only on the entry marker
+    before it, so both lie exactly delta / vmax away from an arrival."""
+    if tau <= times[0]:
+        return (float(route[0][0]), float(route[0][1]))
+    for i in range(len(times) - 1):
+        arrive = times[i + 1]
+        if tau >= arrive:
+            continue
+        exit_marker = times[i] + delta / vmax
+        entry_marker = arrive - delta / vmax
+        if tau < exit_marker:
+            frac = (tau - times[i]) * vmax
+        elif tau < entry_marker:
+            span = entry_marker - exit_marker
+            frac = delta + (1.0 - 2.0 * delta) * (tau - exit_marker) / span
+        else:
+            frac = 1.0 - (arrive - tau) * vmax
+        a, b = route[i], route[i + 1]
+        return (a[0] + (b[0] - a[0]) * frac, a[1] + (b[1] - a[1]) * frac)
+    return (float(route[-1][0]), float(route[-1][1]))

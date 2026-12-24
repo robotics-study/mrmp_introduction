@@ -41,7 +41,7 @@ export interface TraceEvent {
     edges?: Array<[number, number]>;
     // schedule_found 전용(timed trace): wait이 제거된 route(cells, 연속 셀은 인접)와
     // 각 retained 위치의 earliest arrival 시각(times). 실행 재생은 uniform velocity
-    // model — departure(D_i = times[i+1] − 1/vmax)까지 셀에 체류하고 그 다음에만 이동.
+    // model을 따른다(timeline.ts의 timedPosition).
     cells?: number[][];
     times?: number[];
     // planning_started 전용.

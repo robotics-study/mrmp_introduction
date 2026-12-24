@@ -29,46 +29,47 @@ namespace mrmp::kinodynamic {
 //   agent's vmax (the same AgentTask field MAPF-POST reads; db-CBS requires integer
 //   values — the lattice only quantizes integers). Acceleration is bounded by 1
 //   cell/step^2 per axis: from state (x, v) the ideal landings are exactly (x + u, u)
-//   for actions u with |u - v| <= 1 per axis and |u| <= vmax per axis — at vmax = 1
-//   that bound is vacuous (every 8-neighbor move plus wait is legal from every state:
-//   this branch's "plain" motion still differs from the search branch's 4-connected
-//   model, and swaps are NOT conflicts here — sampled point robots pass through each
-//   other).
+//   for actions u with |u - v| <= 1 per axis and |u| <= vmax per axis. At vmax = 1 every
+//   8-neighbor move plus wait is legal from rest, but reversing an axis still takes one
+//   step at velocity 0 on it. Swaps are NOT conflicts here — sampled point robots pass
+//   through each other.
 // * The discontinuity bound d(x_{k+1}, step(x_k, u_k)) <= delta becomes lattice
 //   arithmetic on the state distance max(Manhattan(position), |velocity delta|): a
 //   transition is legal iff SOME action u has |u - v| <= 1 per axis, |u| <= vmax, and
 //   lands within Manhattan floor(delta) of x' with velocity within floor(delta) of v'.
-//   At delta < 1 (floor = 0) both slack terms vanish: exact double integrator —
-//   momentum is law. At delta >= 1 the chaining gap covers an extra cell of position
-//   AND a jump of velocity: physics becomes negotiable, which is exactly what
-//   "discontinuity bound" means. The ladder runs [delta_start, delta_end] = [1.5, 0.5]
-//   by default: loose first (feasibility), exact last (the honest model); the LAST rung
-//   that succeeds supplies the answer — the paper's anytime structure, honestly labeled
-//   in metrics. Looser is NOT simply easier: a looser bound fattens the constraint
-//   volume too, so the rungs are independent attempts, never monotone refinements.
+//   At delta < 1 (floor = 0) both slack terms vanish and motion is the exact double
+//   integrator. At delta >= 1 a transition may miss the ideal landing by a cell and the
+//   commanded velocity by one per axis. The ladder runs [delta_start, delta_end] =
+//   [1.5, 0.5] by default, loose first and exact last; the LAST rung that succeeds
+//   supplies the answer and metrics record its delta. Looser is NOT simply easier: a
+//   looser bound also widens the constraint volume, so the rungs are independent
+//   attempts, not monotone refinements.
 // * CONSTRAINTS are volumes: a constraint (cell c at step t) binds agent i iff its
 //   position at step t is within Manhattan floor(delta) of c — the paper's d(x_c, x_k)
 //   > δ read on a lattice. At delta < 1 that is exactly CBS's vertex constraint; the
-//   volume only fattens as the bound loosens. Conflicts are sampled-state co-presence
+//   volume only widens as the bound loosens. Conflicts are sampled-state co-presence
 //   (same cell at the same step) — point robots have no shape to overlap, so edge/swap
 //   conflicts do not exist in this branch at ANY delta.
 // * The high level is CBS verbatim: best-first over CT nodes keyed by
 //   sum-of-arrival-steps then creation order; the earliest conflict (ties by cell row,
 //   col, then pair i < j) branches into both agents' children; a node whose sub-search
-//   dies never enters the queue; an empty queue is the unsolvability verdict and budget
-//   exhaustion is not. Each rung starts a FRESH tree from an unconstrained root (the
+//   dies never enters the queue. At delta < 1 every solution survives in one of the two
+//   children, so the first conflict-free node popped is jointly optimal and an empty
+//   queue proves the instance unsolvable. At delta >= 1 neither holds: both children
+//   exclude a neighborhood of the conflict cell, and a solution with one agent on that
+//   cell and the other next to it is in neither. Budget exhaustion proves nothing at any
+//   delta. Each rung starts a FRESH tree from an unconstrained root (the
 //   paper re-initializes per iteration — constraints never cross a delta boundary).
-// * Low level: A* over states (cell, velocity) in absolute time; g == t, f = t +
-//   ceil(Chebyshev / (vmax + floor(delta))) — admissible and consistent because every
-//   legal move shifts each axis by at most that much; every state is pushed exactly
-//   once. The goal test reads POSITION only — arrival is arrival, velocity unobserved
-//   (a deliberate narrowing of the paper's state-valued x_f: our goal set is every
-//   state on the goal cell). A pop counts as the goal only when no constraint binds
-//   that cell at any step >= t.
+// * Low level: A* over states (cell, velocity) in absolute time; g == t, f = t + h with
+//   the admissible-and-consistent h = ceil(Chebyshev(cell, goal) / (vmax +
+//   floor(delta))); every state is pushed exactly once. The goal test reads POSITION
+//   only — arrival is arrival, velocity unobserved (a deliberate narrowing of the
+//   paper's state-valued x_f: our goal set is every state on the goal cell). A pop
+//   counts as the goal only when no constraint binds that cell at any step >= t.
 // * The paper's third level (joint-space DDP) and its asymptotic-optimality limit are
-//   OUT OF SCOPE: the lattice never refines, so this repo's honest claim ends at
-//   "complete on the discretized model at delta < 1" — the ladder tightens dynamics
-//   and constraint volume, not resolution.
+//   OUT OF SCOPE: the lattice never refines, so the guarantees above hold for the
+//   discretized model only — the ladder tightens dynamics and constraint volume, not
+//   resolution.
 //
 // Determinism across languages: successor sets are enumerated in canonical sorted order
 // (row, col, v_row, v_col); heap ties break by creation order exactly like the search
@@ -112,8 +113,8 @@ class DbCbs final : public core::MultiAgentPlanner {
       int max_ct, core::TraceRecorder* recorder);
 
   // db-A*: A* over the state space (cell, velocity) in absolute time. g == t never
-  // improves, so a pop IS the expansion. Returns (path, expanded); empty when the
-  // start is born inside a forbidden volume or the goal is statically unreachable.
+  // improves, so a pop IS the expansion. Returns (path, expanded); no path when a
+  // constraint covers the start at step 0 or the goal cannot be reached.
   static std::pair<std::optional<std::vector<core::Cell>>, int> plan_one(
       const std::set<core::Cell>& free, const core::AgentTask& task,
       const std::vector<Constraint>& constraints, int f, int agent, core::TraceRecorder* recorder);

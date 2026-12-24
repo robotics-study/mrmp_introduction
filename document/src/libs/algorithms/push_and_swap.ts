@@ -159,8 +159,8 @@ const chainPush = (sim: Sim, segment: Move[] | null, blocker: Cell, blocked: Set
 
 // 알고리즘 3(SWAP): r의 첫 수를 막는 agent s와 r을 맞바꾼다. 논문은 swap 후보를 모든
 // degree ≥ 3 vertex로 두고 POP() 순서를 비웠고, 여기선 A[r]에서 BFS dequeue 순서
-// (가장 가까운 후보 먼저)로 고정한다. 격자에서 swap은 물리적으로 빈 2×2 block을 필요로
-// 하고, 그것이 바로 clearAndSwap이 판정하는 것이다. 실패한 후보는 투기적 — 이동들을
+// (가장 가까운 후보 먼저)로 고정한다. 이 구현은 빈 2×2 block에서만 swap하고, 그 조건을
+// clearAndSwap이 검사한다. 후보가 실패하면 그동안의 이동을
 // rollback하고, 성공한 swap의 EXECUTE_SWAP 이동들만 solution에 직행한다.
 const swap = (sim: Sim, r: number): boolean => {
     if (cellEq(sim.A[r], sim.T[r])) return true;  // 공리적 완료 (방어적)

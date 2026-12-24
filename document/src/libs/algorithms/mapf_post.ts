@@ -30,9 +30,9 @@ export function runMapfPost(
     params: Record<string, unknown>,
 ): TraceEvent[] {
     const delta = params.delta as number;
-    // config 범위는 이미 [0.0, 0.5]로 클램프하지만 논문의 조건은 엄격한 양수다 —
-    // delta = 0은 모든 안전 마커를 셀 중심과 겹치게 해 안전 거리 보장을 무효화한다.
-    if (!(delta > 0)) throw new Error(`mapf_post: delta must be > 0 (got ${delta})`);
+    // config 범위는 양끝을 포함하지만 논문의 조건은 엄격한 부등식이다. 0이면 마커가 셀과,
+    // 0.5면 한 간선의 두 마커가 서로 겹쳐 안전 거리 보장이 사라진다.
+    if (!(delta > 0 && delta < 0.5)) throw new Error(`mapf_post: delta must be in (0, 0.5) (got ${delta})`);
 
     const events: TraceEvent[] = [];
     let seq = 0;
@@ -42,7 +42,7 @@ export function runMapfPost(
 
     // 기반 이산 계획: CBS는 조용히 돈다 (emit 없음) — 이 갈래의 trace는 스케줄만 싣고
     // 지표도 자기 것(완화 횟수)을 센다. 예산 소진/트리 고갈은 "후처리할 계획 없음"으로
-    // 그대로 정직하게 상속된다.
+    // 보고한다.
     const base = cbsPlan(map, tasks, params.max_ct_expansions as number);
     if (!base.success) {
         emit({event: "planning_finished", success: false,

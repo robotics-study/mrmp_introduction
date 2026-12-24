@@ -23,18 +23,17 @@ namespace mrmp::search {
 // reachable empty cell (a BFS from the blocker's cell whose blocked set is exactly
 // {A[r]} ∪ U — a parked agent can never be shoved), and when no push can clear
 // the way SWAP exchanges r with the blocker instead, restoring every displaced
-// agent by replaying the maneuver reversed. On grids (bipartite, no triangles) a
-// swap physically needs a free 2x2 block; the paper's Figure-1 T-junction sketch
-// is schematic only. The paper leaves POP() order over swap vertices unspecified;
-// pinned here to BFS-dequeue order from A[r] (nearest candidate first). Failed
-// candidates are speculative: their moves roll back (assignment AND trace
-// history); only a successful swap's EXECUTE_SWAP moves join the solution.
+// agent by replaying the maneuver reversed. A swap here needs a free 2x2 block. This
+// is a restriction of this implementation: the paper swaps at any vertex of degree
+// >= 3 with two empty neighbors besides the other agent. The paper leaves POP()
+// order over swap vertices unspecified; pinned here to BFS-dequeue order from A[r]
+// (nearest candidate first). Failed candidates are speculative: their moves roll
+// back (assignment AND trace history); only a successful swap's EXECUTE_SWAP moves
+// join the solution.
 //
-// Completeness: the paper claims completeness for n <= |V| - 2 on any graph; on
-// grids that claim is NOT literally true and this implementation does not fake it
-// — a parked agent blocking r's way on a tree has no swap site, so such instances
-// fail honestly. The pinned semantics are the faithful algorithm, not an omniscient
-// repair oracle.
+// Completeness: the paper claims completeness for n <= |V| - 2 on any graph. This
+// implementation is not complete: a tree has no 2x2 block, so a T-junction that the
+// paper's swap could use fails here.
 //
 // Determinism contract: every tie-break is pinned (neighbor order up/down/left/
 // right everywhere, BFS enqueue order for hole selection and candidate iteration),
