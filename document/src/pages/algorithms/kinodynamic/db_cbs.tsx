@@ -223,7 +223,7 @@ const DbCbs = () => {
                         <InlineMath math="v_{\max} + \lfloor \delta \rfloor"/>. A horizon keeps the search finite without losing solutions
                         (proof below).
                     </p>
-                    <BlockMath math="(x, v) \;\to\; (x', v') \iff \exists u:\ |u - v|_\infty \le 1 \;\wedge\; |u|_\infty \le v_{\max} \;\wedge\; \max\big(\mathrm{Manhattan}(x', x + u),\ \|v' - u\|_\infty\big) \le \lfloor \delta \rfloor"/>
+                    <BlockMath math="\begin{gathered} (x, v) \;\to\; (x', v') \iff \exists u:\ |u - v|_\infty \le 1 \;\wedge\; |u|_\infty \le v_{\max} \\[6pt] {}\wedge\; \max\big(\mathrm{Manhattan}(x', x + u),\ \|v' - u\|_\infty\big) \le \lfloor \delta \rfloor \end{gathered}"/>
                     <Terms items={[
                         ["(x, v)", <>the state, a passable cell and an integer velocity pair. The output contains only the cells, one per step</>],
                         ["u", <>the action, a commanded velocity. It may differ from the current velocity by at most 1 per axis and must stay within ±v_max per axis. At floor(δ) = 0 the landing is x + u and the new velocity v' is u</>],
@@ -245,7 +245,7 @@ const DbCbs = () => {
                         허용되는 이동은 어느 축으로도 <InlineMath math="v_{\max} + \lfloor \delta \rfloor"/>보다 많이 움직이지 못하므로
                         heuristic은 admissible하고 consistent하다. horizon을 두면 해를 놓치지 않고 탐색을 유한하게 만들 수 있다(증명은 아래).
                     </p>
-                    <BlockMath math="(x, v) \;\to\; (x', v') \iff \exists u:\ |u - v|_\infty \le 1 \;\wedge\; |u|_\infty \le v_{\max} \;\wedge\; \max\big(\mathrm{Manhattan}(x', x + u),\ \|v' - u\|_\infty\big) \le \lfloor \delta \rfloor"/>
+                    <BlockMath math="\begin{gathered} (x, v) \;\to\; (x', v') \iff \exists u:\ |u - v|_\infty \le 1 \;\wedge\; |u|_\infty \le v_{\max} \\[6pt] {}\wedge\; \max\big(\mathrm{Manhattan}(x', x + u),\ \|v' - u\|_\infty\big) \le \lfloor \delta \rfloor \end{gathered}"/>
                     <Terms items={[
                         ["(x, v)", <>상태. 통과 가능한 셀과 정수 속도 쌍이다. 출력에는 스텝마다 셀만 남는다</>],
                         ["u", <>action, 즉 명령 속도. 현재 속도와 축마다 최대 1까지 다를 수 있고 축마다 ±v_max 안에 있어야 한다. floor(δ) = 0이면 착지는 x + u이고 새 속도 v'는 u다</>],

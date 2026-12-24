@@ -1,5 +1,7 @@
 import {GridMap} from "../grid";
 import {Cell, TraceEvent} from "../trace/types";
+import {cellEq, manhattan, occupiedAt} from "./cells";
+import {byFThenSeq, MinHeap} from "./min_heap";
 
 // 브라우저 라이브 데모용 prioritized planning. python/mrmp/search/prioritized_astar.py의
 // 정확한 미러 — 고정 이웃 순서(up/down/left/right/wait), (f, seq) lexicographic
@@ -14,57 +16,6 @@ interface HeapNode {
     cell: Cell;
     t: number;
 }
-
-// (f, seq) lexicographic min-heap. 이진 힙이고 비교가 전순위가 아니라도 된다 —
-// pop 순서만 같으면 되므로.
-class Heap {
-    private a: HeapNode[] = [];
-
-    get size(): number { return this.a.length }
-
-    push(n: HeapNode): void {
-        const a = this.a;
-        a.push(n);
-        let i = a.length - 1;
-        while (i > 0) {
-            const p = (i - 1) >> 1;
-            if (this.less(a[i], a[p])) {
-                [a[i], a[p]] = [a[p], a[i]];
-                i = p;
-            } else break;
-        }
-    }
-
-    pop(): HeapNode {
-        const a = this.a;
-        const top = a[0];
-        const last = a.pop()!;
-        if (a.length > 0) {
-            a[0] = last;
-            let i = 0;
-            for (;;) {
-                const l = 2 * i + 1, r = l + 1;
-                let m = i;
-                if (l < a.length && this.less(a[l], a[m])) m = l;
-                if (r < a.length && this.less(a[r], a[m])) m = r;
-                if (m === i) break;
-                [a[i], a[m]] = [a[m], a[i]];
-                i = m;
-            }
-        }
-        return top;
-    }
-
-    private less(x: HeapNode, y: HeapNode): boolean {
-        return x.f !== y.f ? x.f < y.f : x.seq < y.seq;
-    }
-}
-
-const cellEq = (a: Cell, b: Cell): boolean => a[0] === b[0] && a[1] === b[1];
-
-// 도착 후에도 그 셀을 계속 점유하는 Python과 동일한 stay-at-goal 점유 판정.
-const occupiedAt = (path: Cell[], t: number): Cell =>
-    t < path.length ? path[t] : path[path.length - 1];
 
 export function runPrioritizedAStar(
     map: GridMap,
@@ -123,7 +74,7 @@ export function runPrioritizedAStar(
         for (const p of planned) frozen = Math.max(frozen, pathLen(p) - 1);
         const horizon = frozen + reach.size;
 
-        const frontier = new Heap();
+        const frontier = new MinHeap<HeapNode>(byFThenSeq);
         let counter = 0;
         frontier.push({f: manhattan(start, goal), seq: counter++, cell: start, t: 0});
         const seen = new Set<string>([`${start[0]},${start[1]}|0`]);
@@ -217,5 +168,3 @@ export function runPrioritizedAStar(
 
 // 한 agent의 비용 = 경로 스텝 수 (len(path) - 1).
 const pathLen = (path: Cell[]): number => path.length - 1;
-
-const manhattan = (a: Cell, b: Cell): number => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]);

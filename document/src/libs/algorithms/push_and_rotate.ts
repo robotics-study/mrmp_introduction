@@ -1,46 +1,23 @@
 import {GridMap} from "../grid";
 import {Cell, TraceEvent} from "../trace/types";
+import {cellEq, cellKey} from "./cells";
+import {bfsParent, move, Move, neighborsOf, occupant, pathTo, PushSim} from "./push_moves";
 
 // 브라우저 라이브 데모용 Push and Rotate. python/mrmp/search/push_and_rotate.py의 정확한
 // 미러 — 고정 이웃 순서(up/down/left/right), row-major 스캔(sorted(free) = 행→열 순회),
 // Map 삽입 순서가 곧 BFS 인입(dequeue) 순서(Python dict와 동일)이라 모든 타이브레이크가
 // 언어 간에 일치한다. 시각화용이 아니라 parity 검증의 한 축이다(scripts/check-engine-parity.mjs).
 
-// 실행된 이동 하나 (agent, from, to) — rotate/swap이 rollback 전에 기록하는 단위.
-type Move = [number, Cell, Cell];
-
-interface Sim {
-    // 자유 셀 판정. 경계 밖은 자유 셀 집합에 애초부터 없다(Python의 frozenset 멤버십과 동일).
-    free: (c: Cell) => boolean;
-    // 그리드 크기 — free 셀의 row-major 스캔(Python의 sorted(free))이 전체 좌표를 훑는다.
+interface Sim extends PushSim {
+    // 격자 크기. 자유 셀을 row-major로 훑을 때 쓴다.
     w: number;
     h: number;
-    // 현재 배정(agent index → 셀)과 목표 배정. 배정은 단사다.
-    A: Cell[];
-    T: Cell[];
-    // 실행 기록. 이동마다 새 배정이 append되고, 투기적 swap/rotate 시도의 rollback은 이 목록을 자른다.
-    Pi: Cell[][];
-    // 모든 path/clear_vertex BFS의 dequeue 총합 — 이 알고리즘엔 자체 search frontier가 없으니
-    // expanded_nodes metric이 곧 이것이다(분해 DFS와 merge BFS는 세지 않는다).
-    expandedNodes: number;
 }
 
-const ck = (c: Cell): string => `${c[0]},${c[1]}`;
-const cellEq = (a: Cell, b: Cell): boolean => a[0] === b[0] && a[1] === b[1];
 // "r,c" 키를 행 우선 수치 순서로 되돌린다 — Python의 sorted(free)/sorted(vi_set) 스캔 대응.
 const parseKey = (key: string): Cell => {
     const [r, c] = key.split(",").map(Number);
     return [r, c];
-};
-
-// 고정 순서 4-이웃. Python의 _nbrs(free, c)와 동일한 순서다.
-const nbrs = (sim: Sim, c: Cell): Cell[] => {
-    const out: Cell[] = [];
-    for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
-        const n: Cell = [c[0] + dr, c[1] + dc];
-        if (sim.free(n)) out.push(n);
-    }
-    return out;
 };
 
 // 모든 자유 셀을 row-major 순서로 — Python의 sorted(free) 스캔(clear_vertex hole 후보,
@@ -55,81 +32,18 @@ const freeCellsRowMajor = (sim: Sim): Cell[] => {
     return out;
 };
 
-// 셀을 점유하는 agent의 index(배정은 단사), 없으면 null.
-const occupant = (sim: Sim, c: Cell): number | null => {
-    for (let i = 0; i < sim.A.length; i++) if (cellEq(sim.A[i], c)) return i;
-    return null;
-};
-
-// 한 행동: agent가 자기 셀에서 빈 자유 셀 to로 한 칸 옮기고 새 배정이 Pi에 붙는다.
-// 투기적 swap 후보 안에서는 지역 segment에도 기록돼 시도 전체를 되돌릴 수 있다.
-// 모든 호출 지점이 구성하는 불변식 — 검사하고 위반 시 던진다(복구하지 않는다).
-const move = (sim: Sim, segment: Move[] | null, agent: number, to: Cell): void => {
-    const frm = sim.A[agent];
-    if (cellEq(frm, to) || !sim.free(to) || occupant(sim, to) !== null) {
-        throw new Error("push_and_rotate: move invariant violated");
-    }
-    sim.A[agent] = to;
-    sim.Pi.push([...sim.A]);
-    if (segment !== null) segment.push([agent, frm, to]);
-};
-
-interface BfsResult {
-    // 삽입 순서 = BFS 인입 순서 = dequeue 순서. Python의 parent dict가 parent 지도와
-    // 순서 목록 역할을 겸하므로, 여기서는 순서 배열을 명시적으로 따로 둔다.
-    order: Cell[];
-    parent: Map<string, Cell | null>;
-}
-
-// 알고리즘 10이 쓰는 공용 BFS — blocked를 피해 고정 이웃 순서로 돈다. order.length가
-// 이 호출의 확장 수다(모든 인입 셀은 정확히 한 번 dequeue된다).
-const bfsParent = (sim: Sim, start: Cell, blocked: Set<string>): BfsResult => {
-    const res: BfsResult = {order: [], parent: new Map()};
-    if (blocked.has(ck(start))) return res;  // 빈 BFS — 확장은 0으로 계산된다
-    res.order.push(start);
-    res.parent.set(ck(start), null);
-    const queue: Cell[] = [start];
-    let head = 0;
-    while (head < queue.length) {
-        const c = queue[head++];
-        for (const n of nbrs(sim, c)) {
-            if (res.parent.has(ck(n)) || blocked.has(ck(n))) continue;
-            res.parent.set(ck(n), c);
-            res.order.push(n);
-            queue.push(n);
-        }
-    }
-    sim.expandedNodes += res.order.length;
-    return res;
-};
-
-// 정적 BFS 최단경로 start → goal (도달 불가면 null). parent 체인을 거슬러 복원한다.
-const pathTo = (sim: Sim, start: Cell, goal: Cell, blocked: Set<string>): Cell[] | null => {
-    const res = bfsParent(sim, start, blocked);
-    if (!res.parent.has(ck(goal))) return null;
-    const out: Cell[] = [];
-    let cur: Cell = goal;
-    for (;;) {
-        out.push(cur);
-        const p = res.parent.get(ck(cur))!;  // root의 parent는 null — 그 전까진 항상 존재
-        if (p === null) break;
-        cur = p;
-    }
-    return out.reverse();
-};
-
 // 알고리즘 10(clear_vertex): 빈 셀을 row-major로 스캔해, U를 피해 v에 도달하는 BFS를 가진
 // 첫 셀 u를 고르고, 그 parent chain 위의 점유자들이 r에서 먼 쪽부터 한 칸씩 u를 향해 밀린다.
 const clearVertex = (sim: Sim, segment: Move[] | null, v: Cell, blocked: Set<string>): boolean => {
     for (const u of freeCellsRowMajor(sim)) {
         if (occupant(sim, u) !== null) continue;  // 빈 vertex만 hole 후보로 스캔된다
         const res = bfsParent(sim, u, blocked);
-        if (!res.parent.has(ck(v))) continue;
+        if (!res.parent.has(cellKey(v))) continue;
         const chain: Cell[] = [];
         let cur: Cell = v;
         for (;;) {
             chain.push(cur);
-            const p = res.parent.get(ck(cur))!;
+            const p = res.parent.get(cellKey(cur))!;
             if (p === null) break;
             cur = p;
         }
@@ -152,7 +66,7 @@ const clearVertex = (sim: Sim, segment: Move[] | null, v: Cell, blocked: Set<str
 const push = (sim: Sim, r: number, v: Cell, uSet: Set<string>): boolean => {
     if (occupant(sim, v) !== null) {
         const blocked = new Set(uSet);
-        blocked.add(ck(sim.A[r]));
+        blocked.add(cellKey(sim.A[r]));
         if (!clearVertex(sim, null, v, blocked)) return false;
     }
     move(sim, null, r, v);
@@ -163,8 +77,8 @@ const push = (sim: Sim, r: number, v: Cell, uSet: Set<string>): boolean => {
 // 정적 BFS 경로를 걷고 다른 쪽이 비워진 셀마다 뒤따른다. 고정된 해석은 p[0]을 건너뛴다
 // (lead의 시작 셀을 문자 그대로 비우면 lead를 자기 시작 셀에서 밀어내기 때문).
 const multipush = (sim: Sim, segment: Move[], r0: number, s0: number, v: Cell): boolean => {
-    const pr = pathTo(sim, sim.A[r0], v, new Set());
-    const ps = pathTo(sim, sim.A[s0], v, new Set());
+    const pr = pathTo(sim, sim.A[r0], v);
+    const ps = pathTo(sim, sim.A[s0], v);
     // 가까운 쪽이 lead; 도달 불가 = 무한히 멀음; tie는 첫 번째 인자(r0).
     let r: number, s: number, p: Cell[];
     if (pr !== null && (ps === null || pr.length <= ps.length)) {
@@ -178,12 +92,12 @@ const multipush = (sim: Sim, segment: Move[], r0: number, s0: number, v: Cell): 
         const vr = sim.A[r], vs = sim.A[s];
         const x = p[i];
         if (occupant(sim, x) !== null) {
-            if (!clearVertex(sim, segment, x, new Set([ck(vr), ck(vs)]))) return false;
+            if (!clearVertex(sim, segment, x, new Set([cellKey(vr), cellKey(vs)]))) return false;
         }
         move(sim, segment, r, x);
         move(sim, segment, s, vr);
     }
-    return cellEq(sim.A[r], v) && nbrs(sim, sim.A[r]).some((n) => cellEq(n, sim.A[s]));
+    return cellEq(sim.A[r], v) && neighborsOf(sim, sim.A[r]).some((n) => cellEq(n, sim.A[s]));
 };
 
 // 알고리즘 12(clear): 후보 vertex v의 이웃 둘을 비운다. r은 v 위에 선 짝의 구성원, s는 다른 쪽이고
@@ -195,16 +109,16 @@ const clearPair = (sim: Sim, segment: Move[], rp: number, sp: number, v: Cell): 
     const s = r === rp ? sp : rp;
     const vp = sim.A[s];  // v' — 구성상 v에 인접한 s의 셀
 
-    let eSet: Cell[] = nbrs(sim, v).filter((n) => occupant(sim, n) === null);  // line 2 (고정 순서)
+    let eSet: Cell[] = neighborsOf(sim, v).filter((n) => occupant(sim, n) === null);  // line 2 (고정 순서)
     if (eSet.length >= 2) return true;  // line 3 — 빈 이웃이 이미 둘: 비울 것이 없다
     const inE = (c: Cell): boolean => eSet.some((e) => cellEq(e, c));
 
     // Stage 1 (lines 5-9): 점유된 이웃의 점유자를 밀어낸다. 첫 성공이 E를 씨뿌리고 둘째가 끝낸다.
-    const stage1 = nbrs(sim, v).filter((n) => !inE(n) && !cellEq(n, vp));
+    const stage1 = neighborsOf(sim, v).filter((n) => !inE(n) && !cellEq(n, vp));
     for (const n of stage1) {
-        const blocked = new Set(eSet.map(ck));
-        blocked.add(ck(v));
-        blocked.add(ck(vp));
+        const blocked = new Set(eSet.map(cellKey));
+        blocked.add(cellKey(v));
+        blocked.add(cellKey(vp));
         if (clearVertex(sim, segment, n, blocked)) {
             if (eSet.length >= 1) return true;
             eSet.push(n);
@@ -215,15 +129,15 @@ const clearPair = (sim: Sim, segment: Move[], rp: number, sp: number, v: Cell): 
 
     // Stage 2 (lines 13-19): 후보 n마다 복사본에서 시도(snapshot/rollback). 바깥 clear_vertex가
     // 실패하면 그냥 다음 후보로 넘어가고, n은 비워졌는데 eps가 안 비우면(line 19) stage 2를 그만 둔다.
-    const cands = nbrs(sim, v).filter((n) => !cellEq(n, vp) && !inE(n));
+    const cands = neighborsOf(sim, v).filter((n) => !cellEq(n, vp) && !inE(n));
     for (const n of cands) {
         const before = [...sim.A];
         const piLen = sim.Pi.length;
         const seg2: Move[] = [];
         let ok = false;
         try {
-            ok = clearVertex(sim, seg2, n, new Set([ck(v), ck(vp)]));
-            if (ok && !clearVertex(sim, seg2, eps, new Set([ck(v), ck(vp), ck(n)]))) {
+            ok = clearVertex(sim, seg2, n, new Set([cellKey(v), cellKey(vp)]));
+            if (ok && !clearVertex(sim, seg2, eps, new Set([cellKey(v), cellKey(vp), cellKey(n)]))) {
                 sim.A = before;  // line 19: rollback(복사본은 끝내 커밋되지 않았다)
                 sim.Pi.length = piLen;
                 break;  // 안쪽 실패가 stage 2를 멈춘다 — stage 3으로 넘어간다
@@ -253,8 +167,8 @@ const clearPair = (sim: Sim, segment: Move[], rp: number, sp: number, v: Cell): 
         try {
             move(sim, seg3, r, eps);  // line 22 (r은 v 위에 있다 — eps는 인접)
             move(sim, seg3, s, v);
-            ok = clearVertex(sim, seg3, n, new Set([ck(v), ck(eps)]));
-            if (ok && !clearVertex(sim, seg3, vp, new Set([ck(v), ck(eps), ck(n)]))) {
+            ok = clearVertex(sim, seg3, n, new Set([cellKey(v), cellKey(eps)]));
+            if (ok && !clearVertex(sim, seg3, vp, new Set([cellKey(v), cellKey(eps), cellKey(n)]))) {
                 sim.A = before;
                 sim.Pi.length = piLen;
                 break;  // line 27(line 19와 같은 중첩)
@@ -274,10 +188,10 @@ const clearPair = (sim: Sim, segment: Move[], rp: number, sp: number, v: Cell): 
     // 비켜선 뒤, eps에서 영구히 밀어낸다. stage 4의 clear가 후보 셀을 비우면 그 점유자는 빈
     // 셀이 된다 — Python의 잡힌 AssertionError처럼 여기서 정직하게 시도가 실패한다.
     try {
-        if (!clearVertex(sim, segment, vp, new Set([ck(v)]))) return false;
+        if (!clearVertex(sim, segment, vp, new Set([cellKey(v)]))) return false;
         move(sim, segment, r, vp);
-        if (!clearVertex(sim, segment, eps, new Set([ck(v), ck(vp), ck(sim.A[s])]))) return false;
-        const n2 = nbrs(sim, v).filter((n) => !cellEq(n, vp) && !eSet.some((e) => cellEq(e, n)));
+        if (!clearVertex(sim, segment, eps, new Set([cellKey(v), cellKey(vp), cellKey(sim.A[s])]))) return false;
+        const n2 = neighborsOf(sim, v).filter((n) => !cellEq(n, vp) && !eSet.some((e) => cellEq(e, n)));
         if (n2.length === 0) return false;
         const n = n2[0];  // 고정: 고정 순서 첫 번째("아무 vertex")
         const t = occupant(sim, n);
@@ -286,7 +200,7 @@ const clearPair = (sim: Sim, segment: Move[], rp: number, sp: number, v: Cell): 
         move(sim, segment, t, eps);    // ... eps까지 — 한 칸 이동 두 번
         move(sim, segment, r, v);
         move(sim, segment, s, vp);
-        return clearVertex(sim, segment, eps, new Set([ck(v), ck(vp), ck(n)]));
+        return clearVertex(sim, segment, eps, new Set([cellKey(v), cellKey(vp), cellKey(n)]));
     } catch {
         return false;
     }
@@ -299,7 +213,7 @@ const exchange = (sim: Sim, rp: number, sp: number, v: Cell): void => {
     const r = cellEq(sim.A[rp], v) ? rp : sp;  // line 1(position으로 재도출)
     const s = r === rp ? sp : rp;
     const vs = sim.A[s];
-    const freeNbrs = nbrs(sim, v).filter((n) => occupant(sim, n) === null);
+    const freeNbrs = neighborsOf(sim, v).filter((n) => occupant(sim, n) === null);
     if (freeNbrs.length < 2) throw new Error("push_and_rotate: no exchange site");  // 호출자의 후보가 실패한 경우
     const v1 = freeNbrs[0], v2 = freeNbrs[1];
     move(sim, null, r, v1);  // line 5: r이 v를 떠나 첫 빈 이웃으로
@@ -317,7 +231,7 @@ const exchange = (sim: Sim, rp: number, sp: number, v: Cell): void => {
 const swap = (sim: Sim, r0: number, s0: number, subCells: Set<string> | null): boolean => {
     if (subCells === null) return false;
     const par = bfsParent(sim, sim.A[r0], new Set());  // 고정 후보 순서: A[r0]에서 BFS dequeue
-    const cands = par.order.filter((x) => subCells.has(ck(x)) && nbrs(sim, x).length >= 3);
+    const cands = par.order.filter((x) => subCells.has(cellKey(x)) && neighborsOf(sim, x).length >= 3);
     for (const v of cands) {
         const before = [...sim.A];
         const piLen = sim.Pi.length;
@@ -383,8 +297,8 @@ const rotate = (sim: Sim, c: Cell[], f: (number | null)[], sList: Set<string>[])
         if (rOpt === null) throw new Error("push_and_rotate: phase 2 on an unoccupied cycle");
         const r = rOpt;
         const seg: Move[] = [];
-        const blocked = new Set(c.map(ck));
-        blocked.delete(ck(v));
+        const blocked = new Set(c.map(cellKey));
+        blocked.delete(cellKey(v));
         let cleared = false;
         try {
             cleared = clearVertex(sim, seg, v, blocked);
@@ -428,50 +342,50 @@ const findSubgraphs = (sim: Sim, m: number): Set<string>[] => {
     const par = new Map<string, Cell | null>();
     let t = 0;
     for (const root of freeCellsRowMajor(sim)) {  // row-major DFS roots
-        if (disc.has(ck(root))) continue;
+        if (disc.has(cellKey(root))) continue;
         t += 1;
-        disc.set(ck(root), t);
-        low.set(ck(root), t);
-        par.set(ck(root), null);
+        disc.set(cellKey(root), t);
+        low.set(cellKey(root), t);
+        par.set(cellKey(root), null);
         const edgeStack: Array<[Cell, Cell]> = [];
         interface Frame { u: Cell; nb: Cell[]; idx: number }
-        const stack: Frame[] = [{u: root, nb: nbrs(sim, root), idx: 0}];
+        const stack: Frame[] = [{u: root, nb: neighborsOf(sim, root), idx: 0}];
         while (stack.length > 0) {
             const top = stack[stack.length - 1];
             const u = top.u;
             if (top.idx >= top.nb.length) {
                 stack.pop();
                 if (stack.length === 0) break;  // 이 DFS tree 완성
-                const p = par.get(ck(u))!;
-                if (low.get(ck(u))! >= disc.get(ck(p))!) {
+                const p = par.get(cellKey(u))!;
+                if (low.get(cellKey(u))! >= disc.get(cellKey(p))!) {
                     const comp = new Set<string>();
                     for (;;) {
                         const [ea, eb] = edgeStack.pop()!;
-                        comp.add(ck(ea));
-                        comp.add(ck(eb));
+                        comp.add(cellKey(ea));
+                        comp.add(cellKey(eb));
                         if ((cellEq(ea, p) && cellEq(eb, u)) || (cellEq(eb, p) && cellEq(ea, u))) break;
                     }
                     if (comp.size >= 3) comps.push(comp);  // nontrivial = 사이클 하나 분량의 vertex
                 } else {
-                    low.set(ck(p), Math.min(low.get(ck(p))!, low.get(ck(u))!));
+                    low.set(cellKey(p), Math.min(low.get(cellKey(p))!, low.get(cellKey(u))!));
                 }
                 continue;
             }
             const w = top.nb[top.idx];
             top.idx += 1;
-            if (!disc.has(ck(w))) {
-                par.set(ck(w), u);
+            if (!disc.has(cellKey(w))) {
+                par.set(cellKey(w), u);
                 t += 1;
-                disc.set(ck(w), t);
-                low.set(ck(w), t);
+                disc.set(cellKey(w), t);
+                low.set(cellKey(w), t);
                 edgeStack.push([u, w]);
-                stack.push({u: w, nb: nbrs(sim, w), idx: 0});
+                stack.push({u: w, nb: neighborsOf(sim, w), idx: 0});
             } else {
                 // Python: elif w != par[u] and disc[w] < disc[u] — u는 이미 발견됐으니 par[u]는 항상 존재한다
-                const pu = par.get(ck(u))!;
-                if (!(pu !== null && cellEq(w, pu)) && disc.get(ck(w))! < disc.get(ck(u))!) {
+                const pu = par.get(cellKey(u))!;
+                if (!(pu !== null && cellEq(w, pu)) && disc.get(cellKey(w))! < disc.get(cellKey(u))!) {
                     edgeStack.push([u, w]);
-                    low.set(ck(u), Math.min(low.get(ck(u))!, disc.get(ck(w))!));
+                    low.set(cellKey(u), Math.min(low.get(cellKey(u))!, disc.get(cellKey(w))!));
                 }
             }
         }
@@ -480,7 +394,7 @@ const findSubgraphs = (sim: Sim, m: number): Set<string>[] => {
     const covered = new Set<string>();
     for (const comp of comps) for (const key of comp) covered.add(key);
     for (const v of freeCellsRowMajor(sim)) {  // row-major: 뒤덮이지 않은 join vertex의 singleton
-        if (nbrs(sim, v).length >= 3 && !covered.has(ck(v))) comps.push(new Set([ck(v)]));
+        if (neighborsOf(sim, v).length >= 3 && !covered.has(cellKey(v))) comps.push(new Set([cellKey(v)]));
     }
     let changed = true;
     while (changed) {  // 병합 루프(Alg 1 lines 3-5), 고정된 스캔 순서 + 재시작
@@ -495,7 +409,7 @@ const findSubgraphs = (sim: Sim, m: number): Set<string>[] => {
                 const [j, pathCells] = found;
                 const merged = new Set(comps[i]);
                 for (const key of comps[j]) merged.add(key);
-                for (const c of pathCells) merged.add(ck(c));
+                for (const c of pathCells) merged.add(cellKey(c));
                 const next = comps.slice(0, i);
                 next.push(merged);
                 next.push(...comps.slice(i + 1, j), ...comps.slice(j + 1));
@@ -517,20 +431,20 @@ const mergePath = (sim: Sim, si: Set<string>, sj: Set<string>, m: number): Cell[
     const q: Cell[] = [];
     let head = 0;
     for (const seed of sortedCells(si)) {  // row-major seeds(서로 다르니 멤버십 검사는 항참 참)
-        par.set(ck(seed), null);
-        depth.set(ck(seed), 0);
+        par.set(cellKey(seed), null);
+        depth.set(cellKey(seed), 0);
         q.push(seed);
     }
     while (head < q.length) {
         const c = q[head++];
-        const d = depth.get(ck(c))!;
-        if (sj.has(ck(c))) {  // BFS 순서상 첫 Sj 셀 — 고정된 쌍, 여기서 판정한다
+        const d = depth.get(cellKey(c))!;
+        if (sj.has(cellKey(c))) {  // BFS 순서상 첫 Sj 셀 — 고정된 쌍, 여기서 판정한다
             if (d <= m - 2) {
                 const path: Cell[] = [];
                 let cur: Cell | null = c;
                 while (cur !== null) {  // Python: while cur is not None: append(cur); cur = par[cur]
                     path.push(cur);
-                    const p: Cell | null = par.get(ck(cur)) ?? null;  // enqueue된 셀은 전부 parent를 가진다
+                    const p: Cell | null = par.get(cellKey(cur)) ?? null;  // enqueue된 셀은 전부 parent를 가진다
                     if (p === null) break;  // seed에 닿았다(Python에서 par[seed]는 None)
                     cur = p;
                 }
@@ -538,10 +452,10 @@ const mergePath = (sim: Sim, si: Set<string>, sj: Set<string>, m: number): Cell[
             }
             return null;
         }
-        for (const n of nbrs(sim, c)) {
-            if (!par.has(ck(n))) {
-                par.set(ck(n), c);
-                depth.set(ck(n), d + 1);
+        for (const n of neighborsOf(sim, c)) {
+            if (!par.has(cellKey(n))) {
+                par.set(cellKey(n), c);
+                depth.set(cellKey(n), d + 1);
                 q.push(n);
             }
         }
@@ -561,7 +475,7 @@ const assignAgents = (sim: Sim, x: Cell[], sList: Set<string>[], m: number): (nu
     for (let si = 0; si < sList.length; si++) {
         const viSet = sList[si];
         for (const v of sortedCells(viSet)) {  // Vi 위를 row-major로
-            const us = nbrs(sim, v).filter((u) => !viSet.has(ck(u)));
+            const us = neighborsOf(sim, v).filter((u) => !viSet.has(cellKey(u)));
             if (us.length === 0) {  // interior vertex(lines 11-12)
                 const ai = xInv(v);
                 if (ai !== null) f[ai] = si;
@@ -573,17 +487,17 @@ const assignAgents = (sim: Sim, x: Cell[], sList: Set<string>[], m: number): (nu
             const dq: Cell[] = [];
             let head = 0;
             for (const seed of sortedCells(viSet)) {
-                if (!cellEq(seed, v) && !reachKeys.has(ck(seed))) {
-                    reachKeys.add(ck(seed));
+                if (!cellEq(seed, v) && !reachKeys.has(cellKey(seed))) {
+                    reachKeys.add(cellKey(seed));
                     reachCells.push(seed);
                     dq.push(seed);
                 }
             }
             while (head < dq.length) {
                 const c = dq[head++];
-                for (const n of nbrs(sim, c)) {
-                    if (!cellEq(n, v) && !reachKeys.has(ck(n))) {  // vertex v는 그래프에서 제거
-                        reachKeys.add(ck(n));
+                for (const n of neighborsOf(sim, c)) {
+                    if (!cellEq(n, v) && !reachKeys.has(cellKey(n))) {  // vertex v는 그래프에서 제거
+                        reachKeys.add(cellKey(n));
                         reachCells.push(n);
                         dq.push(n);
                     }
@@ -594,15 +508,15 @@ const assignAgents = (sim: Sim, x: Cell[], sList: Set<string>[], m: number): (nu
             for (const u of us) {  // 고정 이웃 순서(line 6)
                 // m'(line 7): edge (u,v)를 제거하고 v에서 도달 가능한 점유되지 않은 셀들의 수.
                 const reach2Cells: Cell[] = [v];
-                const reach2Keys = new Set<string>([ck(v)]);
+                const reach2Keys = new Set<string>([cellKey(v)]);
                 const dq2: Cell[] = [v];
                 let head2 = 0;
                 while (head2 < dq2.length) {
                     const c = dq2[head2++];
-                    for (const n of nbrs(sim, c)) {
+                    for (const n of neighborsOf(sim, c)) {
                         if ((cellEq(c, v) && cellEq(n, u)) || (cellEq(n, v) && cellEq(c, u))) continue;  // 지운 edge
-                        if (!reach2Keys.has(ck(n))) {
-                            reach2Keys.add(ck(n));
+                        if (!reach2Keys.has(cellKey(n))) {
+                            reach2Keys.add(cellKey(n));
                             reach2Cells.push(n);
                             dq2.push(n);
                         }
@@ -639,8 +553,8 @@ const plankWalk = (sim: Sim, v: Cell, u: Cell, sList: Set<string>[]): Cell[] => 
     for (const s of sList) for (const key of s) covered.add(key);
     const walk: Cell[] = [u];
     let cur = u;
-    while (!covered.has(ck(cur))) {
-        const nxts = nbrs(sim, cur).filter((n) => !walk.some((w) => cellEq(w, n)) && !cellEq(n, v));
+    while (!covered.has(cellKey(cur))) {
+        const nxts = neighborsOf(sim, cur).filter((n) => !walk.some((w) => cellEq(w, n)) && !cellEq(n, v));
         if (nxts.length === 0) return walk;  // dead-end plank
         walk.push(nxts[0]);  // 유일한 연속(non-covered 셀은 degree ≤ 2)
         cur = nxts[0];
@@ -653,7 +567,7 @@ const plankToSubgraph = (sim: Sim, v: Cell, u: Cell, sList: Set<string>[]): [num
     const walk = plankWalk(sim, v, u, sList);
     const last = walk[walk.length - 1];
     for (let i = 0; i < sList.length; i++) {
-        if (sList[i].has(ck(last))) return [i, walk];
+        if (sList[i].has(cellKey(last))) return [i, walk];
     }
     return [null, []];
 };
@@ -664,7 +578,7 @@ const plankToSubgraph = (sim: Sim, v: Cell, u: Cell, sList: Set<string>[]): [num
 // 내지 않는다(line 4).
 const plankRelation = (sim: Sim, sList: Set<string>[], t: Cell[], f: (number | null)[],
                        si: number, viSet: Set<string>, v: Cell): number | null => {
-    for (const u of nbrs(sim, v).filter((u) => !viSet.has(ck(u)))) {
+    for (const u of neighborsOf(sim, v).filter((u) => !viSet.has(cellKey(u)))) {
         const [sj, plank] = plankToSubgraph(sim, v, u, sList);
         if (sj === null) continue;  // dead-end plank(line 4) — 이 u에선 관계가 나올 수 없다
         const walk = [v, ...plank];
@@ -753,7 +667,7 @@ const sortedCells = (set: Set<string>): Cell[] => {
 const solve = (sim: Sim, sList: Set<string>[], f: (number | null)[], closureSet: Set<string>): boolean => {
     let isPolygon = true;
     outer: for (const c of freeCellsRowMajor(sim)) {
-        if (nbrs(sim, c).length !== 2) { isPolygon = false; break outer; }
+        if (neighborsOf(sim, c).length !== 2) { isPolygon = false; break outer; }
     }
     const nAgents = sim.A.length;
     const F = new Set<number>();
@@ -767,7 +681,7 @@ const solve = (sim: Sim, sList: Set<string>[], f: (number | null)[], closureSet:
         }
         const r = rOpt;
         const blocked = new Set<string>();  // lines 9-12: polygon일 때만 끝난 agent의 셀이 막는다
-        if (isPolygon) for (const i of F) blocked.add(ck(sim.A[i]));
+        if (isPolygon) for (const i of F) blocked.add(cellKey(sim.A[i]));
         const p = pathTo(sim, sim.A[r], sim.T[r], blocked);
         if (p === null) return false;
         q.push(sim.A[r]);  // line 13
@@ -783,7 +697,7 @@ const solve = (sim: Sim, sList: Set<string>[], f: (number | null)[], closureSet:
                     if (!rotate(sim, c, f, sList)) return false;
                 } else {
                     const uSet = new Set<string>();
-                    for (const i of F) uSet.add(ck(sim.A[i]));
+                    for (const i of F) uSet.add(cellKey(sim.A[i]));
                     if (!push(sim, r, v, uSet)) {  // line 21
                         const occ = occupant(sim, v);
                         if (occ === null) throw new Error("push_and_rotate: push failed on an empty cell");
@@ -841,8 +755,8 @@ export function runPushAndRotate(
     const goals = tasks.map(([, g]) => [g[0], g[1]] as Cell);
     // 배정은 정의상 단사이고 모든 관련 셀은 통과 가능해야 한다. 위반 입력은 이 문제의 인스턴스가
     // 아니다 — 계획 없음으로 정직하게 보고한다.
-    if (new Set(starts.map(ck)).size < starts.length
-        || new Set(goals.map(ck)).size < goals.length
+    if (new Set(starts.map(cellKey)).size < starts.length
+        || new Set(goals.map(cellKey)).size < goals.length
         || [...starts, ...goals].some((c) => !free(c))) {
         emit({event: "planning_finished", success: false,
             metrics: {expanded_nodes: 0, makespan: 0, sum_of_costs: 0}});

@@ -1,5 +1,7 @@
 import {GridMap} from "../grid";
 import {Cell, TraceEvent} from "../trace/types";
+import {cellEq, cellLt, manhattan, occupiedAt} from "./cells";
+import {byCostThenSeq, byFThenSeq, MinHeap} from "./min_heap";
 
 // 브라우저 라이브 데모용 CBS. python/mrmp/search/cbs.py의 정확한 미러 — 고정 이웃
 // 순서(up/down/left/right/wait), (f, seq) lexicographic tie-break(low level)와
@@ -34,107 +36,11 @@ interface SpaceTimeNode {
     t: number;
 }
 
-// (f, seq) lexicographic min-heap — low level space-time A*용.
-class SpaceTimeHeap {
-    private a: SpaceTimeNode[] = [];
-
-    get size(): number { return this.a.length }
-
-    push(n: SpaceTimeNode): void {
-        const a = this.a;
-        a.push(n);
-        let i = a.length - 1;
-        while (i > 0) {
-            const p = (i - 1) >> 1;
-            if (this.less(a[i], a[p])) {
-                [a[i], a[p]] = [a[p], a[i]];
-                i = p;
-            } else break;
-        }
-    }
-
-    pop(): SpaceTimeNode {
-        const a = this.a;
-        const top = a[0];
-        const last = a.pop()!;
-        if (a.length > 0) {
-            a[0] = last;
-            let i = 0;
-            for (;;) {
-                const l = 2 * i + 1, r = l + 1;
-                let m = i;
-                if (l < a.length && this.less(a[l], a[m])) m = l;
-                if (r < a.length && this.less(a[r], a[m])) m = r;
-                if (m === i) break;
-                [a[i], a[m]] = [a[m], a[i]];
-                i = m;
-            }
-        }
-        return top;
-    }
-
-    private less(x: SpaceTimeNode, y: SpaceTimeNode): boolean {
-        return x.f !== y.f ? x.f < y.f : x.seq < y.seq;
-    }
-}
-
 interface CtEntry {
     cost: number;
     seq: number;
     node: CtNode;
 }
-
-// (cost, seq) lexicographic min-heap — high level constraint tree queue.
-class CtHeap {
-    private a: CtEntry[] = [];
-
-    get size(): number { return this.a.length }
-
-    push(n: CtEntry): void {
-        const a = this.a;
-        a.push(n);
-        let i = a.length - 1;
-        while (i > 0) {
-            const p = (i - 1) >> 1;
-            if (this.less(a[i], a[p])) {
-                [a[i], a[p]] = [a[p], a[i]];
-                i = p;
-            } else break;
-        }
-    }
-
-    pop(): CtEntry {
-        const a = this.a;
-        const top = a[0];
-        const last = a.pop()!;
-        if (a.length > 0) {
-            a[0] = last;
-            let i = 0;
-            for (;;) {
-                const l = 2 * i + 1, r = l + 1;
-                let m = i;
-                if (l < a.length && this.less(a[l], a[m])) m = l;
-                if (r < a.length && this.less(a[r], a[m])) m = r;
-                if (m === i) break;
-                [a[i], a[m]] = [a[m], a[i]];
-                i = m;
-            }
-        }
-        return top;
-    }
-
-    private less(x: CtEntry, y: CtEntry): boolean {
-        return x.cost !== y.cost ? x.cost < y.cost : x.seq < y.seq;
-    }
-}
-
-const cellEq = (a: Cell, b: Cell): boolean => a[0] === b[0] && a[1] === b[1];
-// Cell의 정렬 순서 — conflict 선택의 tie-break (row, 그다음 col).
-const cellLt = (a: Cell, b: Cell): boolean => a[0] !== b[0] ? a[0] < b[0] : a[1] < b[1];
-
-// 도착 후에도 그 셀을 계속 점유하는 Python과 동일한 stay-at-goal 점유 판정.
-const occupiedAt = (path: Cell[], t: number): Cell =>
-    t < path.length ? path[t] : path[path.length - 1];
 
 // 코어 — emit이 없으면 조용히 돈다 (mapf_post가 그대로 호출한다). 성공 시 paths,
 // 실패 시 빈 paths. expanded는 어느 쪽이나 누적 확장 수(성공 시 planning_finished의
@@ -197,7 +103,7 @@ export function cbsPlan(
         for (const c of constraints) constrainedUntil = Math.max(constrainedUntil, c.t);
         const horizon = constrainedUntil + reach.size;
 
-        const frontier = new SpaceTimeHeap();
+        const frontier = new MinHeap<SpaceTimeNode>(byFThenSeq);
         let counter = 0;
         frontier.push({f: manhattan(start, goal), seq: counter++, cell: [start[0], start[1]], t: 0});
         const seen = new Set<string>([`${start[0]},${start[1]}|0`]);
@@ -320,7 +226,7 @@ export function cbsPlan(
     }
 
     // Best-first CT queue: sum-of-costs 최소순, 동률은 생성 순서 FIFO tie-break.
-    const queue = new CtHeap();
+    const queue = new MinHeap<CtEntry>(byCostThenSeq);
     let rootCost = 0;
     for (const p of rootPaths) rootCost += p.length - 1;
     let counter = 0;
@@ -398,5 +304,3 @@ export function runCbs(
     cbsPlan(map, tasks, params.max_ct_expansions as number, emit);
     return events;
 }
-
-const manhattan = (a: Cell, b: Cell): number => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]);

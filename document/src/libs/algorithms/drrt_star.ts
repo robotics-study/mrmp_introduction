@@ -1,6 +1,7 @@
 import {freePoint, GridMap, segmentFree} from "../grid";
-import {movingPairDistance} from "../geometry";
+import {movingPairDistance, pointDistance} from "../geometry";
 import {Point, TraceEvent} from "../trace/types";
+import {MinHeap} from "./min_heap";
 
 // 브라우저 라이브 데모용 dRRT*. python/mrmp/sampling/drrt_star.py의 정확한 미러 —
 // Shome, Solovey, Dobson, Halperin & Bekris 2020: dRRT와 같은 implicit tensor roadmap이되
@@ -11,54 +12,10 @@ import {Point, TraceEvent} from "../trace/types";
 // float 판정과 MINSTD Lehmer 추첨 열, heapq의 (distance, index) lex pop 순서까지
 // Python/C++과 bit-identical — parity 검증의 한 축이다 (scripts/check-engine-parity.mjs).
 
-const dist = (a: Point, b: Point): number => {
-    const dx = b[0] - a[0];
-    const dy = b[1] - a[1];
-    return Math.sqrt(dx * dx + dy * dy);
-};
-
 // (distance, index)를 Python heapq의 tuple 순서와 동일하게 lex로 비교하는 min-heap —
 // 거리가 정확히 같으면 낮은 index가 먼저 pop된다. Dijkstra의 pop 순서가 언어 간에
 // bit-identical로 일치해야 해서 필요하다(완전한 전순서라 heap 내부 구조와 무관하게 최소 원소는 유일).
 type HeapItem = [number, number];
-class PairHeap {
-    private items: HeapItem[] = [];
-    get size(): number { return this.items.length; }
-    push(item: HeapItem): void {
-        const a = this.items;
-        a.push(item);
-        let i = a.length - 1;
-        while (i > 0) {
-            const parent = (i - 1) >> 1;
-            if (this.less(a[i], a[parent])) {
-                [a[i], a[parent]] = [a[parent], a[i]];
-                i = parent;
-            } else break;
-        }
-    }
-    pop(): HeapItem {
-        const a = this.items;
-        const top = a[0];
-        const last = a.pop() as HeapItem;
-        if (a.length > 0) {
-            a[0] = last;
-            let i = 0;
-            for (;;) {
-                const l = 2 * i + 1, r = l + 1;
-                let smallest = i;
-                if (l < a.length && this.less(a[l], a[smallest])) smallest = l;
-                if (r < a.length && this.less(a[r], a[smallest])) smallest = r;
-                if (smallest === i) break;
-                [a[i], a[smallest]] = [a[smallest], a[i]];
-                i = smallest;
-            }
-        }
-        return top;
-    }
-    private less(a: HeapItem, b: HeapItem): boolean {
-        return a[0] !== b[0] ? a[0] < b[0] : a[1] < b[1];
-    }
-}
 
 export function runDrrtStar(
     map: GridMap,
@@ -97,8 +54,8 @@ export function runDrrtStar(
     }
     for (let i = 0; i < m; i++) {
         for (let j = i + 1; j < m; j++) {
-            if (dist(starts[i], starts[j]) < radii[i] + radii[j]) return fail(0);
-            if (dist(goals[i], goals[j]) < radii[i] + radii[j]) return fail(0);
+            if (pointDistance(starts[i], starts[j]) < radii[i] + radii[j]) return fail(0);
+            if (pointDistance(goals[i], goals[j]) < radii[i] + radii[j]) return fail(0);
         }
     }
 
@@ -137,7 +94,7 @@ export function runDrrtStar(
         const edgeSet: Array<[number, number]> = [];
         for (let v = 0; v < vi.length; v++) {
             for (let w = v + 1; w < vi.length; w++) {
-                if (dist(vi[v], vi[w]) < radiusR && segmentFree(map, vi[v], vi[w], radii[i])) {
+                if (pointDistance(vi[v], vi[w]) < radiusR && segmentFree(map, vi[v], vi[w], radii[i])) {
                     edgeSet.push([v, w]);
                 }
             }
@@ -163,13 +120,13 @@ export function runDrrtStar(
         const nI = vertices[i].length;
         const distH: number[] = new Array<number>(nI).fill(Infinity);
         distH[1] = 0.0;
-        const queue = new PairHeap();
+        const queue = new MinHeap<HeapItem>((x, y) => x[0] !== y[0] ? x[0] < y[0] : x[1] < y[1]);
         queue.push([0.0, 1]);
         while (queue.size > 0) {
             const [dU, u] = queue.pop();
             if (dU > distH[u]) continue;   // stale heap 항목
             for (const w of adjacency[i][u]) {
-                const wLen = dist(vertices[i][u], vertices[i][w]);
+                const wLen = pointDistance(vertices[i][u], vertices[i][w]);
                 if (dU + wLen < distH[w]) {
                     distH[w] = dU + wLen;
                     queue.push([distH[w], w]);
@@ -205,7 +162,7 @@ export function runDrrtStar(
     // w(u, v) = sum_i ‖v_i − u_i‖ — agent 오름차순, 고정.
     const edgeWeight = (a: number[], b: number[]): number => {
         let total = 0.0;
-        for (let i = 0; i < m; i++) total += dist(vertices[i][a[i]], vertices[i][b[i]]);
+        for (let i = 0; i < m; i++) total += pointDistance(vertices[i][a[i]], vertices[i][b[i]]);
         return total;
     };
 
@@ -415,7 +372,7 @@ export function runDrrtStar(
     const lengths: number[] = [];
     for (const path of bestPaths) {
         let length = 0.0;
-        for (let t = 1; t < path.length; t++) length += dist(path[t - 1], path[t]);
+        for (let t = 1; t < path.length; t++) length += pointDistance(path[t - 1], path[t]);
         lengths.push(length);
     }
     let sumOfCosts = 0.0;

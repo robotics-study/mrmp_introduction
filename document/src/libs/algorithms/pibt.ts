@@ -1,5 +1,6 @@
 import {GridMap} from "../grid";
 import {Cell, TraceEvent} from "../trace/types";
+import {cellEq, cellKey, distancesTo, freeNeighbors} from "./cells";
 
 // 브라우저 라이브 데모용 PIBT. python/mrmp/decentralized/pibt.py의 정확한 미러 — 고정
 // 이웃 순서(up/down/left/right), ε_i=(k-1-i)/k(IEEE-754 나눗셈은 언어 간 동일), 후보
@@ -22,38 +23,6 @@ interface Sim {
     calls: number;
 }
 
-const ck = (c: Cell): string => `${c[0]},${c[1]}`;
-const cellEq = (a: Cell, b: Cell): boolean => a[0] === b[0] && a[1] === b[1];
-
-// 고정 순서 4-이웃. Python의 _nbrs(free, c)와 동일한 순서다. wait self-loop은 이
-// 알고리즘의 액션이 아니다 — 제자리는 후보 목록에 항상 들어가는 현재 셀 자체다.
-const nbrs = (free: (c: Cell) => boolean, c: Cell): Cell[] => {
-    const out: Cell[] = [];
-    for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
-        const n: Cell = [c[0] + dr, c[1] + dc];
-        if (free(n)) out.push(n);
-    }
-    return out;
-};
-
-// goal에서 시작하는 정적 BFS 거리 테이블(고정 이웃 순서). 도달성만 — 거리는 설계상
-// 다른 모든 agent를 무시한다.
-const bfs = (sim: Sim, goal: Cell): Map<string, number> => {
-    const dist = new Map<string, number>([[ck(goal), 0]]);
-    const queue: Cell[] = [goal];
-    let head = 0;
-    while (head < queue.length) {
-        const c = queue[head++];
-        for (const n of nbrs(sim.free, c)) {
-            if (!dist.has(ck(n))) {
-                dist.set(ck(n), dist.get(ck(c))! + 1);
-                queue.push(n);
-            }
-        }
-    }
-    return dist;
-};
-
 // 논문의 재귀 절차. agent i가 다음 셀을 고른다; UNDECIDED agent k가 점유한 후보는
 // 상속을 유발하고(k가 i의 claim을 상속받아 비켜야 하거나 이 claim을 실패시켜야 한다),
 // claimant의 현재 셀은 i의 후보에서 제외되므로 swap은 결코 성립하지 않는다. 이미 아무나
@@ -65,10 +34,10 @@ const decide = (sim: Sim, i: number, fromAgent: number | null): boolean => {
 
     // 후보: 현재 셀 + 자유 이웃(고정 순서), 고정 순위로 정렬 — goal 거리 오름차순
     // (도달 불가 = +inf는 전부 뒤), tie 시 미점유 우선, 최종 tie-break row-major.
-    const candidates = nbrs(sim.free, cur);
+    const candidates = freeNeighbors(sim.free, cur);
     candidates.push(cur);
     const rank = (u: Cell): [number, number, number, number] => {
-        const d = dist.get(ck(u));
+        const d = dist.get(cellKey(u));
         let occupied = 0;
         for (const pos of sim.pos) if (cellEq(pos, u)) occupied = 1;
         return [d === undefined ? Infinity : d, occupied, u[0], u[1]];
@@ -118,8 +87,8 @@ export function runPibt(
     const goals = tasks.map(([, g]) => [g[0], g[1]] as Cell);
     // 논문의 인스턴스는 정의상 well-formed (단사 start/goal, 통과 가능 셀). 위반 입력은
     // 이 문제의 인스턴스가 아니다 — 계획 없음으로 정직하게 보고한다.
-    if (new Set(starts.map(ck)).size < starts.length
-        || new Set(goals.map(ck)).size < goals.length
+    if (new Set(starts.map(cellKey)).size < starts.length
+        || new Set(goals.map(cellKey)).size < goals.length
         || [...starts, ...goals].some((c) => !free(c))) {
         emit({event: "planning_finished", success: false,
             metrics: {expanded_nodes: 0, makespan: 0, sum_of_costs: 0}});
@@ -130,7 +99,7 @@ export function runPibt(
     const maxSteps = params.max_steps as number;
     const sim: Sim = {free, goals, dists: [], pos: [...starts], nxt: [], calls: 0};
     // 정적 거리 테이블 (논문: goal별 BFS를 사전에 한 번).
-    for (const g of goals) sim.dists.push(bfs(sim, g));
+    for (const g of goals) sim.dists.push(distancesTo(sim.free, g));
 
     // 고정 우선순위: agent 0 최고 (ε가 1에 가장 가까움). 구성상 서로 다르다.
     const eps = [...Array(k).keys()].map((i) => (k - 1 - i) / k);

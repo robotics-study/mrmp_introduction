@@ -1,5 +1,6 @@
 import {GridMap} from "../grid";
 import {Cell, TraceEvent} from "../trace/types";
+import {cellEq, jointEq, jointKey} from "./cells";
 
 // 브라우저 라이브 데모용 MA-RRT*. python/mrmp/sampling/ma_rrt_star.py의 정확한 미러 —
 // MINSTD Lehmer PRNG(16807·s mod 2³¹−1)가 같은 seed에서 byte-단위로 동일한 표본 열을
@@ -15,12 +16,6 @@ interface Segment {
     cost: number;    // primitive 비용 합: 자기 goal에서 대기는 0, 나머지 1
     reached: boolean;
 }
-
-const cellEq = (a: Cell, b: Cell): boolean => a[0] === b[0] && a[1] === b[1];
-const jointEq = (a: Cell[], b: Cell[]): boolean =>
-    a.every((c, i) => cellEq(c, b[i]));
-// joint 상태의 map key — Python tuple hash 대신 쓰는 문자열 키.
-const keyOf = (s: Cell[]): string => s.map((c) => `${c[0]},${c[1]}`).join(";");
 
 // Euclidean 거리 — 정수 차이의 제곱 합이라 sqrt가 correctly-rounded로 같은 비트를 낸다.
 const euclid = (a: Cell, b: Cell): number => {
@@ -159,7 +154,7 @@ export function runMaRrtStar(
     const parents: number[] = [-1];
     const segments: Cell[][][] = [start.map((c) => [c])];
     const segCosts: number[] = [0];
-    const indexOf = new Map<string, number>([[keyOf(start), 0]]);
+    const indexOf = new Map<string, number>([[jointKey(start), 0]]);
 
     let goalIndex: number | null = jointEq(start, goals) ? 0 : null;
     let bestCost = goalIndex !== null ? 0 : Infinity;
@@ -205,7 +200,7 @@ export function runMaRrtStar(
         // new_state가 이미 트리에 있으면 no-op — paper의 set-union 줄이 duplicate를
         // parent edge에 대해 무엇을 의미하는지 말하지 않고, 트리로 남기는 유일한 읽기다.
         const newState = seg.cells.map((c) => c[c.length - 1]);
-        if (seg.cells[0].length === 1 || indexOf.has(keyOf(newState))) continue;
+        if (seg.cells[0].length === 1 || indexOf.has(jointKey(newState))) continue;
 
         // NEAR 반지름: r_n = max{γ(log n/n)^(1/d), m}. n은 삽입 전 |V|. 1/64 격자
         // 양자화는 libm log/pow의 ULP 차이를 삼킨다.
@@ -242,7 +237,7 @@ export function runMaRrtStar(
         parents.push(bestParent);
         segments.push(bestSeg);
         segCosts.push(bestSegCost);
-        indexOf.set(keyOf(newState), newIdx);
+        indexOf.set(jointKey(newState), newIdx);
         emit({event: "node_expanded", state: flat(newState), cost: costNew});
 
         // Rewiring (Alg 2 lines 18–25): near 노드가 새 노드를 통해 더 싸게 도달하면

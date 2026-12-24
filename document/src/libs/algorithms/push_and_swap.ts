@@ -1,5 +1,7 @@
 import {GridMap} from "../grid";
 import {Cell, TraceEvent} from "../trace/types";
+import {cellEq, cellKey} from "./cells";
+import {bfsParent, move, Move, neighborsOf, occupant, pathTo, PushSim} from "./push_moves";
 
 // 브라우저 라이브 데모용 Push and Swap. python/mrmp/search/push_and_swap.py의 정확한
 // 미러 — 고정 이웃 순서(up/down/left/right, wait self-loop는 이 알고리즘의 액션이
@@ -7,99 +9,10 @@ import {Cell, TraceEvent} from "../trace/types";
 // 구멍 선택과 후보 반복이 언어 간에 일치한다. 시각화용이 아니라 parity 검증의 한 축이다
 // (scripts/check-engine-parity.mjs).
 
-// 실행된 이동 하나 (agent, from, to) — swap이 rollback을 위해 기록하는 단위.
-type Move = [number, Cell, Cell];
-
-interface Sim {
-    // 자유 셀 판정. 경계 밖은 자유 셀 집합에 애초부터 없다 (Python의 frozenset 멤버십과 동일).
-    free: (c: Cell) => boolean;
-    // 현재 배정(agent index → 셀)과 목표 배정.
-    A: Cell[];
-    T: Cell[];
-    // 이미 goal에 도착한 agent들의 goal 셀 집합 — push의 hole 찾기 BFS는 이 셀들을 벽으로 본다.
+interface Sim extends PushSim {
+    // 이미 goal에 도착한 agent들의 goal 셀. push가 빈 셀을 찾을 때 벽으로 본다.
     U: Set<string>;
-    // 실행 기록. 이동마다 새 배정이 append되고, swap rollback은 이 목록을 자른다.
-    Pi: Cell[][];
-    // 모든 shortest-path/hole BFS 호출의 dequeue 총합 — 이 알고리즘엔 자체 search
-    // frontier가 없으니 expanded_nodes metric이 곧 이것이다.
-    expandedNodes: number;
 }
-
-const ck = (c: Cell): string => `${c[0]},${c[1]}`;
-const cellEq = (a: Cell, b: Cell): boolean => a[0] === b[0] && a[1] === b[1];
-
-// 고정 순서 4-이웃. Python의 _nbrs(free, c)와 동일한 순서다.
-const nbrs = (sim: Sim, c: Cell): Cell[] => {
-    const out: Cell[] = [];
-    for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
-        const n: Cell = [c[0] + dr, c[1] + dc];
-        if (sim.free(n)) out.push(n);
-    }
-    return out;
-};
-
-// 셀을 점유하는 agent의 index (배정은 단사), 없으면 null.
-const occupant = (sim: Sim, c: Cell): number | null => {
-    for (let i = 0; i < sim.A.length; i++) if (cellEq(sim.A[i], c)) return i;
-    return null;
-};
-
-// 한 행동: agent가 빈 자유 셀 to로 한 칸 옮기고 새 배정이 Pi에 붙는다. 투기적 swap
-// 후보 안에서는 지역 segment에도 기록돼 시도 전체를 되돌릴 수 있다.
-const move = (sim: Sim, segment: Move[] | null, agent: number, to: Cell): void => {
-    const frm = sim.A[agent];
-    // 모든 호출 지점이 구성하는 불변식 — 검사하고 위반 시 던진다(복구하지 않는다).
-    if (cellEq(frm, to) || !sim.free(to) || occupant(sim, to) !== null) {
-        throw new Error("push_and_swap: move invariant violated");
-    }
-    sim.A[agent] = to;
-    sim.Pi.push([...sim.A]);
-    if (segment !== null) segment.push([agent, frm, to]);
-};
-
-interface BfsResult {
-    // 삽입 순서 = BFS 인입 순서 = dequeue 순서. Python의 parent dict가 parent 지도와
-    // 순서 목록 역할을 겸하므로, 여기서는 순서 배열을 명시적으로 따로 둔다.
-    order: Cell[];
-    parent: Map<string, Cell | null>;
-}
-
-// SHORTEST_PATH와 hole 찾기 공용 BFS — blocked를 피해 고정 이웃 순서로 돈다.
-const bfsParent = (sim: Sim, start: Cell, blocked: Set<string>): BfsResult => {
-    const res: BfsResult = {order: [], parent: new Map()};
-    if (blocked.has(ck(start))) return res;  // 빈 BFS — 확장은 0으로 계산된다
-    res.order.push(start);
-    res.parent.set(ck(start), null);
-    const queue: Cell[] = [start];
-    let head = 0;
-    while (head < queue.length) {
-        const c = queue[head++];
-        for (const n of nbrs(sim, c)) {
-            if (res.parent.has(ck(n)) || blocked.has(ck(n))) continue;
-            res.parent.set(ck(n), c);
-            res.order.push(n);
-            queue.push(n);
-        }
-    }
-    // 모든 인입 셀은 정확히 한 번 dequeue되므로 order.length가 이 호출의 확장 수다.
-    sim.expandedNodes += res.order.length;
-    return res;
-};
-
-// 정적 BFS 최단경로 start → goal (도달 불가면 null). parent 체인을 거슬러 복원한다.
-const pathTo = (sim: Sim, start: Cell, goal: Cell): Cell[] | null => {
-    const res = bfsParent(sim, start, new Set());
-    if (!res.parent.has(ck(goal))) return null;
-    const out: Cell[] = [];
-    let cur: Cell = goal;
-    for (;;) {
-        out.push(cur);
-        const p = res.parent.get(ck(cur))!;  // root의 parent는 null — 그 전까진 항상 존재
-        if (p === null) break;
-        cur = p;
-    }
-    return out.reverse();
-};
 
 // 알고리즘 2(PUSH): r을 A[r]에서 T[r]까지 정적 최단경로를 따라 걷히고, 경로를 막는
 // 점유자는 chain-push로 가장 가까운 빈 셀에 밀어 넣는다. hole 찾기 BFS의 blocked 집합은
@@ -121,7 +34,7 @@ const push = (sim: Sim, r: number): boolean => {
         // 못 한다. 아니면 인입 순서상 첫 빈 셀이 hole이고 chain의 점유자들이 r에서 먼 쪽부터
         // 한 칸씩 hole을 향해 밀린다.
         const blocked = new Set<string>(sim.U);
-        blocked.add(ck(sim.A[r]));
+        blocked.add(cellKey(sim.A[r]));
         if (!chainPush(sim, null, v, blocked)) return false;
     }
     return true;
@@ -144,7 +57,7 @@ const chainPush = (sim: Sim, segment: Move[] | null, blocker: Cell, blocked: Set
     let cur: Cell = vEmpty;
     for (;;) {
         chain.push(cur);
-        const p = res.parent.get(ck(cur))!;
+        const p = res.parent.get(cellKey(cur))!;
         if (p === null) break;
         cur = p;
     }
@@ -193,7 +106,7 @@ const swap = (sim: Sim, r: number): boolean => {
             move(sim, null, who, frm);
         }
         // 맞바꿔 쫓겨난 s가 이미 goal에 있던 agent면(U) 둘 다 제자리로 돌려보낸다.
-        if (sim.U.has(ck(sim.T[s]))) return resolve(sim, r, s);
+        if (sim.U.has(cellKey(sim.T[s]))) return resolve(sim, r, s);
         return true;
     }
     return false;
@@ -213,14 +126,14 @@ const multipush = (sim: Sim, segment: Move[], r: number, s: number, v: Cell): bo
     }
     const lead = r, follow = s;
     let adjacent = false;
-    for (const n of nbrs(sim, sim.A[lead])) if (cellEq(n, sim.A[follow])) adjacent = true;
+    for (const n of neighborsOf(sim, sim.A[lead])) if (cellEq(n, sim.A[follow])) adjacent = true;
     if (!adjacent) return false;  // 방어적 — 구성상 짝은 인접해 있다
     let i = 0;  // p가 A[lead]에서 시작하니 lead의 index는 0
     while (!cellEq(sim.A[lead], v)) {
         const w = p[i + 1];
         const a = occupant(sim, w);
         if (a !== null && a !== follow) {
-            if (!chainPush(sim, segment, w, new Set([ck(sim.A[lead]), ck(sim.A[follow])]))) return false;
+            if (!chainPush(sim, segment, w, new Set([cellKey(sim.A[lead]), cellKey(sim.A[follow])]))) return false;
         }
         move(sim, segment, lead, w);
         i += 1;
@@ -228,7 +141,7 @@ const multipush = (sim: Sim, segment: Move[], r: number, s: number, v: Cell): bo
         if (occupant(sim, vacated) === null) move(sim, segment, follow, vacated);
     }
     let stillAdjacent = false;
-    for (const n of nbrs(sim, sim.A[r])) if (cellEq(n, sim.A[s])) stillAdjacent = true;
+    for (const n of neighborsOf(sim, sim.A[r])) if (cellEq(n, sim.A[s])) stillAdjacent = true;
     return cellEq(sim.A[r], v) && stillAdjacent;
 };
 
@@ -238,14 +151,14 @@ const multipush = (sim: Sim, segment: Move[], r: number, s: number, v: Cell): bo
 // 짝을 맞바꾼다 — 이 이동들은 Pi에 직행하고 그 앞 segment만 가역이다.
 const clearAndSwap = (sim: Sim, segment: Move[], r: number, s: number): boolean => {
     const v = sim.A[r], w1 = sim.A[s];
-    const nbrsV = nbrs(sim, v);
+    const nbrsV = neighborsOf(sim, v);
     let adjacent = false;
     for (const n of nbrsV) if (cellEq(n, w1)) adjacent = true;
     if (!adjacent) return false;
     for (const w2 of nbrsV.filter((w) => !cellEq(w, w1))) {
         if (occupant(sim, w2) !== null && !clearCell(sim, segment, w2)) continue;
-        const nbrsW1 = nbrs(sim, w1);
-        for (const w4 of nbrsW1.filter((w) => !cellEq(w, v) && nbrs(sim, w2).some((x) => cellEq(x, w)))) {
+        const nbrsW1 = neighborsOf(sim, w1);
+        for (const w4 of nbrsW1.filter((w) => !cellEq(w, v) && neighborsOf(sim, w2).some((x) => cellEq(x, w)))) {
             if (occupant(sim, w4) !== null && !clearCell(sim, segment, w4)) continue;
             // w4를 비우는 동작이 이미 비워 둔 w2를 다시 채울 수 있다 — 밀려난 점유자의 첫 빈
             // 이웃이 하필 방금 비운 그 w2인 경우(3명 이상에서 도달 가능). 이 시도는 다른 clear
@@ -265,7 +178,7 @@ const clearAndSwap = (sim: Sim, segment: Move[], r: number, s: number): boolean 
 // vertex 하나 비우기: 점유자가 고정 순서상 자기 첫 빈 이웃으로 한 칸 물러난다.
 // 빈 이웃이 없으면 이 swap 후보는 실패다.
 const clearCell = (sim: Sim, segment: Move[], x: Cell): boolean => {
-    for (const n of nbrs(sim, x)) {
+    for (const n of neighborsOf(sim, x)) {
         if (occupant(sim, n) === null) {
             const a = occupant(sim, x);
             if (a === null) throw new Error("push_and_swap: clearCell on an empty cell");  // 호출자는 점유된 셀에서만 부른다
@@ -307,8 +220,8 @@ export function runPushAndSwap(
     const goals = tasks.map(([, g]) => [g[0], g[1]] as Cell);
     // 배정은 정의상 단사이고 모든 관련 셀은 통과 가능해야 한다. 위반 입력은 이 문제의
     // 인스턴스가 아니다 — 계획 없음으로 정직하게 보고한다.
-    if (new Set(starts.map(ck)).size < starts.length
-        || new Set(goals.map(ck)).size < goals.length
+    if (new Set(starts.map(cellKey)).size < starts.length
+        || new Set(goals.map(cellKey)).size < goals.length
         || [...starts, ...goals].some((c) => !free(c))) {
         emit({event: "planning_finished", success: false,
             metrics: {expanded_nodes: 0, makespan: 0, sum_of_costs: 0}});
@@ -329,7 +242,7 @@ export function runPushAndSwap(
                 return events;
             }
         }
-        sim.U.add(ck(sim.T[r]));
+        sim.U.add(cellKey(sim.T[r]));
     }
 
     // full-horizon 시공간 경로: paths[k][t]는 시각 t에 agent k가 차지하는 셀. U의

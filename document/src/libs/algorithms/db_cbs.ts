@@ -1,5 +1,7 @@
 import {GridMap} from "../grid";
 import {Cell, TraceEvent} from "../trace/types";
+import {cellEq, cellLt, manhattan, occupiedAt} from "./cells";
+import {byCostThenSeq, MinHeap} from "./min_heap";
 
 // 브라우저 라이브 데모용 db-CBS. python/mrmp/kinodynamic/db_cbs.py의 정확한 미러 —
 // 상태가 (cell, velocity)인 저수준 A*(정수 속도 격자, 축별 가속 1)와 CBS high level을
@@ -78,59 +80,6 @@ interface CtEntry {
     seq: number;
     node: CtNode;
 }
-
-// (cost, seq) lexicographic min-heap — high level constraint tree queue.
-class CtHeap {
-    private a: CtEntry[] = [];
-
-    get size(): number { return this.a.length }
-
-    push(n: CtEntry): void {
-        const a = this.a;
-        a.push(n);
-        let i = a.length - 1;
-        while (i > 0) {
-            const p = (i - 1) >> 1;
-            if (this.less(a[i], a[p])) {
-                [a[i], a[p]] = [a[p], a[i]];
-                i = p;
-            } else break;
-        }
-    }
-
-    pop(): CtEntry {
-        const a = this.a;
-        const top = a[0];
-        const last = a.pop()!;
-        if (a.length > 0) {
-            a[0] = last;
-            let i = 0;
-            for (;;) {
-                const l = 2 * i + 1, r = l + 1;
-                let m = i;
-                if (l < a.length && this.less(a[l], a[m])) m = l;
-                if (r < a.length && this.less(a[r], a[m])) m = r;
-                if (m === i) break;
-                [a[i], a[m]] = [a[m], a[i]];
-                i = m;
-            }
-        }
-        return top;
-    }
-
-    private less(x: CtEntry, y: CtEntry): boolean {
-        return x.cost !== y.cost ? x.cost < y.cost : x.seq < y.seq;
-    }
-}
-
-const cellEq = (a: Cell, b: Cell): boolean => a[0] === b[0] && a[1] === b[1];
-// Cell의 정렬 순서 — conflict 선택의 tie-break (row, 그다음 col).
-const cellLt = (a: Cell, b: Cell): boolean => a[0] !== b[0] ? a[0] < b[0] : a[1] < b[1];
-const manhattan = (a: Cell, b: Cell): number => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]);
-
-// 도착 후에도 그 셀을 계속 점유하는 Python과 동일한 stay-at-goal 점유 판정.
-const occupiedAt = (path: Cell[], t: number): Cell =>
-    t < path.length ? path[t] : path[path.length - 1];
 
 export function runDbCbs(
     map: GridMap,
@@ -347,7 +296,7 @@ export function runDbCbs(
         }
 
         // best-first CT queue: sum-of-arrival-steps 최소순, 동률은 생성 순서.
-        const queue = new CtHeap();
+        const queue = new MinHeap<CtEntry>(byCostThenSeq);
         let rootCost = 0;
         for (const p of rootPaths) rootCost += p.length - 1;
         let counter = 0;
