@@ -1,4 +1,4 @@
-"""winPIBT — Okumura, Tamura & Défago (IJCAI 2019, arXiv:1905.10149).
+"""winPIBT — Okumura, Tamura & Défago (IJCAI-20 MAPF workshop, arXiv:1905.10149).
 
 The decentralized branch's second member: PIBT generalized along the TIME WINDOW.
 PIBT decides one cell per timestep; winPIBT lets every agent hold a whole

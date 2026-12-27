@@ -32,8 +32,8 @@ const SearchPlanning = () => {
                     </p>
                     <p>
                         Within each section the algorithms differ in how strongly they couple the agents, that is, how far they
-                        plan the agents together instead of separately. The pages in this section run from decoupled to coupled
-                        methods and then to hybrid methods.
+                        plan the agents together instead of separately. The pages in this section cover decoupled methods, then the coupled
+                        method, then CBS.
                     </p>
                 </>}
                 ko={<>
@@ -44,7 +44,7 @@ const SearchPlanning = () => {
                     </p>
                     <p>
                         같은 섹션 안에서도 agent들을 얼마나 결합하는지, 즉 따로 계획하는지 함께 계획하는지가 알고리즘마다 다르다.
-                        이 섹션은 decoupled 방법에서 시작해 coupled 방법을 거쳐 hybrid 방법으로 이어진다.
+                        이 섹션은 decoupled 방법, coupled 방법, CBS의 순서로 다룬다.
                     </p>
                 </>}
             />
@@ -100,7 +100,7 @@ const SearchPlanning = () => {
             />
             <MultiCorridorPriority/>
 
-            <h2>{t("Decoupled, Coupled, and Hybrid Methods", "Decoupled, coupled, hybrid 방법")}</h2>
+            <h2>{t("Decoupled Methods, Coupled Methods, and CBS", "Decoupled 방법, coupled 방법, CBS")}</h2>
             <T
                 en={<>
                     <ul>
@@ -117,9 +117,10 @@ const SearchPlanning = () => {
                             but the search becomes infeasible beyond a few agents. It serves here as a baseline for the other methods.
                         </li>
                         <li>
-                            <strong>Hybrid: CBS.</strong> Conflict-Based Search plans each agent separately (low level). When it
+                            <strong>CBS.</strong> Like a coupled method it returns optimal solutions, but each of its
+                            pathfinding searches is for a single agent, as in a decoupled method. Conflict-Based Search plans each agent separately (low level). When it
                             finds a conflict, it branches on constraints of the form "agent <InlineMath math="i"/> may not be at{" "}
-                            <InlineMath math="v"/> at time <InlineMath math="t"/>" (high level). It is optimal and considers
+                            <InlineMath math="v"/> at time <InlineMath math="t"/>" (high level). It considers
                             interactions only between agents that conflict. <strong>RHCR</strong> applies a solver such as CBS to a
                             limited time window and replans repeatedly.
                         </li>
@@ -139,9 +140,10 @@ const SearchPlanning = () => {
                             넘어도 탐색이 불가능해진다. 여기서는 다른 방법과 비교하는 baseline으로 쓴다.
                         </li>
                         <li>
-                            <strong>Hybrid (CBS).</strong> Conflict-Based Search는 agent를 따로 계획하고(low level), conflict를
+                            <strong>CBS.</strong> coupled 방법처럼 최적해를 구하지만, 경로 탐색은 decoupled 방법처럼 agent 하나씩
+                            한다. Conflict-Based Search는 agent를 따로 계획하고(low level), conflict를
                             발견하면 "agent <InlineMath math="i"/>는 시각 <InlineMath math="t"/>에 <InlineMath math="v"/>에 있을 수
-                            없다"와 같은 제약으로 분기한다(high level). 최적해를 보장하면서, 실제로 충돌한 agent 사이의 상호작용만
+                            없다"와 같은 제약으로 분기한다(high level). 실제로 충돌한 agent 사이의 상호작용만
                             고려한다. <strong>RHCR</strong>은 CBS 같은 solver를 제한된 time window에 적용하고 다시 계획하기를 반복한다.
                         </li>
                     </ul>

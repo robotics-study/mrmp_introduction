@@ -13,8 +13,8 @@
 
 namespace mrmp::search {
 
-// RHCR — Rolling-Horizon Collision Resolution, the search branch's hybrid axis folded
-// into time itself.
+// RHCR — Rolling-Horizon Collision Resolution: a Windowed MAPF solver re-run on a
+// rolling window.
 //
 // Li, Tinka, Kiesel, Durham, Kumar & Koenig (AAAI-21), "Lifelong Multi-Agent Path
 // Finding in Large-Scale Warehouses" (arXiv:2005.07371): stop resolving collisions over

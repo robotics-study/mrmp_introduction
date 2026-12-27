@@ -182,7 +182,7 @@ const CHECKS = [
             {map: "open01", name: "open01_swap", agents: [[[10, 2], [10, 16]], [[10, 16], [10, 2]]]},
         ],
     },
-    // rhcr 은 search 섹션의 hybrid 이 시간축으로 접힌 것 — window 달린 CBS 를 매 주기 다시 굴린다.
+    // rhcr 은 window 달린 CBS 를 매 주기 다시 굴린다.
     // metric에 makespan 이 exact 로 비교되는 건 decentralized 섹션과 같은 이유: 실행된 trajectory가
     // 결과이고 cost 는 첫 도착(flowtime)의 합이다. corridor01_head_on 은 어떤 window에서도
     // 실패하지만 스텝마다 전체 replanning이라 트레이스가 터져 수출 목록에 없다 — 부정은 테스트만 고정.

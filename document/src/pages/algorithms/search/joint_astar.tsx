@@ -49,7 +49,7 @@ const JointAStar = () => {
                     who moves. This is <em>joint-space A*</em>. It returns sum-of-costs optimal plans, but its
                     state space is <InlineMath math="|V|^k"/>. No single paper introduced it. It is A* (Hart,
                     Nilsson & Raphael, 1968) applied directly to the product graph, and it serves as the
-                    coupled baseline for the decoupled and hybrid methods.
+                    coupled baseline for the decoupled methods and CBS.
                 </p>}
                 ko={<p>
                     이전 페이지는 단일 로봇 planner에 <strong>순서</strong>를 더해 여러 대를 계획했다. 대신
@@ -58,7 +58,7 @@ const JointAStar = () => {
                     A*를 한 번 돌린다. 누가 기다리고 누가 움직일지는 탐색이 정한다. 이것이{" "}
                     <strong>joint-space A*</strong>다. sum-of-costs 최적해를 주지만 상태 공간의 크기가{" "}
                     <InlineMath math="|V|^k"/>다. 이 방법을 처음 제안한 논문이 따로 있지는 않다. A*(Hart, Nilsson
-                    & Raphael, 1968)를 product graph에 그대로 적용한 것이며, decoupled와 hybrid 방법을 비교할 때
+                    & Raphael, 1968)를 product graph에 그대로 적용한 것이며, decoupled 방법과 CBS를 비교할 때
                     기준이 되는 coupled baseline이다.
                 </p>}
             />

@@ -14,7 +14,7 @@
 
 namespace mrmp::decentralized {
 
-// winPIBT — Okumura, Tamura & Défago (IJCAI 2019). The decentralized branch's second
+// winPIBT — Okumura, Tamura & Défago (IJCAI-20 MAPF workshop). The decentralized branch's second
 // member: PIBT generalized along the TIME WINDOW. PIBT decides one cell per
 // timestep; winPIBT lets every agent hold a whole provisional space-time path Π_i and
 // extend it w steps ahead at a time, securing the steps one by one in priority order.
