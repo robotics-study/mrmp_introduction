@@ -7,7 +7,7 @@ and a failed inheritance backtracks. No plan exists before it happens. winPIBT
 (Okumura, Tamura & Défago, IJCAI 2019) generalizes that scheme along the time
 axis: each agent holds a provisional space-time path, secures its steps one by one
 in priority order, and pulls occupants forward (retroactively, step by step)
-before stepping onto their cell; window w = 1 collapses back to PIBT's per-cell game.
+before stepping onto their cell; window w = 1 is similar to PIBT.
 
 Both members are centralized simulations of decentralized behavior — the
 label for this whole branch until a radio-range demo exists."""

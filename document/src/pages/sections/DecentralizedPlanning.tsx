@@ -107,7 +107,7 @@ const DecentralizedPlanning = () => {
                     step at a time as described above. It is easiest to follow after Push and Rotate, because the demos use the
                     same maps (<code>open01</code>, <code>pocket01</code>, <code>corridor01</code>) and the results can be compared
                     directly. <strong>winPIBT</strong> adds a time window. Each agent reserves its path up to{" "}
-                    <InlineMath math="w"/> steps ahead. With <InlineMath math="w = 1"/> it behaves like PIBT, and with a larger
+                    <InlineMath math="w"/> steps ahead. With <InlineMath math="w = 1"/> it is similar to PIBT, and with a larger
                     window it becomes closer to prioritized planning. The next section, kinodynamic planning, returns to complete
                     plans and adds limits on velocity and acceleration.
                 </p>}
@@ -116,7 +116,7 @@ const DecentralizedPlanning = () => {
                     설명한 방식으로 한 스텝씩 결정한다. Push and Rotate를 먼저 읽으면 이해하기 쉽다. demo에서 같은
                     맵(<code>open01</code>, <code>pocket01</code>, <code>corridor01</code>)을 쓰므로 결과를 바로 비교할 수 있다.{" "}
                     <strong>winPIBT</strong>는 여기에 time window를 더한 알고리즘이다. 각 agent가 최대{" "}
-                    <InlineMath math="w"/>스텝 앞까지 경로를 예약한다. <InlineMath math="w = 1"/>이면 PIBT처럼 동작하고, window가
+                    <InlineMath math="w"/>스텝 앞까지 경로를 예약한다. <InlineMath math="w = 1"/>이면 PIBT와 비슷하고, window가
                     커질수록 prioritized planning에 가까워진다. 다음 섹션인 kinodynamic planning은 다시 전체 계획을 세우고 속도와 가속도
                     한계를 더한다.
                 </p>}

@@ -21,7 +21,7 @@ and a benchmark matrix. Single-robot navigation lives in the sibling repo naviga
 ![CMake](https://img.shields.io/badge/CMake-%E2%89%A53.20-064F8C.svg)
 ![Tests](https://img.shields.io/badge/tests-200%20py%20%2B%20193%20cpp-brightgreen.svg)
 
-| CBS (2015) | MA-RRT* (2013) | PIBT (2022) | db-CBS (2023) |
+| CBS (2015) | MA-RRT* (2013) | PIBT (2022) | db-CBS (2024) |
 |:---:|:---:|:---:|:---:|
 | ![CBS](.github/assets/cbs-open01_swap.gif) | ![MA-RRT*](.github/assets/ma_rrt_star-maze01_two.gif) | ![PIBT](.github/assets/pibt-open01_cross.gif) | ![db-CBS](.github/assets/db_cbs-corridor01_head_on_timed.gif) |
 
@@ -53,7 +53,7 @@ C++/Python 소스, 원 논문 링크가 있다.
 | [Joint-Space A*](https://robotics-study.github.io/mrmp_introduction/algo/joint_astar) — 관행적 baseline | [CBS](https://robotics-study.github.io/mrmp_introduction/algo/cbs) — Sharon et al. 2015 | [RHCR](https://robotics-study.github.io/mrmp_introduction/algo/rhcr) — Li et al. 2021 |
 | [MA-RRT*](https://robotics-study.github.io/mrmp_introduction/algo/ma_rrt_star) — Čáp et al. 2013 | [sRRT](https://robotics-study.github.io/mrmp_introduction/algo/subdimensional_rrt) — Wagner et al. 2012 | [dRRT](https://robotics-study.github.io/mrmp_introduction/algo/drrt) — Solovey et al. 2016 |
 | [dRRT*](https://robotics-study.github.io/mrmp_introduction/algo/drrt_star) — Shome et al. 2020 | [PIBT](https://robotics-study.github.io/mrmp_introduction/algo/pibt) — Okumura et al. 2022 | [winPIBT](https://robotics-study.github.io/mrmp_introduction/algo/winpibt) — Okumura et al. 2020 |
-| [MAPF-POST](https://robotics-study.github.io/mrmp_introduction/algo/mapf_post) — Hönig et al. 2016 | [db-CBS](https://robotics-study.github.io/mrmp_introduction/algo/db_cbs) — Moldagalieva et al. 2023 | |
+| [MAPF-POST](https://robotics-study.github.io/mrmp_introduction/algo/mapf_post) — Hönig et al. 2016 | [db-CBS](https://robotics-study.github.io/mrmp_introduction/algo/db_cbs) — Moldagalieva et al. 2024 | |
 
 > 사이트 소스는 `document/` (React + Vite SPA). `main` 에 push 되면 GitHub Actions 가
 > 빌드해 GitHub Pages 로 배포한다 (`.github/workflows/deploy.yml`).
@@ -93,7 +93,7 @@ C++/Python 소스, 원 논문 링크가 있다.
 
 **sampling**: MA-RRT*와 sRRT는 격자(`DiscreteSpace`) 위에서, dRRT와 dRRT*는 연속 공간(`ContinuousSpace`) 위에서 구현했다. 연속 공간에서는 같은 격자 맵을 쓰되 robot을 반지름이 있는 disc로 다룬다. dRRT*는 dRRT의 개별 roadmap을 PRM* connection radius로 만들고, rewiring과 branch-and-bound를 더해 asymptotic optimality를 얻는다.
 
-**decentralized**: PIBT는 전체 경로를 미리 계획하지 않고, 매 스텝 priority inheritance로 다음 칸을 정한다. 폭 1 통로에서는 deadlock에 빠질 수 있다. winPIBT는 여기에 time window w를 더했다. w=1이면 PIBT와 같고, window가 커질수록 prioritized planning에 가까워진다.
+**decentralized**: PIBT는 전체 경로를 미리 계획하지 않고, 매 스텝 priority inheritance로 다음 칸을 정한다. 폭 1 통로에서는 deadlock에 빠질 수 있다. winPIBT는 여기에 time window w를 더했다. w=1이면 PIBT와 비슷하고, window가 커질수록 prioritized planning에 가까워진다.
 
 **kinodynamic**: MAPF-POST는 CBS가 찾은 이산 계획을 Temporal Plan Graph로 바꾸고, 속도 한계를 지키는 가장 빠른 실행 스케줄을 구한다. db-CBS는 low-level 탐색을 (cell, velocity) 상태 위의 A*로 바꿔 가속도 제약을 직접 다루며, discontinuity bound δ를 줄여 가며 반복한다.
 

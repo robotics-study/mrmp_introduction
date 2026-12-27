@@ -49,8 +49,8 @@ const Winpibt = () => {
                     workshop) extends PIBT with a time window. Each agent keeps a provisional path{" "}
                     <InlineMath math="\Pi_i"/> and extends it up to{" "}
                     <InlineMath math="w"/> steps ahead. The new steps are secured one by one in priority order, and an agent may
-                    not reserve further ahead than agents of higher priority have. With <InlineMath math="w = 1"/> this is
-                    essentially PIBT. As the window grows, agents fix more of their paths in advance, and the behavior becomes
+                    not reserve further ahead than agents of higher priority have. With <InlineMath math="w = 1"/> the
+                    algorithm is similar to PIBT. As the window grows, agents fix more of their paths in advance, and the behavior becomes
                     closer to prioritized planning. A larger window is not always better: the swap on <code>pocket01</code>{" "}
                     succeeds for <InlineMath math="w \le 2"/> and fails for <InlineMath math="w \ge 3"/>.
                 </p>}
@@ -59,7 +59,7 @@ const Winpibt = () => {
                     대기나 우회가 생긴다. winPIBT(Okumura, Tamura, Défago, IJCAI-20 MAPF workshop)는 PIBT에 time window를 더한
                     알고리즘이다. 각 agent는 provisional path <InlineMath math="\Pi_i"/>를 두고 최대{" "}
                     <InlineMath math="w"/>스텝 앞까지 연장한다. 새 스텝은 우선순위 순서로 하나씩 확보하며, 우선순위가 높은
-                    agent보다 더 먼 시각까지 예약할 수는 없다. <InlineMath math="w = 1"/>이면 사실상 PIBT와 같다. window가 커질수록
+                    agent보다 더 먼 시각까지 예약할 수는 없다. <InlineMath math="w = 1"/>이면 PIBT와 비슷하다. window가 커질수록
                     경로를 더 멀리까지 미리 고정하므로 prioritized planning에 가까워진다. window가 크다고 항상 좋은 것은 아니다.{" "}
                     <code>pocket01</code>의 맞교환은 <InlineMath math="w \le 2"/>에서 성공하고{" "}
                     <InlineMath math="w \ge 3"/>에서 실패한다.
@@ -351,8 +351,8 @@ while some agent is not on its goal and the budget holds:
                 "Live winpibt sandbox. Draw walls, drag endpoints or add agents to re-plan and replay. The chip changes the window w",
                 "라이브 winpibt sandbox. 벽을 그리거나 endpoint를 끌거나 agent를 추가하면 다시 계획하고 재생한다. 칩으로 window w를 바꾼다",
             )} windowHint={{
-                en: "Time window w. Each agent reserves up to w steps ahead (w = 1 behaves like PIBT)",
-                ko: "Time window w. 각 agent가 최대 w스텝 앞까지 예약한다 (w = 1이면 PIBT처럼 동작한다)",
+                en: "Time window w. Each agent reserves up to w steps ahead (w = 1 is similar to PIBT)",
+                ko: "Time window w. 각 agent가 최대 w스텝 앞까지 예약한다 (w = 1이면 PIBT와 비슷하다)",
             }} presets={PRESETS} run={runLive}/>
 
             <h2>Implementation</h2>

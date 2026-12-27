@@ -115,9 +115,9 @@ export const ALGO_BLURBS: AlgoBlurb[] = [
     {
         slug: "winpibt",
         blurb: {
-            en: "PIBT with a time window. Each agent reserves its path up to w steps ahead. w = 1 behaves like PIBT, and a " +
+            en: "PIBT with a time window. Each agent reserves its path up to w steps ahead. w = 1 is similar to PIBT, and a " +
                 "larger window becomes closer to prioritized planning.",
-            ko: "PIBT에 time window를 더한 알고리즘이다. 각 agent가 최대 w스텝 앞까지 경로를 예약한다. w = 1이면 PIBT처럼 동작하고, " +
+            ko: "PIBT에 time window를 더한 알고리즘이다. 각 agent가 최대 w스텝 앞까지 경로를 예약한다. w = 1이면 PIBT와 비슷하고, " +
                 "window가 커질수록 prioritized planning에 가까워진다.",
         },
     },

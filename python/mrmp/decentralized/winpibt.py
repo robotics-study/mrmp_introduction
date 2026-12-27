@@ -30,7 +30,7 @@ agent on its goal at once):
   still occupies a cell on the incoming path gets pulled forward by inheritance before
   that step is ever secured. Rotations need no special case: an agent whose own path
   already covers the contested step simply is not an inheritance target (ℓ_j ≥ τ).
-* w = 1 collapses to PIBT's per-cell priority inheritance; large w approaches prioritized
+* w = 1 is similar to PIBT; large w approaches prioritized
   planning. The window is this branch's coupling axis as a single parameter.
 
 Pinned degrees of freedom (the paper leaves these free or random; identical here in

@@ -1,7 +1,7 @@
 # winPIBT (Okumura, Tamura & Défago 2019): PIBT의 time window 일반화 — 매 스텝 칸 하나를 정하는 대신
 # 각 agent가 window 크기 w만큼 시간-칸 예약 경로를 확보하고, 그 경로는 다른 agent들의 예약과 disentangled
 # 조건을 유지한다. w=1은 PIBT처럼 한 칸씩 정한다. window 파라미터 하나가 PIBT와 prioritized planning 사이의 동작을 정한다:
-# 작으면 PIBT(window 1)로 돌아가고, 크면 prioritized planning(전체 경로 사전 예약)으로 가까워진다.
+# window 1이면 PIBT와 비슷하고, 크면 prioritized planning(전체 경로 사전 예약)으로 가까워진다.
 # budget 하나는 PIBT와 같은 관례 — dodgeable 조건을 위반한 맵에서는 영원히 deadlock에 빠진다.
 algorithm: winpibt
 section: decentralized
@@ -23,7 +23,7 @@ params:
     min: 1
     description: >-
       Fixed planning window w ≥ 1 (the paper fixes w_i(t) to a constant). Each decision extends the
-      agent's provisional path to t + w; w = 1 collapses to PIBT-style per-cell priority inheritance, large w
+      agent's provisional path to t + w; w = 1 is similar to PIBT, large w
       approaches prioritized planning — the whole branch's coupling axis becomes one parameter. The
       pocket scenario depends on the window: at w ≤ 2 the low-priority agent reaches the pocket entrance
       before it gets reserved and the swap succeeds; at w ≥ 3 the high-priority agent's greedy window

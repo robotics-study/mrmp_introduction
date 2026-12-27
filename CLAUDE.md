@@ -10,7 +10,7 @@ Multi-robot planning 알고리즘 구현체와 demo 모음. 네 갈래(search-ba
 |---|---|---|
 | `search` | Prioritized A*, Push and Swap, Push and Rotate, Joint-space A*, CBS, RHCR | `MultiAgentPlanner` |
 | `sampling` | MA-RRT*, sRRT, dRRT, dRRT* | `MultiAgentPlanner` — MA-RRT*는 논문의 자체 이산화(G-RRT*)로, sRRT는 individual policy(BFS tree)가 격자에서 정확히 구성되므로 `DiscreteSpace` 위에서 구현. dRRT는 연속 configuration space용 새 capability `ContinuousSpace`(같은 raster + disc robot) 위에서 구현 |
-| `decentralized` | PIBT, winPIBT | `MultiAgentPlanner` — `DiscreteSpace` 위에서 스텝마다 priority inheritance로 다음 칸을 정한다. winPIBT는 time window w를 더한 것으로 w=1이면 PIBT와 같고, window가 커질수록 prioritized planning에 가까워진다. trace는 planning_started + agent별 path_found(full-horizon) + planning_finished |
+| `decentralized` | PIBT, winPIBT | `MultiAgentPlanner` — `DiscreteSpace` 위에서 스텝마다 priority inheritance로 다음 칸을 정한다. winPIBT는 time window w를 더한 것으로 w=1이면 PIBT와 비슷하고, window가 커질수록 prioritized planning에 가까워진다. trace는 planning_started + agent별 path_found(full-horizon) + planning_finished |
 | `kinodynamic` | MAPF-POST, db-CBS | `MultiAgentPlanner` — MAPF-POST는 후처리기로, CBS의 이산 계획을 TPG→STN으로 바꿔 가장 빠른 실행 스케줄을 구한다. db-CBS는 low-level 탐색이 (cell, velocity) 상태 위의 A*다. MAPF-POST의 trace는 planning_started(vmax) + agent별 schedule_found(cells/times — 시각이 스텝을 대신한다) + planning_finished |
 
 새 알고리즘은 아래 계보 순서에서 자기 위치에 끼워 넣는다. 각 갈래 안에서는 decoupled/priority → coupled → hybrid 순이다.

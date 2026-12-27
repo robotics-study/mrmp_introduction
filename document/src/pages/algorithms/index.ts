@@ -212,8 +212,8 @@ const data: IAlgoData[] = [
         ],
     },
     // 같은 갈래의 두 번째 회원 — 스텝별 priority inheritance를 time window로 일반화한다. 각 agent가 provisional
-    // space-time 경로를 w스텝씩 연장하고 우선순위 순서로 스텝을 하나씩 확보한다; w=1은 정확히
-    // PIBT이고 window가 커지면 prioritized planning으로 가까워진다 (Okumura, Tamura & Défago).
+    // space-time 경로를 w스텝씩 연장하고 우선순위 순서로 스텝을 하나씩 확보한다; w=1이면
+    // PIBT와 비슷하고 window가 커지면 prioritized planning으로 가까워진다 (Okumura, Tamura & Défago).
     {
         slug: "winpibt",
         title: {en: "winPIBT", ko: "winPIBT"},

@@ -36,7 +36,7 @@ export interface ScenarioPreset {
     delta?: number;
 }
 
-// window 사다리 — 칩 클릭마다 순환. winPIBT는 w=1이면 PIBT와 같고 커질수록 prioritized
+// 칩을 클릭할 때마다 순환하는 window 값. winPIBT는 w=1이면 PIBT와 비슷하고 커질수록 prioritized
 // planning에 가까워진다. pocket 시나리오는 w=2와 3 사이에서 성공과 실패가 갈린다.
 const WINDOW_VALUES = [1, 2, 3]
 
