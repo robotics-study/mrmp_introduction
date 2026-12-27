@@ -81,9 +81,13 @@ const SamplingPlanning = () => {
                             quickly as the dimension grows. It corresponds to joint-space A*.
                         </li>
                         <li>
-                            <strong>Hybrid.</strong> sRRT also grows a joint tree, but each robot follows its own policy until a
-                            collision occurs. Only the robots involved are then planned together from that part of the tree, which is
-                            similar to how CBS handles conflicts. dRRT and dRRT* build one roadmap per robot and search the tensor
+                            <strong>Dynamically coupled.</strong> <a href="https://www.ri.cmu.edu/pub_files/2015/12/g_wagner_robotics_2015.pdf" target="_blank" rel="noopener noreferrer">Wagner (2015)</a>{" "}
+                            uses this term for planners that start with a small search space and enlarge it only where
+                            necessary. sRRT also grows a joint tree, but each robot follows its own policy until a collision occurs. Only the robots involved are then planned together from that part of the tree, which is
+                            similar to how CBS handles conflicts.
+                        </li>
+                        <li>
+                            <strong>Implicit roadmap.</strong> dRRT and dRRT* build one roadmap per robot and search the tensor
                             product of these roadmaps <em>implicitly</em>. dRRT uses random samples to choose the direction, and dRRT*
                             adds heuristic guidance and rewiring to become asymptotically optimal.
                         </li>
@@ -104,8 +108,12 @@ const SamplingPlanning = () => {
                             joint-space A*에 대응한다.
                         </li>
                         <li>
-                            <strong>Hybrid.</strong> sRRT도 joint 트리를 키우지만, 충돌이 나기 전까지는 로봇마다 자기 policy를
+                            <strong>Dynamically coupled.</strong> <a href="https://www.ri.cmu.edu/pub_files/2015/12/g_wagner_robotics_2015.pdf" target="_blank" rel="noopener noreferrer">Wagner(2015)</a>가 작은 탐색 공간에서 시작해 필요한 곳에서만 공간을
+                            넓히는 planner를 부르는 이름이다. sRRT도 joint 트리를 키우지만, 충돌이 나기 전까지는 로봇마다 자기 policy를
                             따른다. 충돌이 나면 트리의 그 부분부터 관련된 로봇만 함께 계획한다. CBS가 충돌을 다루는 방식과 비슷하다.
+                        </li>
+                        <li>
+                            <strong>Implicit roadmap.</strong>
                             dRRT와 dRRT*는 로봇마다 roadmap을 만들고, 그 tensor product를 명시적으로 만들지 않은 채(<em>implicit</em>)
                             탐색한다. dRRT는 무작위 sample로 나아갈 방향을 고르고, dRRT*는 heuristic과 rewiring을 더해 asymptotically
                             optimal이 된다.

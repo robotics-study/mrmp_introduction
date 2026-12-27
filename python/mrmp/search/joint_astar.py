@@ -7,7 +7,7 @@ optimal within the model fixed below, where an agent is fixed at its goal from i
 first arrival. Plans in which an agent passes through its goal, or steps off it to let
 another agent by, are not in the search space, so an instance that needs one is
 reported as unsolvable. The state space is |V|^k; the page uses it as the baseline the
-decoupled and hybrid planners are compared against.
+decoupled planners and CBS are compared against.
 
 Semantics fixed here (identical in C++/TS):
 

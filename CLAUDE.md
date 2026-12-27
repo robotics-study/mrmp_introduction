@@ -13,7 +13,7 @@ Multi-robot planning 알고리즘 구현체와 demo 모음. 네 섹션(search-ba
 | `decentralized` | PIBT, winPIBT | `MultiAgentPlanner` — `DiscreteSpace` 위에서 스텝마다 priority inheritance로 다음 칸을 정한다. winPIBT는 time window w를 더한 것으로 w=1이면 PIBT와 비슷하고, window가 커질수록 prioritized planning에 가까워진다. trace는 planning_started + agent별 path_found(full-horizon) + planning_finished |
 | `kinodynamic` | MAPF-POST, db-CBS | `MultiAgentPlanner` — MAPF-POST는 후처리기로, CBS의 이산 계획을 TPG→STN으로 바꿔 가장 빠른 실행 스케줄을 구한다. db-CBS는 low-level 탐색이 (cell, velocity) 상태 위의 A*다. MAPF-POST의 trace는 planning_started(vmax) + agent별 schedule_found(cells/times — 시각이 스텝을 대신한다) + planning_finished |
 
-새 알고리즘은 아래 계보 순서에서 자기 위치에 끼워 넣는다. 각 섹션 안에서는 decoupled/priority → coupled → hybrid 순이다.
+새 알고리즘은 아래 계보 순서에서 자기 위치에 끼워 넣는다. 각 섹션 안에서는 decoupled/priority → coupled → CBS 순이다.
 
 - `search`: Prioritized A*(Erdmann & Lozano-Pérez 1987) → Push and Swap(Luna & Bekris, IJCAI 2011) → Push and Rotate(de Wilde, ter Mors & Witteveen, JAIR 2014) → Joint-space A*(baseline) → CBS(Sharon et al. 2015) → RHCR(Li et al., AAAI-21). 논문의 Push and Swap은 degree 3 이상 vertex에서 swap하지만, 이 구현은 빈 2×2 block에서만 swap하므로 폭 1 통로에서 실패할 수 있다. Push and Rotate는 biconnected subgraph + plank 분해와 degree-3 junction의 rotate로 이를 해결한다. 빈 vertex가 둘 이상이면 complete하고, 해가 없으면 없다고 보고한다.
 - `sampling`: MA-RRT*(Čáp et al. 2013, G-RRT* 이산화로 `DiscreteSpace` 위에서 구현) → sRRT(Wagner, Kang & Choset 2012, individual policy + collision set, `DiscreteSpace`) → dRRT(Solovey, Salzman & Halperin 2016, robot을 disc로 다루는 `ContinuousSpace`) → dRRT*(Shome et al., Autonomous Robots 2020, PRM* connection radius + cost-to-come rewiring + branch-and-bound).
@@ -167,7 +167,7 @@ React 18 + Vite + TS + Tailwind SPA. 2D 는 Konva, 수식은 KaTeX, 이중언어
 
 인트로 → 개념/유도 → **Properties and Complexity** → **The Algorithm** → 증명(collapsible) → (반례 등 이론 보조) → **Demo** → **Implementation** → **References**. registry `sections[]` 도 같은 순서로.
 
-- **알고리즘 배치는 항상 계보순**: registry 배열(= 사이드바·pager·홈 카드 순서)은 섹션 순서 search → sampling → decentralized → kinodynamic, 섹션 안에서는 decoupled(Prioritized A*) → coupled(Joint-space A*) → hybrid(CBS). 새 알고리즘도 자기 계보 위치에 끼워 넣는다 (끝에 append 금지).
+- **알고리즘 배치는 항상 계보순**: registry 배열(= 사이드바·pager·홈 카드 순서)은 섹션 순서 search → sampling → decentralized → kinodynamic, 섹션 안에서는 decoupled(Prioritized A*) → coupled(Joint-space A*) → CBS. 새 알고리즘도 자기 계보 위치에 끼워 넣는다 (끝에 append 금지).
 - **The Algorithm**: 자료구조·루프 요약 문단 → `Pseudocode` 블록(`# 1~n` 스텝 마커) → 바로 아래 "1. ~한다" 번호 목록으로 각 스텝의 무엇/왜 해설 (vertex/edge conflict 판정 시점 같은 함정 포함).
 - **증명**: 산문 서술 금지. 가정 → BlockMath 부등식 체인 → 모순/결론의 단계형.
 - **수식 항 설명 필수 (`Terms` 컴포넌트)**: 모든 display 수식(BlockMath) 바로 아래에 `components/math/Terms`로 기호별 설명을 붙인다. **모든 기호를 그 자리에서 정의한다** — 이전 페이지에서 정의한 기호도 다시 적어, 독자가 페이지를 왔다 갔다 하지 않게 한다.

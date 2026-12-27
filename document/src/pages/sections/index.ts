@@ -18,7 +18,7 @@ const data: ISectionIntro[] = [
         sections: [
             {en: "The Problem", ko: "문제 정의"},
             {en: "Why It Is Hard", ko: "왜 어려운가"},
-            {en: "Decoupled, Coupled, and Hybrid Methods", ko: "Decoupled, coupled, hybrid 방법"},
+            {en: "Decoupled Methods, Coupled Methods, and CBS", ko: "Decoupled 방법, coupled 방법, CBS"},
             {en: "Reading Order", ko: "읽는 순서"},
         ],
     },

@@ -1,4 +1,4 @@
-// RHCR: the hybrid folded into time — a Windowed MAPF solver (plain CBS inside) re-run
+// RHCR: a Windowed MAPF solver (plain CBS inside) re-run
 // from the ACTUAL positions every h steps, resolving only collisions whose arrival step
 // falls in (t_now, t_now + w]. The expected numbers follow from the algorithm: when the window
 // covers an instance's whole horizon a single episode IS plain CBS — field for field,

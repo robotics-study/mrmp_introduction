@@ -7,7 +7,7 @@ import {IAlgoData} from "../../../types/global";
 // 사이드바/TOC/검색 앵커(slug)가 맞는다.
 // 배열 순서가 사이드바·pager의 진행 순서다 — 섹션별로 계보순: search 섹션은
 // decoupled/priority 계열(Prioritized A* → Push and Swap → Push and Rotate — prioritized
-// planning을 local primitive로 완성) → coupled(Joint-space A*, 모든 것의 baseline) → hybrid(CBS),
+// planning을 local primitive로 완성) → coupled(Joint-space A*, 모든 것의 baseline) → CBS,
 // sampling 섹션은 coupled(joint 상태 motion tree) → subdimensional → implicit roadmap 순서,
 // 세 번째 섹션 decentralized는 계획이라는 매개체를 버린 자리에서 시작하고,
 // 네 번째 섹션 kinodynamic은 계획에 시간을 실어 되돌린다(MAPF-POST).
@@ -99,7 +99,7 @@ const data: IAlgoData[] = [
             {en: "References", ko: "References"},
         ],
     },
-    // hybrid 극단이 시간축 자체로 접힌 자리 — window 달린 CBS를 매 갱신 주기 실제 위치에서 다시
+    // window 달린 CBS를 매 갱신 주기 실제 위치에서 다시
     // 굴린다(Li et al., AAAI-21). w = ∞가 바로 위의 CBS이고, window를 좁히면 그 뒤의 충돌을 고려하지 않는다.
     {
         slug: "rhcr",

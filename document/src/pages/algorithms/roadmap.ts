@@ -150,7 +150,7 @@ export const ALGO_BLURBS: AlgoBlurb[] = [
 // 분류 축이 한 칸 더 내려간다 — 오프라인 계획이라는 매개체 자체를 버리고 실행 시간의
 // 스텝별 결정만 한다. 네 번째 섹션 kinodynamic은 속도 한계를 다룬다. MAPF-POST는
 // 완성된 계획에 시각을 붙이고, db-CBS는 (cell, velocity) 상태를 탐색한다. 각 섹션 안의 알고리즘 배치는 항상 계보순 — search는 결합 축을
-// 따라 decoupled → coupled → hybrid(CBS) → 그 hybrid가 시간축 자체로 접힌 자리(RHCR) 순서로 읽는다.
+// 따라 decoupled → coupled → CBS → RHCR(window를 둔 CBS) 순서로 읽는다.
 // 소스 코드 트리(python/mrmp/<section>/)와 configs(<section>/<slug>.yaml)도 이 구분을 따른다.
 export const SECTIONS: Array<{
     key: AlgoSection;
