@@ -101,7 +101,7 @@ export function applyPageMeta({title, description, lang, subpath, topics}: PageM
     upsertMeta("property", "og:url", canonical)
     upsertMeta("property", "og:locale", lang === "ko" ? "ko_KR" : "en_US")
     upsertMeta("name", "twitter:title", title)
-    upsertMeta("property", "twitter:description", desc)
+    upsertMeta("name", "twitter:description", desc)
     upsertLink("canonical", canonical)
     trackPageView(title)
     // 언어별 대체 URL: 같은 페이지의 en/ko 쌍.
