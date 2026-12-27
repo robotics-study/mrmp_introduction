@@ -381,7 +381,7 @@ repeat max_iterations times:                                                    
                         얻는 해 중에는 incumbent만큼 좋은 것이 없다.
                     </p>
                     <p>
-                        <strong>증명.</strong> <InlineMath math="x_{\text{new}}"/>에서 goal tuple까지 가는 임의의 joint 경로를 보자.
+                        <strong>증명.</strong> <InlineMath math="x_{\text{new}}"/>에서 goal tuple까지 가는 임의의 joint 경로를 생각한다.
                         agent <InlineMath math="i"/>의 셀을 바꾸는 스텝은 비용이 1이고 한 칸을 움직인다. 따라서 남은 경로의
                         비용은 최소 <InlineMath math="\sum_i \lVert x_{{\text{new}},i} - g_i \rVert"/>이다.{" "}
                         <InlineMath math="x_{\text{new}}"/>까지의 경로를 연장한 모든 해의 비용은 최소{" "}

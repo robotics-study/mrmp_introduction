@@ -357,7 +357,7 @@ const DbCbs = () => {
                     <InlineMath math="S"/>를 flood fill로 찾은 셀들 위의 상태 집합이라 하자. 셀마다 속도가{" "}
                     <InlineMath math="(2v_{\max}+1)^2"/>가지다. <InlineMath math="f = \lfloor \delta \rfloor"/>라 하면 이동은 축마다 최대{" "}
                     <InlineMath math="v_{\max} + f"/> 떨어진 통과 가능한 셀에 도달한다. 귀납법으로 방문하는 셀은 모두 flood fill 안에 있고,
-                    goal이 그 밖에 있으면 도달할 수 없다. 이제 스텝 <InlineMath math="\tau > T + |S|"/>에 도착하는 유효한 경로를 보자. 스텝{" "}
+                    goal이 그 밖에 있으면 도달할 수 없다. 이제 스텝 <InlineMath math="\tau > T + |S|"/>에 도착하는 유효한 경로를 생각한다. 스텝{" "}
                     <InlineMath math="T + 1, \dots, \tau"/>에는 상태가 <InlineMath math="|S|"/>개보다 많으므로, 어떤 상태가 두 스텝{" "}
                     <InlineMath math="t_1 < t_2"/>에 반복해서 나오고 <InlineMath math="t_1 > T"/>이다. 그 사이를 잘라낸다. 양 끝의 상태가
                     같으므로 남은 경로도 허용되는 전이로 이어진다. 스텝 <InlineMath math="T"/>까지는 그대로이고 그 뒤에는 제약이 없으므로

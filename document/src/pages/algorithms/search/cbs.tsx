@@ -391,7 +391,7 @@ return failure (queue empty: no plan exists; ct = budget: undecided)     # 11`}
                         </p>
                         <p>
                             <strong>역이 성립하지 않는 이유.</strong> 폭 1 통로에서 두 agent가 양 끝을 맞바꿔야 하는
-                            경우를 보자. agent <InlineMath math="i"/>가 시각 <InlineMath math="t"/>에 셀{" "}
+                            경우를 생각한다. agent <InlineMath math="i"/>가 시각 <InlineMath math="t"/>에 셀{" "}
                             <InlineMath math="x"/>에 있는 것을 금지하면, 그 agent는 기다리거나 물러났다가 더 늦은 시각에
                             다시 상대와 마주친다. 기다릴 수 있으므로 sub-search는 계속 성공하고, 새 branch가 계속 생기면서
                             conflict의 시각만 늦어진다. 트리는 끝없이 커진다. budget이 떨어졌을 때 말할 수 있는 것은 그
