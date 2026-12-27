@@ -118,7 +118,7 @@ cmake -S cpp -B cpp/build -DCMAKE_BUILD_TYPE=Release
 cmake --build cpp/build -j
 ctest --test-dir cpp/build
 
-# Python (≥ 3.10)
+# Python (≥ 3.11)
 cd python && pip install -e ".[dev,viz]" && cd ..
 PYTHONPATH=$PWD/python .venv/bin/python -m pytest python/tests -q
 PYTHONPATH=$PWD/python .venv/bin/python -m ruff check python tools

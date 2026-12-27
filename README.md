@@ -17,7 +17,7 @@ decentralized, and kinodynamic planners, with step-by-step visualization, in-bro
 and a benchmark matrix. Single-robot navigation lives in the sibling repo navigation_basic.*
 
 ![C++20](https://img.shields.io/badge/C%2B%2B-20-blue.svg)
-![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg)
+![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB.svg)
 ![CMake](https://img.shields.io/badge/CMake-%E2%89%A53.20-064F8C.svg)
 ![Tests](https://img.shields.io/badge/tests-200%20py%20%2B%20193%20cpp-brightgreen.svg)
 
@@ -102,7 +102,7 @@ VO/RVO/ORCA 같은 로컬 회피는 navigation_basic의 local_planning에서 다
 ## 🚀 빠른 시작
 
 ```bash
-# Python (>= 3.10): mrmp 패키지 + viz/dev extras
+# Python (>= 3.11): mrmp 패키지 + viz/dev extras
 python3 -m venv .venv && .venv/bin/pip install -e "python[dev,viz]"
 PYTHONPATH=$PWD/python .venv/bin/python -m pytest python/tests -q   # 218 passed
 
