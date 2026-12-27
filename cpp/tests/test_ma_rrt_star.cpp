@@ -162,7 +162,7 @@ TEST(MaRrtStar, Open01SwapIsSuboptimal) {
   // Head-on swap: greedy walks collide head-on, so the tree must grow through
   // intermediate joint states before any chain reaches the goal tuple. The
   // search branch proves 30 is optimal; a seeded sampler at its default budget
-  // lands above it — the price of sampling with a finite iteration
+  // lands above it because it samples with a finite iteration
   // budget (asymptotic optimality is a limit statement, not a budget one).
   ScenarioSampling s = scenario_sampling("open01_swap");
   core::MultiPlanResult r = sampling::MaRrtStar(config()).plan(s.grid, s.tasks, nullptr);

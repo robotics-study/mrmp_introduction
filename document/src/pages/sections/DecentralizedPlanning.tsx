@@ -1,8 +1,8 @@
 import {T, useTr} from "../../libs/i18n";
 import {InlineMath} from "../../components/math/Tex";
 
-// decentralized 갈래 소개 페이지 — 계획이라는 매개체 자체를 버린 자리에서 문제를 다시
-// 세운다. search 갈래가 우선순위를 어떻게 실행 중에 적용하는지(PIBT),
+// decentralized 섹션 소개 페이지 — 계획이라는 매개체 자체를 버린 자리에서 문제를 다시
+// 세운다. search 섹션이 우선순위를 어떻게 실행 중에 적용하는지(PIBT),
 // 이를 time window로 일반화한 방법(winPIBT)에서 무엇이 남고 무엇이 사라지는지 다룬다.
 const DecentralizedPlanning = () => {
     const t = useTr()

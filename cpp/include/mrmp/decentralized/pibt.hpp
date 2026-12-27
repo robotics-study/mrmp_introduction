@@ -19,7 +19,7 @@ namespace mrmp::decentralized {
 // exists one timestep at a time. Every timestep t: (1) every agent updates its
 // priority — standing on the goal resets p_i to ε_i, still travelling increments p_i
 // by 1, so any active agent always outranks any agent at its goal and within each group the
-// pinned index order rules; (2) agents decide in decreasing priority order, each
+// fixed index order rules; (2) agents decide in decreasing priority order, each
 // picking its next cell from Neigh(current) ∪ {current} sorted by BFS distance to its
 // own goal (ties: unoccupied first — an occupied candidate would force inheritance
 // nobody needs yet — then fixed row-major cell order); (3) a cell another agent still
@@ -29,7 +29,7 @@ namespace mrmp::decentralized {
 // reserving agent's current cell — and a vertex conflict is impossible because every reserved
 // cell is excluded from every later choice. The top-level call can never fail: whoever
 // decides with nobody above them always keeps their own cell, so the group never
-// deadlocks by construction; what kills PIBT instead is topology — an edge on no cycle
+// deadlocks by construction; what makes PIBT fail instead is topology — an edge on no cycle
 // (a width-1 corridor) gives the blocked agent nowhere to vacate to, and the run
 // deadlocks there.
 //
@@ -40,7 +40,7 @@ namespace mrmp::decentralized {
 // swaps in width-1 corridors deadlock at the budget and fail, exactly like the
 // priority branch's failures on tree-shaped maps.
 //
-// Pinned degrees of freedom (the paper leaves all of these free or random; identical
+// Fixed degrees of freedom (the paper leaves all of these free or random; identical
 // here in Python, C++ and TS by construction): ε_i = (k-1-i)/k — distinct values in
 // [0,1) as required, agent 0 highest (the repo's index-order convention); priorities
 // stay distinct forever because every step adds the same +1 to active agents and resets

@@ -495,7 +495,7 @@ success → RETRIEVE PATH: tree chain root→q concatenated per agent, connector
                     아래 sandbox는 planner를 브라우저에서 직접 실행한다. 두 시나리오 모두 열린 방에 반지름 0.2인 disc robot
                     두 대를 놓는다. <code>open01_cross_discs</code>에서는 두 직선 경로가 직각으로 교차하고,{" "}
                     <code>open01_swap_discs</code>에서는 한 직선 위에서 마주 보고 자리를 바꾼다. 옅은 선은 개별 roadmap으로,
-                    sampling한 모든 vertex와 충돌 검사를 통과한 모든 edge를 보여준다. 밝은 점은 트리가 드러낸 joint vertex다.
+                    sampling한 모든 vertex와 collision checking을 통과한 모든 edge를 보여준다. 밝은 점은 트리가 드러낸 joint vertex다.
                     재생할 때 disc는 실제 반지름으로 그려지고 waypoint 사이는 선형으로 보간된다. 교차 시나리오에서는 두 움직임이
                     겹치는 tensor edge가 거부되고, connector 단계에서는 priority DAG가 누가 먼저 지나갈지 정한다. swap
                     시나리오에서는 서로를 향해 똑바로 움직이면 반드시 충돌하므로 roadmap에 우회로가 있어야 한다. endpoint는

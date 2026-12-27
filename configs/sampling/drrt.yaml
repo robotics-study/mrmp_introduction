@@ -5,7 +5,7 @@
 # tree grows over that exponentially-large implicit graph; the goal tuple is connected
 # by the paper's prioritized local connector. Like every sampler here the PRNG seed is
 # part of the algorithm's identity — every language replays the identical sample
-# stream from it. samples_per_robot and roadmap_k are the roadmap's own knobs (the
+# stream from it. samples_per_robot and roadmap_k are the parameters of the roadmap (the
 # paper leaves both free): more vertices cover the space denser, a larger k makes
 # each individual roadmap connected at fewer samples. max_rounds bounds the main loop
 # ("until CONNECT_TO_TARGET succeeds" made finite — dRRT is probabilistically complete,
@@ -24,7 +24,7 @@ params:
     description: >-
       MINSTD Lehmer PRNG state (s ← 16807·s mod 2³¹−1). Fixed so every language
       engine replays byte-identical sample streams; the seed is part of a run's
-      identity, not a tuning knob. Roadmap samples draw first (agent 0's n points,
+      identity, not a tuned parameter. Roadmap samples draw first (agent 0's n points,
       then agent 1's, …), the tree's joint samples after them.
   - name: samples_per_robot
     type: int
@@ -40,7 +40,7 @@ params:
     min: 1
     description: >-
       k-nearest neighbor count of each individual roadmap (Euclidean distance, ties to the
-      lower insertion index). A PRM connectivity knob: too small and G_i splits
+      lower insertion index). Controls PRM connectivity: too small and G_i splits
       into components the local connector can never cross; large enough and every
       free placement is reachable along roadmap edges.
   - name: max_rounds

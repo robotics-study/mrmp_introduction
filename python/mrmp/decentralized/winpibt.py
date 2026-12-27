@@ -16,11 +16,11 @@ agent on its goal at once):
   what higher ones covered. That cap is why a big w behaves like prioritized planning.
 * A call winpibt(i, α) (Algorithm 1): β = max(α, every registered length) fixed at
   entry; compute an ideal path from the agent's secured end to its goal — static
-  parent-chain route padded with waits at the goal, else a pinned space-time search —
+  parent-chain route padded with waits at the goal, else a fixed space-time search —
   valid against every VISIBLE reservation: entering cell v at step τ is invalid iff
   some other agent's path occupies v at any step in [τ, min(β, ℓ_j)] (a secured cell
   stays poison until its reservation visibly ends) or swaps with a fully-secured move.
-  No valid walk → copeStuck: pin waits to α and report invalid. Register the whole
+  No valid walk → copeStuck: fix waits to α and report invalid. Register the whole
   extension at once but SECURE it step by step; securing step t forces anyone
   on that cell (retroactively, one step per inheritance call) out of it first. A failed
   inheritance retracts the unsecured suffix and replans from the last secured step.
@@ -33,7 +33,7 @@ agent on its goal at once):
 * w = 1 is similar to PIBT; large w approaches prioritized
   planning. The window is this branch's coupling axis as a single parameter.
 
-Pinned degrees of freedom (the paper leaves these free or random; identical here in
+Fixed degrees of freedom (the paper leaves these free or random; identical here in
 Python, C++ and TS by construction): ε_i = (k-1-i)/k with agent 0 highest; the static
 route's BFS parent chain over fixed neighbor order up/down/left/right, padded with
 waits at the goal / truncated to the horizon; the fallback space-time search — A* over
@@ -201,7 +201,7 @@ class Winpibt(MultiAgentPlanner):
     def _winpibt(self, sim: _Sim, i: int, alpha: int) -> bool:
         """The paper's Algorithm 1. Extend agent i's provisional path to step alpha;
         secure the new steps one at a time, forcing anyone located on a secured cell
-        out of it (retroactive inheritance). Invalid → copeStuck (pin waits to alpha)
+        out of it (retroactive inheritance). Invalid → copeStuck (fix waits to alpha)
         and report invalid so the reserving agent backtracks."""
         sim.calls += 1
         ell_i = sim.ell[i]
@@ -211,7 +211,7 @@ class Winpibt(MultiAgentPlanner):
         beta = max(alpha, max(len(p_) - 1 for p_ in sim.paths))
 
         path = self._ideal_path(sim, i, ell_i, beta)
-        if path is None:  # lines 4-7: no valid walk — copeStuck pins waits to alpha
+        if path is None:  # lines 4-7: no valid walk — copeStuck fixes waits to alpha
             v = sim.paths[i][ell_i]
             sim.paths[i].extend([v] * (alpha - ell_i))
             sim.ell[i] = alpha
@@ -242,7 +242,7 @@ class Winpibt(MultiAgentPlanner):
                         sim.paths[i].pop()
                     sim.ell[i] = t - 1
                     replan = self._ideal_path(sim, i, t - 1, beta)
-                    if replan is None:  # copeStuck: pin waits at the last secured cell
+                    if replan is None:  # copeStuck: fix waits at the last secured cell
                         v2 = sim.paths[i][t - 1]
                         sim.paths[i].extend([v2] * (alpha - (t - 1)))
                         sim.ell[i] = alpha
@@ -275,12 +275,12 @@ class Winpibt(MultiAgentPlanner):
 
     def _ideal_path(self, sim: _Sim, i: int, t1: int, beta: int) -> list[Cell] | None:
         """validPath + registerPath as one search (the paper leaves "compute the ideal
-        path" free; this is what we pin for it): a walk from v_i(t1) at step t1 that
+        path" free; this is what we fix for it): a walk from v_i(t1) at step t1 that
         stays disentangled from every VISIBLE reservation up to the horizon beta.
 
         A* over (cell, step) states: f = step + static BFS distance to the goal, ties
         by later step first then insertion order; expansion in fixed neighbor order
-        with wait last. At EVERY popped state the pinned static route (parent chain to
+        with wait last. At EVERY popped state the fixed static route (parent chain to
         the goal padded with waits / truncated to beta) is tried first — if valid it IS
         the ideal path from there; otherwise the search fans out one more step. Success
         = surviving to a state at step ≥ beta; failure returns None → copeStuck."""
@@ -338,7 +338,7 @@ class Winpibt(MultiAgentPlanner):
         while c != sim.goals[i]:
             d = dist[c]
             nxt = [n for n in _nbrs(sim.free, c) if dist.get(n, _INF) == d - 1]
-            c = nxt[0]  # fixed order decides the parent — pinned by construction
+            c = nxt[0]  # fixed order decides the parent — fixed by construction
             cells.append(c)
         while len(cells) - 1 + t1 < beta:
             cells.append(sim.goals[i])

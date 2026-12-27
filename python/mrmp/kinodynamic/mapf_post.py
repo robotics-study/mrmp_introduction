@@ -29,7 +29,7 @@ The conversion (the paper's Algorithm 1):
   following it.
 * STN. Every augmented edge becomes a simple temporal constraint [LB, inf] with
   LB = its length / v_k (that agent's own velocity limit) and Type-2 edges get
-  [0, inf]; each agent's first event is pinned to t = 0 ([0, 0] from X_S). The
+  [0, inf]; each agent's first event is fixed to t = 0 ([0, 0] from X_S). The
   graph stays acyclic (Type-2 edges always point forward in discrete step), so the
   STN is always consistent (paper Theorem 1) and the EARLIEST schedule exists. It
   is computed as max-relaxation Bellman-Ford on the constraint edges, which yields
@@ -161,7 +161,7 @@ class MapfPost(KinodynamicPlanner):
         Vertex ids ascend agent by agent (each agent's events in step order), then
         markers take the remaining ids in chain order — identical enumeration in
         Python, C++ and TS. A stationary agent (single retained cell) contributes just
-        its pinned source vertex: nobody can visit that cell later without a
+        its fixed source vertex: nobody can visit that cell later without a
         discrete conflict, so it has no outgoing edge to attach anything to."""
         n_agents = len(routes)
         # Event vertices first: ids assigned per agent in step order.
@@ -219,7 +219,7 @@ def _relax(labels: list[float], edges: list[_Edge]) -> int:
     """Max-relaxation Bellman-Ford on the constraint edges — the DAG's unique fixed
     point. Every pass reads every edge in construction order; a pass that improves
     nothing stops the loop (the graph is acyclic, so labels are finite everywhere:
-    every vertex chains from some pinned source). -inf + lb stays -inf, so an edge
+    every vertex chains from some fixed source). -inf + lb stays -inf, so an edge
     out of an unrelaxed vertex never fires. Returns the count of relaxations that
     strictly improved a label — the algorithm's expanded_nodes."""
     expanded = 0

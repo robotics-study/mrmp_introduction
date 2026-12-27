@@ -42,7 +42,7 @@ namespace mrmp::kinodynamic {
 //   following it.
 // * STN. Every augmented edge becomes a simple temporal constraint [LB, inf] with
 //   LB = its length / v_k (that agent's own velocity limit) and Type-2 edges get
-//   [0, inf]; each agent's first event is pinned to t = 0 ([0, 0] from X_S). The
+//   [0, inf]; each agent's first event is fixed to t = 0 ([0, 0] from X_S). The
 //   graph stays acyclic (Type-2 edges always point forward in discrete step), so the
 //   STN is always consistent (paper Theorem 1) and the EARLIEST schedule exists. It
 //   is computed as max-relaxation Bellman-Ford on the constraint edges, which yields
@@ -91,7 +91,7 @@ class MapfPost final : public core::KinodynamicPlanner {
   };
 
   // The augmented TPG as a flat edge list plus the initial labels (every vertex -inf,
-  // every agent's first event pinned to 0). Vertex ids ascend agent by agent (each
+  // every agent's first event fixed to 0). Vertex ids ascend agent by agent (each
   // agent's events in step order), then markers take the remaining ids in chain order.
   static void build_stn(const std::vector<std::vector<core::Cell>>& paths,
                         const std::vector<std::vector<core::Cell>>& routes,

@@ -6,7 +6,7 @@ separately first (an INDIVIDUAL POLICY per robot), combine those paths into a
 one-dimensional search space, and raise the local dimensionality only where robots
 actually collide. The joint tree T_f still grows forward from q_I like an RRT, but
 every node carries a collision set C_k: robots outside C_k obey their individual
-policy (their coordinate is pinned to the policy's next step), robots inside C_k
+policy (their coordinate is fixed to the policy's next step), robots inside C_k
 are steered by samples toward sampled cells. A robot-robot collision on a local
 path adds every involved robot to the expanding node's collision set and
 back-propagates that addition up the predecessor chain until an ancestor already
@@ -34,14 +34,14 @@ Semantics fixed here (identical in C++/TS; paper section per decision):
   this branch). The sample projects onto the local search space by formula (2):
   robots outside C_r have their coordinate replaced by φᵢ(q^i_r) — one policy
   step; robots inside keep the sampled cell. The local planner walks from q_r to
-  the projection: a pinned robot's local path is its single policy edge then it
+  the projection: an outside robot's local path is its single policy edge then it
   waits (its local space is one-dimensional), a free robot greedy-steps toward
   its sampled cell (first strict minimum of Manhattan distance over the map's
   fixed neighbor order; at its target the wait self-loop is the unique minimum).
   All robots move in lockstep until every free robot has arrived. The walk needs
   no cost budget: a free robot's strict-min step strictly decreases its Manhattan
   distance to its target (or the walk gets stuck and fails), so it ends
-  in at most that distance steps; a pinned robot arrives after one step. Robot-
+  in at most that distance steps; an outside robot arrives after one step. Robot-
   obstacle collisions cannot occur by construction — every local path step moves
   over passable cells only, which is why no collision check here tests obstacles.
 * Collision check on the local path: a vertex conflict (same cell, same step) or
@@ -222,7 +222,7 @@ class Srrt(MultiAgentPlanner):
                     nearest_d = d
                     nearest_idx = idx
 
-            # --- LOCAL PLANNER (formula (2) + the lockstep walk). Pinned robots
+            # --- LOCAL PLANNER (formula (2) + the lockstep walk). Robots outside C_k
             # take exactly their policy step; free robots greedy-step toward their
             # sampled cell and wait on arrival. A robot stuck at a Manhattan local
             # minimum of its target can never arrive — that expansion
@@ -268,7 +268,7 @@ class Srrt(MultiAgentPlanner):
                         elif nxt[i] == prev[j] and prev[i] == nxt[j]:
                             involved.update((i, j))
                 if involved:
-                    # ANY collision on the local path kills this expansion (the
+                    # ANY collision on the local path rejects this expansion (the
                     # paper: a node is added only "if no collisions are found").
                     # An INFORMATIVE one (some involved robot not yet in C_r)
                     # additionally enlarges the set: every involved robot joins

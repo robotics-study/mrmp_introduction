@@ -1,6 +1,6 @@
 // PIBT: per-timestep priority-inheritance decisions on a grid — simultaneous motion
 // with no vertex conflict and no swap by construction, deadlock (failure)
-// wherever an edge lies on no cycle, and the pinned determinism of everything the paper
+// wherever an edge lies on no cycle, and the deterministic handling of everything the paper
 // leaves free (ε = index order, candidate order distance → occupancy → row-major).
 // Mirrors python/tests/test_pibt.py case for case.
 
@@ -115,7 +115,7 @@ TEST(Pibt, ContractMatchesConfig) {
 }
 
 TEST(Pibt, SingleAgentFollowsAShortestPathFixedByTieBreaks) {
-  // One agent, nobody to inherit from: shortest-path steps only. The path itself pins the
+  // One agent, nobody to inherit from: shortest-path steps only. The path itself determines the
   // tie-break — distance-to-goal alone admits any monotone 8-move route, and row-major
   // order on equal distances picks straight up column 0 first, then along row 0 (a cell
   // at row 0 always sorts before a same-distance cell at row > 0).
@@ -124,11 +124,11 @@ TEST(Pibt, SingleAgentFollowsAShortestPathFixedByTieBreaks) {
   std::vector<core::AgentTask> tasks{{core::Cell{4, 0}, core::Cell{0, 4}}};
   core::MultiPlanResult r = planner.plan(grid, tasks, nullptr);
   ASSERT_TRUE(r.success);
-  const std::vector<core::Cell> pinned{core::Cell{4, 0}, core::Cell{3, 0}, core::Cell{2, 0},
+  const std::vector<core::Cell> expected{core::Cell{4, 0}, core::Cell{3, 0}, core::Cell{2, 0},
                                       core::Cell{1, 0}, core::Cell{0, 0}, core::Cell{0, 1},
                                       core::Cell{0, 2}, core::Cell{0, 3}, core::Cell{0, 4}};
   ASSERT_EQ(r.paths.size(), 1u);
-  EXPECT_TRUE(r.paths[0] == pinned);
+  EXPECT_TRUE(r.paths[0] == expected);
   EXPECT_DOUBLE_EQ(r.cost, 8.0);
   // One decision invocation per timestep: the single agent never inherits anyone.
   EXPECT_EQ(r.stats.expanded_nodes, 8);
@@ -163,7 +163,7 @@ TEST(Pibt, DuplicateAssignmentIsNotAnInstance) {
 }
 
 TEST(Pibt, Open01CrossFollowsShortestPathsWithYielding) {
-  // Crossing paths: both agents just follow their shortest paths; the pinned ε
+  // Crossing paths: both agents just follow their shortest paths; the fixed ε
   // order (agent 0 highest) makes agent 1 yield at the crossing instead of waiting for
   // a planned push. The TOTAL equals the offline planners' unconstrained cost
   // (16 + 17 = 33), but nobody was ever pushed — every move was self-chosen.

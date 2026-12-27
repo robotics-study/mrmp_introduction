@@ -182,7 +182,7 @@ core::MultiPlanResult Srrt::plan(const DiscreteSpace& space,
       }
     }
 
-    // --- LOCAL PLANNER (formula (2) + the lockstep walk). Pinned robots take
+    // --- LOCAL PLANNER (formula (2) + the lockstep walk). Robots outside C_k take
     // exactly their policy step; free robots greedy-step toward their sampled
     // cell and wait on arrival. A robot stuck at a Manhattan local minimum of
     // its target can never arrive — that expansion fails instead of
@@ -247,7 +247,7 @@ core::MultiPlanResult Srrt::plan(const DiscreteSpace& space,
         }
       }
       if (!involved.empty()) {
-        // ANY collision on the local path kills this expansion (the paper: a
+        // ANY collision on the local path rejects this expansion (the paper: a
         // node is added only "if no collisions are found"). An INFORMATIVE one
         // (some involved robot not yet in C_r) additionally enlarges the set:
         // every involved robot joins C_r and back-propagates up the chain until

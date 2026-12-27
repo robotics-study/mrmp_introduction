@@ -54,7 +54,7 @@ bool Pibt::decide(Sim& sim, int i, std::optional<int> from_agent) {
   const Cell cur = sim.pos[static_cast<size_t>(i)];
   const std::map<Cell, int>& dist = sim.dists[static_cast<size_t>(i)];
 
-  // Candidates: current cell plus free neighbors (fixed order), sorted by the pinned
+  // Candidates: current cell plus free neighbors (fixed order), sorted by the fixed
   // rank — distance-to-goal ascending (unreachable sorts last as +inf), then
   // unoccupied-before-occupied, then row-major cell order. The full key is unique per
   // candidate (cells are distinct), so this total order matches Python's stable sort.
@@ -143,7 +143,7 @@ core::MultiPlanResult Pibt::plan(const DiscreteSpace& space,
   for (const Cell& g : goals) sim.dists.push_back(bfs(sim.free_cells, g));
   sim.pos = starts;
 
-  // Pinned priorities: agent 0 highest (ε closest to 1). Distinct by construction —
+  // Fixed priorities: agent 0 highest (ε closest to 1). Distinct by construction —
   // the paper requires distinct ε and only asks ε ∈ [0,1). Integer division would be a
   // bug; this is exactly Python's true division of the same integer operands.
   std::vector<double> eps(static_cast<size_t>(k)), p(static_cast<size_t>(k));

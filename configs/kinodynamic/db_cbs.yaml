@@ -5,7 +5,7 @@
 # 위치와 속도에 그만큼 discontinuity가 생길 수 있다. 느슨한 bound에서 엄격한 bound 순으로 차례로 풀고, 마지막에
 # 성공한 칸의 해가 답이다(anytime). delta는 칸의 값이고 파라미터는 그 양끝 — 사다리는
 # 좁아지기만 한다(delta_end > delta_start는 플래너가 거부한다). vmax는 정수여야 한다(속도
-# 격자가 정수만 양자화) 그래서 이 갈래의 timed 시나리오 중 maze01_two_timed(0.25)은 여기
+# 격자가 정수만 양자화) 그래서 이 섹션의 timed 시나리오 중 maze01_two_timed(0.25)은 여기
 # 라우팅되지 않는다. max_ct_expansions는 상속된 CBS budget 그대로다 — 칸마다 새로 시작하는
 # 트리의 budget이고, 소진은 판정이 아니라 "budget 내 해 없음"이다.
 algorithm: db_cbs

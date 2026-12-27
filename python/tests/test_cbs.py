@@ -4,7 +4,7 @@ the trace shape of constraint-tree search (conflict_found -> constraint_added ->
 re-plan expansions; path_found only for the final solution).
 
 The two failure modes are DIFFERENT and the tests keep them apart: a duplicate
-start kills every branch by its own constraints (finite tree, a proof of unsolvability),
+start makes every branch fail on its own constraints (finite tree, a proof of unsolvability),
 while the corridor swap branches forever and is stopped by max_ct_expansions."""
 
 from __future__ import annotations
@@ -138,7 +138,7 @@ def test_corridor_swap_budget_stop(tmp_path: Path) -> None:
     # cannot SEE that. Every branch just pushes the crossing later (each new
     # constraint is satisfiable by waiting longer), so the tree is infinite and
     # only max_ct_expansions stops it. The result is "no solution found
-    # within budget", pinned here to exactly 8 CT expansions' worth of work —
+    # within budget", here exactly 8 CT expansions' worth of work —
     # deterministic in every language, which is why this is a count not a clock.
     planner = Cbs(_budget_config(tmp_path, 8))
     grid = grid_from(["#####", ".....", "#####"])
@@ -147,7 +147,7 @@ def test_corridor_swap_budget_stop(tmp_path: Path) -> None:
     assert not result.success
     assert result.paths == []
     # Root (both agents' unconstrained A*s) + seven more CT expansions before the
-    # budget trips — pinned exactly because every language replays identically.
+    # budget trips — exact because every language replays identically.
     assert result.stats.expanded_nodes == 132
 
 

@@ -1,18 +1,18 @@
-// db-CBS: CBS whose low level has momentum. The pins below ARE the lattice — at
+// db-CBS: CBS whose low level has momentum. The expected paths below follow the lattice — at
 // delta < 1 (floor 0) a move is exactly x' = x + v' with |v' - v| <= 1 per axis, so a
 // vmax=1 agent steps to any of the 8 neighbors, unlike the search branch's 4-connected
 // cousin (every axis independently steps), while a vmax=2 agent visibly ramps (the
 // first step off rest is ONE cell, never two). At delta >= 1 the model is relaxed: the
 // next state may miss the ideal next cell by one Manhattan unit and velocity jumps by up to
-// one — the pinned single-agent path moves two cells on its very first step.
+// one — the expected single-agent path moves two cells on its very first step.
 //
 // The branch's conflict semantics differ from the search branch on purpose: only
 // co-presence at a sampled step is a conflict (kind "vertex" always; there is no edge
 // kind here because point robots sampled at integer steps pass through each other —
-// the corridor swap that CBS fails IS SOLVABLE here and pinned so below).
+// the corridor swap that CBS fails IS SOLVABLE here, as tested below).
 // Delta = [1.5, 0.5] runs two independent fresh trees and keeps the last iteration that
 // solved; expanded_nodes accumulates across iterations, which is why the default-config
-// pins are larger than single-iteration pins on the same scenario. Mirrors
+// counts are larger than single-iteration counts on the same scenario. Mirrors
 // python/tests/test_db_cbs.py case for case.
 
 #include <gtest/gtest.h>
@@ -42,7 +42,7 @@ core::Cell occ(const std::vector<core::Cell>& path, int t) {
 
 // Every step's displacement is within that agent's integer velocity bound and changed
 // by at most 1 per axis since the previous step (the EXACT double integrator — these
-// pins are all read out of delta < 1 iterations), and no two agents ever co-occupy a cell
+// paths are all read out of delta < 1 iterations), and no two agents ever co-occupy a cell
 // at the same step. Swaps across a step are NOT checked: this branch has no edge
 // conflicts by design.
 void assert_joint_valid(const std::vector<std::vector<core::Cell>>& paths,
@@ -75,7 +75,7 @@ void assert_joint_valid(const std::vector<std::vector<core::Cell>>& paths,
 }
 
 // True iff some pair swaps cells across a step — legal here, impossible for the search
-// branch. The corridor pin below asserts this is what makes it solvable.
+// branch. The corridor test below asserts this is what makes it solvable.
 bool swap_at(const std::vector<std::vector<core::Cell>>& paths) {
   int horizon = 0;
   for (const auto& p : paths) horizon = std::max(horizon, static_cast<int>(p.size()) - 1);
@@ -178,7 +178,7 @@ TEST(DbCbs, NonIntegerVmaxRaises) {
 TEST(DbCbs, SingleAgentSmallDeltaIsTheDoubleIntegrator) {
   // One agent, no conflicts: the root's state-space A* IS the answer. At delta < 1 a
   // move is exactly x' = x + v' with |v' - v| <= 1 per axis — at vmax=1 every
-  // 8-neighbor move plus wait is legal (the acceleration limit never binds), and the pinned path is
+  // 8-neighbor move plus wait is legal (the acceleration limit never binds), and the expected path is
   // the pure diagonal. expanded_nodes counts every state-space pop (no CT branching
   // here — the root's sub-search IS the whole run).
   kinodynamic::DbCbs planner(delta_config(0.5, 0.5));
@@ -186,10 +186,10 @@ TEST(DbCbs, SingleAgentSmallDeltaIsTheDoubleIntegrator) {
   std::vector<core::AgentTask> tasks{{core::Cell{4, 0}, core::Cell{0, 4}, 1.0}};
   core::MultiPlanResult r = planner.plan(grid, tasks, nullptr);
   ASSERT_TRUE(r.success);
-  const std::vector<core::Cell> pinned{core::Cell{4, 0}, core::Cell{3, 1}, core::Cell{2, 2},
+  const std::vector<core::Cell> expected{core::Cell{4, 0}, core::Cell{3, 1}, core::Cell{2, 2},
                                        core::Cell{1, 3}, core::Cell{0, 4}};
   ASSERT_EQ(r.paths.size(), 1u);
-  EXPECT_TRUE(r.paths[0] == pinned);
+  EXPECT_TRUE(r.paths[0] == expected);
   EXPECT_DOUBLE_EQ(r.cost, 4.0);
   EXPECT_EQ(r.stats.expanded_nodes, 5);
 }
@@ -204,10 +204,10 @@ TEST(DbCbs, SingleAgentVmax2RampsFromRest) {
   core::MultiPlanResult r = planner.plan(grid, tasks, nullptr);
   ASSERT_TRUE(r.success);
   // First step one cell per axis (ramp), then the velocity is free to cover two.
-  const std::vector<core::Cell> pinned{core::Cell{4, 0}, core::Cell{3, 1}, core::Cell{1, 2},
+  const std::vector<core::Cell> expected{core::Cell{4, 0}, core::Cell{3, 1}, core::Cell{1, 2},
                                        core::Cell{0, 4}};
   ASSERT_EQ(r.paths.size(), 1u);
-  EXPECT_TRUE(r.paths[0] == pinned);
+  EXPECT_TRUE(r.paths[0] == expected);
   EXPECT_DOUBLE_EQ(r.cost, 3.0);
   EXPECT_EQ(r.stats.expanded_nodes, 10);
 }
@@ -222,10 +222,10 @@ TEST(DbCbs, LargeDeltaPermitsStateDiscontinuity) {
   std::vector<core::AgentTask> tasks{{core::Cell{4, 0}, core::Cell{0, 4}, 1.0}};
   core::MultiPlanResult r = planner.plan(grid, tasks, nullptr);
   ASSERT_TRUE(r.success);
-  const std::vector<core::Cell> pinned{core::Cell{4, 0}, core::Cell{2, 0}, core::Cell{1, 2},
+  const std::vector<core::Cell> expected{core::Cell{4, 0}, core::Cell{2, 0}, core::Cell{1, 2},
                                        core::Cell{0, 4}};
   ASSERT_EQ(r.paths.size(), 1u);
-  EXPECT_TRUE(r.paths[0] == pinned);
+  EXPECT_TRUE(r.paths[0] == expected);
   EXPECT_DOUBLE_EQ(r.cost, 3.0);
   EXPECT_EQ(r.stats.expanded_nodes, 94);
 }
@@ -234,25 +234,25 @@ TEST(DbCbs, Open01CrossIsSolvedByTiming) {
   // The textbook cross on the timed scenario: at vmax=1/vmax=2 with exact dynamics (the
   // last iteration) the two individually-optimal state-paths already miss each
   // other in time-space — NO conflict fires, and agent 1's vmax=2 ramp is visible in
-  // its pinned path (one cell out of rest, then two). The constraint tree never
-  // branches here; this scenario pins the motion model itself.
+  // its expected path (one cell out of rest, then two). The constraint tree never
+  // branches here; this scenario tests the motion model itself.
   ScenarioSetup s = scenario("open01_cross_timed");
   core::MultiPlanResult r = kinodynamic::DbCbs(config()).plan(s.grid, s.tasks, nullptr);
   ASSERT_TRUE(r.success);
   assert_joint_valid(r.paths, vmax_of(s.tasks));
-  const std::vector<core::Cell> pinned_0{
+  const std::vector<core::Cell> expected_0{
       core::Cell{10, 1},  core::Cell{9, 2},  core::Cell{8, 3},  core::Cell{8, 4},
       core::Cell{9, 5},   core::Cell{9, 6},  core::Cell{9, 7},  core::Cell{9, 8},
       core::Cell{8, 9},   core::Cell{8, 10}, core::Cell{8, 11}, core::Cell{9, 12},
       core::Cell{10, 13}, core::Cell{10, 14}, core::Cell{10, 15}, core::Cell{10, 16},
       core::Cell{10, 17}};
-  const std::vector<core::Cell> pinned_1{core::Cell{1, 9}, core::Cell{2, 9}, core::Cell{4, 9},
+  const std::vector<core::Cell> expected_1{core::Cell{1, 9}, core::Cell{2, 9}, core::Cell{4, 9},
                                          core::Cell{6, 9}, core::Cell{8, 9}, core::Cell{10, 8},
                                          core::Cell{12, 7}, core::Cell{14, 7}, core::Cell{16, 8},
                                          core::Cell{18, 9}};
   ASSERT_EQ(r.paths.size(), 2u);
-  EXPECT_TRUE(r.paths[0] == pinned_0);
-  EXPECT_TRUE(r.paths[1] == pinned_1);
+  EXPECT_TRUE(r.paths[0] == expected_0);
+  EXPECT_TRUE(r.paths[1] == expected_1);
   EXPECT_DOUBLE_EQ(r.cost, 25.0);
   EXPECT_EQ(makespan_of(r.paths), 16);
   // The expansions of both iterations accumulate; the delta = 0.5 answer stands alone too.
@@ -273,20 +273,20 @@ TEST(DbCbs, Open01SwapPassesThroughInsteadOfDetouring) {
   EXPECT_EQ(makespan_of(r.paths), 14);
 }
 
-TEST(DbCbs, PocketSwapPinsBothPaths) {
+TEST(DbCbs, PocketSwapGivesTheExpectedPaths) {
   // The pocket scenario under velocity: agent 1 moves through the pocket cells —
-  // pinned field-for-field so every language replays the same choice.
+  // compared field for field so every language replays the same choice.
   ScenarioSetup s = scenario("pocket01_swap_timed");
   core::MultiPlanResult r = kinodynamic::DbCbs(config()).plan(s.grid, s.tasks, nullptr);
   ASSERT_TRUE(r.success);
   assert_joint_valid(r.paths, vmax_of(s.tasks));
-  const std::vector<core::Cell> pinned_0{core::Cell{1, 1}, core::Cell{1, 2}, core::Cell{1, 3},
+  const std::vector<core::Cell> expected_0{core::Cell{1, 1}, core::Cell{1, 2}, core::Cell{1, 3},
                                          core::Cell{1, 4}, core::Cell{1, 5}};
-  const std::vector<core::Cell> pinned_1{core::Cell{1, 5}, core::Cell{0, 4}, core::Cell{0, 3},
+  const std::vector<core::Cell> expected_1{core::Cell{1, 5}, core::Cell{0, 4}, core::Cell{0, 3},
                                          core::Cell{1, 2}, core::Cell{1, 1}};
   ASSERT_EQ(r.paths.size(), 2u);
-  EXPECT_TRUE(r.paths[0] == pinned_0);
-  EXPECT_TRUE(r.paths[1] == pinned_1);
+  EXPECT_TRUE(r.paths[0] == expected_0);
+  EXPECT_TRUE(r.paths[1] == expected_1);
   EXPECT_DOUBLE_EQ(r.cost, 8.0);
   EXPECT_EQ(makespan_of(r.paths), 4);
 }
@@ -336,7 +336,7 @@ TEST(DbCbs, DuplicateStartFailsByBranchingToDeadEnds) {
 
 TEST(DbCbs, BudgetExhaustionDoesNotProveUnsolvability) {
   // The SAME solvable swap with a budget of 1 fails after the root alone (the CT loop
-  // never pops): "no solution found within budget", pinned exactly because every
+  // never pops): "no solution found within budget", exact because every
   // language replays identically.
   ScenarioSetup s = scenario("open01_swap_timed");
   core::MultiPlanResult r = kinodynamic::DbCbs(delta_config(1.5, 0.5, 1)).plan(s.grid, s.tasks, nullptr);

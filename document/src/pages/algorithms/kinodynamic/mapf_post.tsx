@@ -245,7 +245,7 @@ const MapfPost = () => {
 4  type-2: for each retained event of j at step s, scan every other agent's RAW path beyond
    s; the FIRST later visit t wins (later ones follow by transitivity):
    edge m1_j → m2_k with bound [0, ∞]. A final event is never a type-2 source.
-5  pin: X_S → each agent's first event, bound [0, 0]
+5  fix: X_S → each agent's first event, bound [0, 0]
 # ── solve: the DAG's unique fixed point ────────────────────────────────────
 6  max-relaxation Bellman-Ford over the edge list in construction order; a pass that
    improves nothing stops the loop. expanded_nodes counts strict improvements only.

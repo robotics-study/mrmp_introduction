@@ -1,12 +1,12 @@
 """MAPF-POST: what a plan is worth once it has a clock.
 
 Nothing here re-tests CBS — the discrete plan underneath is the search branch's, already
-pinned by test_cbs.py. What these tests pin is the CONVERSION: one event per retained
+tested by test_cbs.py. What these tests check is the CONVERSION: one event per retained
 location (waits dropped), one Type-2 precedence per shared location running from the
 earlier visitor's safety marker to the later one's, and a max-relaxation pass over the
 resulting STN whose fixed point is the earliest schedule.
 
-The pinned numbers ARE the algorithm: at unit velocity a plan whose agents never bind
+The expected numbers follow from the algorithm: at unit velocity a plan whose agents never bind
 keeps its discrete costs (this branch's baseline), a faster agent is held at a
 crossing until the slower one's marker clears, a slow agent stretches everything behind
 it, and one scenario shows the opposite — compression, where a whole step of discrete

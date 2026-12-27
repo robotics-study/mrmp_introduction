@@ -162,8 +162,8 @@ TEST(Srrt, Open01SwapCouplesAndIsSuboptimal) {
   // into each other, so the first head-on step fires an informative collision,
   // both robots join every ancestor's collision set, and from there sRRT IS a
   // plain joint-space RRT steered by samples. The search branch proves 30 is
-  // optimal; this seeded run lands above it — the price of sampling with
-  // an unproven guarantee (the paper leaves even probabilistic completeness
+  // optimal; this seeded run lands above it, and sRRT has no
+  // optimality guarantee (the paper leaves even probabilistic completeness
   // unproven).
   ScenarioSampling s = scenario_sampling("open01_swap");
   core::MultiPlanResult r = sampling::Srrt(config()).plan(s.grid, s.tasks, nullptr);

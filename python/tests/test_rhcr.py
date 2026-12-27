@@ -1,11 +1,11 @@
 """RHCR: the hybrid folded into time — a Windowed MAPF solver (plain CBS inside)
 re-run from the ACTUAL positions every h steps, resolving only the collisions whose
-arrival step falls inside (t_now, t_now + w]. The pinned numbers ARE the algorithm:
+arrival step falls inside (t_now, t_now + w]. The expected numbers follow from the algorithm:
 when the window covers an instance's whole horizon a single episode IS plain CBS —
 field for field, expanded_nodes included — and rolling at h = 1 on top of that window
 replays the very same trajectory. Narrow the window and collisions beyond it are ignored: at
 w = 1 every conflict is resolved by a wait that merely defers itself into the next
-window, so head-on swaps pin both agents forever (budget exhausted, which proves nothing)
+window, so head-on swaps stop both agents forever (budget exhausted, which proves nothing)
 and even open01_swap goes suboptimal. The failure mode has two faces and the tests
 keep them apart: an ill-formed instance fails at once with zero expansions (a t=0
 collision is history, not a conflict any window could resolve), while a solvable
@@ -68,7 +68,7 @@ def _per_agent(paths: list[list[Cell]]) -> list[int]:
 
 
 def _params(tmp_path: Path, window: int, replanning_period: int, max_steps: int) -> ParamSet:
-    """A three-param config decl so tests can pin a window/period/budget without
+    """A three-param config decl so tests can fix the window/period/budget without
     editing the shipped configs/search/rhcr.yaml."""
     path = write_config(
         tmp_path / "rhcr.yaml",
@@ -108,8 +108,8 @@ def test_replan_period_above_window_raises(tmp_path: Path) -> None:
 
 def test_single_agent_is_plain_a_star_rolled() -> None:
     # One agent, nobody to conflict with: every episode's windowed search is the same
-    # tie-break-pinned A* wave and h = 1 re-solves from each executed step. The
-    # executed trajectory is exactly the straight-up-then-right line the CBS page pins
+    # tie-break-determined A* wave and h = 1 re-solves from each executed step. The
+    # executed trajectory is exactly the straight-up-then-right line the CBS page shows
     # — rolling changes the route's SHAPE not at all, only how often it is recomputed.
     planner = Rhcr(config("rhcr"))
     result = planner.plan(grid_from(["....."] * 5), [AgentTask((4, 0), (0, 4))])
@@ -144,11 +144,11 @@ def test_duplicate_assignment_is_not_an_instance() -> None:
 
 
 def test_window_covering_the_horizon_is_exactly_cbs(tmp_path: Path) -> None:
-    # The generalization pinned at its limit. With w = 99 the single episode's window
+    # The generalization tested at its limit. With w = 99 the single episode's window
     # covers every horizon here, so RHCR IS plain CBS — same tie-breaks, so not merely
     # the same optimum but the SAME paths (cut each padded trajectory at its own first
-    # arrival) and the SAME expansion count. The pinned numbers are CBS's own,
-    # exactly as test_cbs pins them: 35 / 574 / 2753.
+    # arrival) and the SAME expansion count. The expected numbers are CBS's own,
+    # exactly as in test_cbs: 35 / 574 / 2753.
     one_shot = _params(tmp_path, window=99, replanning_period=99, max_steps=64)
     cbs = Cbs(config("cbs"))
     for name, cost, expanded in [
@@ -170,7 +170,7 @@ def test_rolling_replays_the_single_episode_trajectory(tmp_path: Path) -> None:
     # Re-solving from the actual positions every single step replays EXACTLY the
     # trajectory the one-shot episode produced (the sum-of-costs objective is what
     # makes rolling free — each re-solve lands on the same optimal continuation).
-    # What rolling is never free of is the price: 3112 low-level pops instead of 574.
+    # Replanning every step does cost more expansions: 3112 low-level pops instead of 574.
     grid, tasks = _scenario("open01_swap")
     planner = Rhcr(_params(tmp_path, window=99, replanning_period=99, max_steps=64))
     one_shot = planner.plan(grid, tasks)
@@ -182,9 +182,9 @@ def test_rolling_replays_the_single_episode_trajectory(tmp_path: Path) -> None:
 
 
 def test_open01_cross_does_not_depend_on_the_window(tmp_path: Path) -> None:
-    # The crossing the whole branch pins at [16, 17] = 33: timing already separates the
-    # pair at (10, 9), so no window ever sees a conflict and every width from 1 up pins
-    # the SAME run down to the expansion count — on this map the window has no effect by
+    # The crossing every planner in this section solves at [16, 17] = 33: timing already
+    # separates the pair at (10, 9), so no window ever sees a conflict and every width from 1
+    # up gives the SAME run down to the expansion count — on this map the window has no effect by
     # geometry, not by size.
     grid, tasks = _scenario("open01_cross")
     starts = [t.start for t in tasks]
@@ -232,9 +232,9 @@ def test_pocket_and_tee_need_a_larger_window(tmp_path: Path) -> None:
     # The head-on swaps with a pocket / junction: solvable only if someone sees the
     # conflict EARLY enough for the constrained-optimal re-plan to route around instead
     # of waiting. At w = 1 the wait is always locally cheaper and the alternating
-    # constraints pin both agents until the budget expires — which proves
-    # nothing (the same instances solve at the default window). Both maps pin the exact
-    # same stall cost: pinned adjacent, every episode spends the same handful of pops.
+    # constraints stop both agents until the budget expires — which proves
+    # nothing (the same instances solve at the default window). Both maps give the exact
+    # same stall cost: held adjacent, every episode spends the same handful of pops.
     for name, cost, expanded in [("pocket01_swap", 10.0, 165), ("tee01_head_on", 11.0, 220)]:
         grid, tasks = _scenario(name)
         starts = [t.start for t in tasks]
@@ -257,13 +257,13 @@ def test_pocket_and_tee_need_a_larger_window(tmp_path: Path) -> None:
 def test_crossing_an_agent_at_its_goal_is_a_conflict(tmp_path: Path) -> None:
     # An agent at its goal occupies its goal cell FOREVER, so a collision there can land
     # beyond the earliest path end. The scan horizon is min(t_now + w, MAX over paths of
-    # len - 1): cut it at the MIN instead and agent 0's one-step path pins the
+    # len - 1): cut it at the MIN instead and agent 0's one-step path fixes the
     # horizon at t_now forever — every scan comes up empty and the crossing is COMMITTED
     # verbatim: a "successful" run whose executed trajectory collides at step 2 (this
     # exact bug shipped once in the C++ mirror; this test is its vaccine). At w = 2 the
     # deferred conflict stays inside the two-step window, so the tree keeps paying for
     # waits until agent 0 hops out of its own goal cell and back — cost is flowtime
-    # (first arrivals 0 + 4), and the hop's two moves are what _per_agent pins. At
+    # (first arrivals 0 + 4), and the hop's two moves are what _per_agent checks. At
     # w = 1 every wait defers the collision one step OUTSIDE the window, the hop never
     # wins, and the budget expires.
     grid = grid_from([".....", "...##"])
@@ -290,7 +290,7 @@ def test_crossing_an_agent_at_its_goal_is_a_conflict(tmp_path: Path) -> None:
 
 
 def test_maze01_two_solves_with_window_one(tmp_path: Path) -> None:
-    # The two-room maze pins 66/33 at every window (the meeting point sits where a wait
+    # The two-room maze gives 66/33 at every window (the meeting point sits where a wait
     # alone resolves the head-on — a longer window changes nothing here either), and the rolling
     # re-solve costs more expansions: w = 1 spends 13860 pops because
     # every late conflict is still resolved by a one-step-early constraint.
@@ -308,10 +308,10 @@ def test_maze01_two_solves_with_window_one(tmp_path: Path) -> None:
 
 def test_corridor_head_on_stalls_at_every_window(tmp_path: Path) -> None:
     # Width-1 corridor, swapping ends: no joint plan exists at ANY window (the same
-    # tree-graph argument the Push and Swap page pins). Every episode resolves its
-    # window by pinning both agents in place; the loop stops at the budget.
-    # Pinned at a small budget because every step re-runs a whole windowed CBS — the
-    # count is the price of 8 episodes and proves nothing (the same instance at the
+    # tree-graph argument the Push and Swap page gives). Every episode resolves its
+    # window by keeping both agents in place; the loop stops at the budget.
+    # Fixed at a small budget because every step re-runs a whole windowed CBS — the
+    # count is the total of 8 episodes and proves nothing (the same instance at the
     # shipped budget just keeps paying until step 64).
     grid, tasks = _scenario("corridor01_head_on")
     result = Rhcr(_params(tmp_path, window=2, replanning_period=1, max_steps=8)).plan(grid, tasks)

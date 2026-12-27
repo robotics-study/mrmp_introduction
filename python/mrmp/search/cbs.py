@@ -48,7 +48,7 @@ Semantics fixed here (identical in C++/TS):
   emits `conflict_found` before its children's `constraint_added` + re-plan
   expansions; `path_found` events appear ONLY for the final solution paths in
   agent-index order. expanded_nodes counts every low-level pop across ALL
-  sub-searches, discarded children included — that is the price of optimality.
+  sub-searches, discarded children included.
 """
 
 from __future__ import annotations

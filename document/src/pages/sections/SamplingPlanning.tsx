@@ -1,7 +1,7 @@
 import {T, useTr} from "../../libs/i18n";
 import {InlineMath} from "../../components/math/Tex";
 
-// sampling 갈래 소개 페이지. 연속 configuration space에서 sample로 계획하는 방법들과
+// sampling 섹션 소개 페이지. 연속 configuration space에서 sample로 계획하는 방법들과
 // 결합 정도에 따른 분류를 소개한다.
 const SamplingPlanning = () => {
     const t = useTr()

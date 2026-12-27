@@ -6,8 +6,8 @@ the trace shape of tree growth (joint-state node_expanded without agent/t).
 
 The search branch proves 66/33/30 are the optima on these scenarios; MA-RRT*
 may only match or exceed them. Matching is convergence (open01_cross's lower
-bound is tight, so its first solution is already optimal); exceeding is the
-price of sampling under a finite iteration budget."""
+bound is tight, so its first solution is already optimal); exceeding
+comes from sampling under a finite iteration budget."""
 
 from __future__ import annotations
 
@@ -125,7 +125,7 @@ def test_open01_swap_is_suboptimal() -> None:
     # Head-on swap: greedy walks collide head-on, so the tree must grow through
     # intermediate joint states before any chain reaches the goal tuple. The
     # search branch proves 30 is optimal; a seeded sampler at its default budget
-    # lands above it — the price of sampling with a finite iteration
+    # lands above it because it samples with a finite iteration
     # budget (asymptotic optimality is a limit statement, not a budget one).
     grid, tasks = _scenario("open01_swap")
     result = MaRrtStar(config("ma_rrt_star")).plan(grid, tasks)

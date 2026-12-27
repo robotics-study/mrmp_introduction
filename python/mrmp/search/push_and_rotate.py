@@ -35,7 +35,7 @@ raw move counts):
   walks it back. When the moving agent's next step lands on the still-open path q of a resolving
   agent, rotate fires instead of push/swap.
 
-Every tie-break is pinned (neighbor order up/down/left/right everywhere, row-major scans for
+Every tie-break is fixed (neighbor order up/down/left/right everywhere, row-major scans for
 empty-vertex candidates of clear_vertex and subgraph vertex iteration, BFS enqueue order for path
 and merge BFSes, first clearable cycle vertex in c-order), so Python/C++/TS runs produce
 byte-identical assignments and traces.
@@ -261,7 +261,7 @@ class PushAndRotate(MultiAgentPlanner):
 
     def _multipush(self, sim: _Sim, segment: list[Move], r0: int, s0: int, v: Cell) -> bool:
         """Bring the adjacent pair (r0, s0) to the candidate vertex v: the closer one leads along a
-        static BFS path, the other follows into each vacated cell. The pinned reading skips p[0]
+        static BFS path, the other follows into each vacated cell. The fixed reading skips p[0]
         (the leader's own start — clearing it literally would push the leader off its own start
         cell); a path through the follower's own cell fails the candidate exactly like Push and
         Swap's rule."""
@@ -274,7 +274,7 @@ class PushAndRotate(MultiAgentPlanner):
             r, s, p = s0, r0, ps
         else:
             return False
-        for x in p[1:]:  # pinned: skip the start cell
+        for x in p[1:]:  # fixed: skip the start cell
             vr, vs = sim.A[r], sim.A[s]
             if _occupant(sim, x) is not None:
                 if not self._clear_vertex(sim, segment, x, frozenset({vr, vs})):
@@ -370,7 +370,7 @@ class PushAndRotate(MultiAgentPlanner):
             n2 = [n for n in neigh(v) if n != vp and n not in e_set]
             if not n2:
                 return False
-            n = n2[0]  # pinned: fixed-order first ("any vertex")
+            n = n2[0]  # fixed: fixed-order first ("any vertex")
             t = _occupant(sim, n)
             assert t is not None
             _move(sim, segment, t, v)     # line 34 (through v ...)
@@ -412,7 +412,7 @@ class PushAndRotate(MultiAgentPlanner):
         included) back home."""
         if sub_cells is None:
             return False
-        par = self._bfs_parent(sim, sim.A[r0])  # pinned candidate order: BFS dequeue from A(r)
+        par = self._bfs_parent(sim, sim.A[r0])  # fixed candidate order: BFS dequeue from A(r)
         cands = [x for x in par.keys() if x in sub_cells and len(_nbrs(sim.free, x)) >= 3]
         for v in cands:
             before = list(sim.A)
@@ -535,7 +535,7 @@ class PushAndRotate(MultiAgentPlanner):
                 while sim.A[r] != sim.T[r]:  # line 14
                     v = p[p.index(sim.A[r]) + 1]  # line 15 (A(r) is on p, never at its end here)
                     if v in q:  # line 16 — cycle of resolving agents detected
-                        c = q[q.index(v):]  # get_cycle pinned: first occurrence to the end
+                        c = q[q.index(v):]  # get_cycle fixed: first occurrence to the end
                         q = q[: q.index(v)]
                         if not self._rotate(sim, c, f, s_list):
                             return False
@@ -547,7 +547,7 @@ class PushAndRotate(MultiAgentPlanner):
                             cells = s_list[fr] if fr is not None else None
                             if not self._swap(sim, r, occ, cells):  # line 22
                                 return False
-                    q.append(v)  # line 23 (UNCONDITIONAL — pinned)
+                    q.append(v)  # line 23 (UNCONDITIONAL — fixed)
             except AssertionError:
                 return False
             F.add(r)  # line 24
@@ -574,7 +574,7 @@ class PushAndRotate(MultiAgentPlanner):
         """Alg 1: nontrivial biconnected components (Hopcroft-Tarjan DFS, roots row-major, neighbors
         fixed order), singleton subgraphs for uncovered degree >= 3 cells in row-major order, then
         the merge loop over pairs by index order (the first pair whose set distance <= m-2 merges;
-        the path is pinned by a multi-source BFS seeded from Si's cells row-major)."""
+        the path is fixed by a multi-source BFS seeded from Si's cells row-major)."""
         comps: list[frozenset[Cell]] = []
         disc: dict[Cell, int] = {}
         low: dict[Cell, int] = {}
@@ -626,7 +626,7 @@ class PushAndRotate(MultiAgentPlanner):
             if len(_nbrs(free, v)) >= 3 and v not in covered:
                 comps.append(frozenset({v}))
         changed = True
-        while changed:  # merge loop (Alg 1 lines 3-5), pinned scan order + restart
+        while changed:  # merge loop (Alg 1 lines 3-5), fixed scan order + restart
             changed = False
             for i in range(len(comps)):
                 merged_found = None
@@ -640,7 +640,7 @@ class PushAndRotate(MultiAgentPlanner):
                     merged = frozenset(set(comps[i]) | set(comps[j]) | set(path_cells))
                     comps = comps[:i] + [merged] + comps[i + 1 : j] + comps[j + 1 :]
                     changed = True
-                    break  # restart the scan from the top (pinned)
+                    break  # restart the scan from the top (fixed)
         return comps
 
 
@@ -648,8 +648,8 @@ def _merge_path(
     free: frozenset[Cell], si: frozenset[Cell], sj: frozenset[Cell], m: int
 ) -> list[Cell] | None:
     """Alg 1 merge test: multi-source BFS seeded from Si's cells in row-major order (fixed neighbor
-    order); the FIRST Sj cell dequeued pins the pair and their path. Returns the path cells when
-    that distance <= m-2, else None."""
+    order); the FIRST Sj cell dequeued determines the pair and their path. Returns the path cells
+    when that distance <= m-2, else None."""
     par: dict[Cell, Cell | None] = {}
     depth: dict[Cell, int] = {}
     q: deque[Cell] = deque()
@@ -661,7 +661,7 @@ def _merge_path(
     while q:
         c = q.popleft()
         d = depth[c]
-        if c in sj:  # first Sj cell in BFS order — the pinned pair, decide now
+        if c in sj:  # first Sj cell in BFS order — the fixed pair, decide now
             if d <= m - 2:
                 path: list[Cell] = []
                 cur: Cell | None = c
@@ -682,7 +682,7 @@ def _assign_agents(
     sim: _Sim, x: list[Cell], s_list: list[frozenset[Cell]], m: int
 ) -> list[int | None]:
     """Alg 2: which subgraph confines each agent under assignment X (A or T). Later assignments
-    overwrite earlier ones (pinned)."""
+    overwrite earlier ones (fixed)."""
     f: list[int | None] = [None] * len(x)
 
     def x_inv(c: Cell) -> int | None:
@@ -847,7 +847,7 @@ def _closure(rels: list[tuple[int, int]]) -> set[tuple[int, int]]:
 def _next_agent(
     unfinished: set[int], f: list[int | None], closure: set[tuple[int, int]]
 ) -> int:
-    """Pinned next-agent rule (the paper leaves it open): assigned agents go first — candidates are
+    """Fixed next-agent rule (the paper leaves it open): assigned agents go first — candidates are
     unfinished agents whose subgraph has no ACTIVE predecessor (active = subgraphs with unfinished
     members; transitive closure of <); lowest index among candidates wins. With no assigned
     unfinished agent left, the lowest-index unassigned one goes."""
@@ -860,6 +860,6 @@ def _next_agent(
             preds = [a for (a, b) in closure if a != b and b == si and a in active]
             if not preds:
                 cands.append(i)
-        return min(cands)  # pinned lowest index
+        return min(cands)  # fixed lowest index
     unassigned = [i for i in sorted(unfinished) if f[i] is None]
     return min(unassigned)

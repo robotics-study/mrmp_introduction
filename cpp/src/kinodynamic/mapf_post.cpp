@@ -162,7 +162,7 @@ void MapfPost::build_stn(const std::vector<std::vector<Cell>>& paths,
 
 int MapfPost::relax(std::vector<double>& labels, const std::vector<Edge>& edges) {
   // -inf + lb stays -inf, so an edge out of an unrelaxed vertex never fires; the graph is
-  // acyclic, so every label ends finite (every vertex chains from some pinned source).
+  // acyclic, so every label ends finite (every vertex chains from some fixed source).
   int expanded = 0;
   bool changed = true;
   while (changed) {

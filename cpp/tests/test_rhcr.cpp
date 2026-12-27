@@ -1,11 +1,11 @@
 // RHCR: the hybrid folded into time — a Windowed MAPF solver (plain CBS inside) re-run
 // from the ACTUAL positions every h steps, resolving only collisions whose arrival step
-// falls in (t_now, t_now + w]. The pinned numbers ARE the algorithm: when the window
+// falls in (t_now, t_now + w]. The expected numbers follow from the algorithm: when the window
 // covers an instance's whole horizon a single episode IS plain CBS — field for field,
 // expanded_nodes included — and rolling at h = 1 on top of that window replays the very
 // same trajectory. Narrow the window and collisions beyond it are ignored: at w = 1 every conflict
 // is resolved by a wait that merely defers itself into the next window, so head-on swaps
-// pin both agents forever (budget exhausted, which proves nothing) and even open01_swap goes
+// stop both agents forever (budget exhausted, which proves nothing) and even open01_swap goes
 // suboptimal. Mirrors python/tests/test_rhcr.py case for case.
 
 #include <gtest/gtest.h>
@@ -79,10 +79,10 @@ std::vector<int> per_agent_costs(const std::vector<std::vector<core::Cell>>& pat
 core::ParamSet config() { return core::ParamSet::from_yaml(test::repo_path("configs/search/rhcr.yaml")); }
 
 // The real CBS config (its own file — the rhcr config has no max_ct_expansions, and the
-// comparison side of the equivalence test must be plain CBS with its own pinned budget).
+// comparison side of the equivalence test must be plain CBS with its own fixed budget).
 core::ParamSet cbs_config() { return core::ParamSet::from_yaml(test::repo_path("configs/search/cbs.yaml")); }
 
-// The rhcr config with a pinned window/period/budget (the window is the axis; tests pin it).
+// The rhcr config with a fixed window/period/budget (the window is the axis; tests fix it).
 core::ParamSet window_config(int window, int period, int max_steps) {
   return core::ParamSet::from_yaml(test::write_temp(
       "rhcr_window.yaml",
@@ -151,19 +151,19 @@ TEST(Rhcr, ReplanPeriodAboveWindowThrows) {
 
 TEST(Rhcr, SingleAgentIsPlainAStarRolled) {
   // One agent, nobody to conflict with: every episode's windowed search is the same
-  // tie-break-pinned A* wave and h = 1 re-solves from each executed step. The executed
-  // trajectory is exactly the straight-up-then-right line the CBS page pins — rolling
+  // tie-break-determined A* wave and h = 1 re-solves from each executed step. The executed
+  // trajectory is exactly the straight-up-then-right line the CBS page shows — rolling
   // changes the route's SHAPE not at all, only how often it is recomputed.
   search::Rhcr planner(config());
   auto grid = test::make_grid({".....", ".....", ".....", ".....", "....."});
   std::vector<core::AgentTask> tasks{{core::Cell{4, 0}, core::Cell{0, 4}}};
   core::MultiPlanResult r = planner.plan(grid, tasks, nullptr);
   ASSERT_TRUE(r.success);
-  const std::vector<core::Cell> pinned{core::Cell{4, 0}, core::Cell{3, 0}, core::Cell{2, 0},
+  const std::vector<core::Cell> expected{core::Cell{4, 0}, core::Cell{3, 0}, core::Cell{2, 0},
                                       core::Cell{1, 0}, core::Cell{0, 0}, core::Cell{0, 1},
                                       core::Cell{0, 2}, core::Cell{0, 3}, core::Cell{0, 4}};
   ASSERT_EQ(r.paths.size(), 1u);
-  EXPECT_TRUE(r.paths[0] == pinned);
+  EXPECT_TRUE(r.paths[0] == expected);
   EXPECT_DOUBLE_EQ(r.cost, 8.0);
   EXPECT_EQ(r.stats.expanded_nodes, 84);
 }
@@ -197,10 +197,10 @@ TEST(Rhcr, DuplicateAssignmentIsNotAnInstance) {
 }
 
 TEST(Rhcr, WindowCoveringTheHorizonIsExactlyCbs) {
-  // The generalization pinned at its limit. With w = 99 the single episode's window
+  // The generalization tested at its limit. With w = 99 the single episode's window
   // covers every horizon here, so RHCR IS plain CBS — same tie-breaks, so not merely
   // the same optimum but the SAME paths (cut each padded trajectory at its own first
-  // arrival) and the SAME expansion count. The pinned numbers are CBS's own.
+  // arrival) and the SAME expansion count. The expected numbers are CBS's own.
   search::Cbs cbs(cbs_config());
   for (const std::string name : {"open01_cross", "open01_swap", "maze01_two"}) {
     ScenarioSetup s = scenario(name);
@@ -224,8 +224,8 @@ TEST(Rhcr, WindowCoveringTheHorizonIsExactlyCbs) {
 TEST(Rhcr, RollingReplaysTheSingleEpisodeTrajectory) {
   // Re-solving from the actual positions every single step replays EXACTLY the
   // trajectory the one-shot episode produced (the sum-of-costs objective is what makes
-  // rolling free — each re-solve lands on the same optimal continuation). What rolling
-  // is never free of is the price: 3112 low-level pops instead of 574.
+  // rolling free — each re-solve lands on the same optimal continuation). Replanning
+  // every step does cost more expansions: 3112 low-level pops instead of 574.
   ScenarioSetup s = scenario("open01_swap");
   core::MultiPlanResult one_shot = search::Rhcr(window_config(99, 99, 64)).plan(s.grid, s.tasks, nullptr);
   core::MultiPlanResult rolled = search::Rhcr(window_config(99, 1, 64)).plan(s.grid, s.tasks, nullptr);
@@ -238,8 +238,8 @@ TEST(Rhcr, RollingReplaysTheSingleEpisodeTrajectory) {
 }
 
 TEST(Rhcr, Open01CrossDoesNotDependOnTheWindow) {
-  // The crossing the whole branch pins at [16, 17] = 33: timing already separates the
-  // pair at (10, 9), so no window ever sees a conflict and every width from 1 up pins
+  // The crossing every planner in this section solves at [16, 17] = 33: timing already separates the
+  // pair at (10, 9), so no window ever sees a conflict and every width from 1 up gives
   // the SAME run down to the expansion count — on this map the window has no effect by
   // geometry, not by size.
   ScenarioSetup s = scenario("open01_cross");
@@ -284,31 +284,31 @@ TEST(Rhcr, PocketAndTeeNeedALargerWindow) {
   // The head-on swaps with a pocket / junction: solvable only if someone sees the
   // conflict EARLY enough for the constrained-optimal re-plan to route around instead of
   // waiting. At w = 1 the wait is always locally cheaper and the alternating constraints
-  // pin both agents until the budget expires — which proves nothing (the same
-  // instances solve at the default window). Both maps pin the exact same stall cost:
-  // pinned adjacent, every episode spends the same handful of pops.
-  struct Pin { const char* name; double cost; int expanded; };
-  for (const Pin pin : {Pin{"pocket01_swap", 10.0, 165}, Pin{"tee01_head_on", 11.0, 220}}) {
-    ScenarioSetup s = scenario(pin.name);
+  // stop both agents until the budget expires — which proves nothing (the same
+  // instances solve at the default window). Both maps give the exact same stall cost:
+  // held adjacent, every episode spends the same handful of pops.
+  struct Expected { const char* name; double cost; int expanded; };
+  for (const Expected want : {Expected{"pocket01_swap", 10.0, 165}, Expected{"tee01_head_on", 11.0, 220}}) {
+    ScenarioSetup s = scenario(want.name);
     core::MultiPlanResult r = search::Rhcr(config()).plan(s.grid, s.tasks, nullptr);
-    ASSERT_TRUE(r.success) << pin.name;
+    ASSERT_TRUE(r.success) << want.name;
     assert_simultaneous(r.paths, s.tasks);
     EXPECT_EQ(per_agent_costs(r.paths), std::vector<int>({4, 6}));
-    EXPECT_DOUBLE_EQ(r.cost, pin.cost) << pin.name;
-    EXPECT_EQ(makespan_of(r.paths), 6) << pin.name;
-    EXPECT_EQ(r.stats.expanded_nodes, pin.expanded) << pin.name;
+    EXPECT_DOUBLE_EQ(r.cost, want.cost) << want.name;
+    EXPECT_EQ(makespan_of(r.paths), 6) << want.name;
+    EXPECT_EQ(r.stats.expanded_nodes, want.expanded) << want.name;
 
     core::MultiPlanResult stalled = search::Rhcr(window_config(1, 1, 64)).plan(s.grid, s.tasks, nullptr);
-    EXPECT_FALSE(stalled.success) << pin.name;
+    EXPECT_FALSE(stalled.success) << want.name;
     EXPECT_TRUE(stalled.paths.empty());
-    EXPECT_EQ(stalled.stats.expanded_nodes, 1895) << pin.name;
+    EXPECT_EQ(stalled.stats.expanded_nodes, 1895) << want.name;
   }
 }
 
 TEST(Rhcr, CrossingAnAgentAtItsGoalIsAConflict) {
   // An agent at its goal occupies its goal cell FOREVER, so a collision there can land beyond
   // the earliest path end. The scan horizon is min(t_now + w, MAX over paths of size - 1):
-  // cut it at the MIN instead and agent 0's one-step path pins the horizon at
+  // cut it at the MIN instead and agent 0's one-step path fixes the horizon at
   // t_now forever — every scan comes up empty and the crossing is COMMITTED verbatim: a
   // "successful" run whose executed trajectory collides at step 2 (this exact bug shipped
   // once in this mirror; this test is its vaccine). At w = 2 the deferred conflict stays
@@ -341,7 +341,7 @@ TEST(Rhcr, CrossingAnAgentAtItsGoalIsAConflict) {
 }
 
 TEST(Rhcr, Maze01TwoSolvesWithWindowOne) {
-  // The two-room maze pins 66/33 at every window (the meeting point sits where a wait
+  // The two-room maze gives 66/33 at every window (the meeting point sits where a wait
   // alone resolves the head-on — a longer window changes nothing here either), and the rolling
   // re-solve costs more expansions.
   ScenarioSetup s = scenario("maze01_two");
@@ -357,9 +357,9 @@ TEST(Rhcr, Maze01TwoSolvesWithWindowOne) {
 TEST(Rhcr, CorridorHeadOnStallsAtEveryWindow) {
   // Width-1 corridor, swapping ends: no joint plan exists at ANY window (the same
   // tree-graph argument that defeats Push and Swap). Every episode resolves its window by
-  // pinning both agents in place; the loop stops at the budget. Pinned at a
+  // keeping both agents in place; the loop stops at the budget. Fixed at a
   // small budget because every step re-runs a whole windowed CBS — the count is the
-  // price of 8 episodes and proves nothing.
+  // total of 8 episodes and proves nothing.
   ScenarioSetup s = scenario("corridor01_head_on");
   core::MultiPlanResult r = search::Rhcr(window_config(2, 1, 8)).plan(s.grid, s.tasks, nullptr);
   EXPECT_FALSE(r.success);

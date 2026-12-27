@@ -2,7 +2,7 @@
 resolve through push, swap (generalized to degree >= 3 junctions) or rotate (cycle
 rotation), unsolvable ones (a head-on swap in a corridor) fail; single-move
 validity of the emitted assignment sequence, and the trace shape of a search-free
-planner. Where both algorithms solve the same instance, costs are pinned against
+planner. Where both algorithms solve the same instance, costs are compared with
 Push and Swap's numbers (the suboptimality trade differs per map)."""
 
 from __future__ import annotations

@@ -10,7 +10,7 @@ only match or exceed them. Where the two individual policies happen to pass each
 other time-offset (open01_cross, maze01_two), no collision ever fires, sRRT never
 couples, and the result is exactly the sum of the individually-optimal paths;
 where a head-on meeting is unavoidable (open01_swap), coupling fires and the
-sample-driven coupled phase lands above the coupled optimum — the price
+sample-driven coupled phase lands above the coupled optimum because
 of sampling (sRRT's completeness is unproven, its optimality nonexistent)."""
 
 from __future__ import annotations
@@ -130,8 +130,8 @@ def test_open01_swap_couples_and_is_suboptimal() -> None:
     # into each other, so the first head-on step fires an informative collision,
     # both robots join every ancestor's collision set, and from there sRRT IS a
     # plain joint-space RRT steered by samples. The search branch proves 30 is
-    # optimal; this seeded run lands above it — the price of sampling with
-    # an unproven guarantee (the paper leaves even probabilistic completeness
+    # optimal; this seeded run lands above it, and sRRT has no
+    # optimality guarantee (the paper leaves even probabilistic completeness
     # unproven).
     grid, tasks = _scenario("open01_swap")
     result = Srrt(config("srrt")).plan(grid, tasks)

@@ -1,7 +1,7 @@
 import {T, useTr} from "../../libs/i18n";
 import {InlineMath} from "../../components/math/Tex";
 
-// kinodynamic 갈래 소개 페이지. 이산 계획을 속도 한계에 맞는 스케줄로 바꾸는 MAPF-POST와
+// kinodynamic 섹션 소개 페이지. 이산 계획을 속도 한계에 맞는 스케줄로 바꾸는 MAPF-POST와
 // 속도를 상태에 넣어 탐색하는 db-CBS를 소개한다.
 const KinodynamicPlanning = () => {
     const t = useTr()

@@ -148,7 +148,7 @@ bool PushAndRotate::multipush(Sim& sim, std::vector<Move>* segment, int r0, int 
   } else {
     return false;
   }
-  for (size_t i = 1; i < p.size(); ++i) {  // pinned: skip the start cell
+  for (size_t i = 1; i < p.size(); ++i) {  // fixed: skip the start cell
     const Cell vr = sim.A[static_cast<size_t>(r)];
     const Cell vs = sim.A[static_cast<size_t>(s)];
     const Cell x = p[i];
@@ -270,7 +270,7 @@ bool PushAndRotate::clear_pair(Sim& sim, std::vector<Move>* segment, int rp, int
     if (!(n == vp) && !in_e(n)) n2.push_back(n);
   }
   if (n2.empty()) return false;
-  const Cell n = n2[0];  // pinned: fixed-order first ("any vertex")
+  const Cell n = n2[0];  // fixed: fixed-order first ("any vertex")
   auto t = occupant(sim, n);
   if (!t.has_value()) return false;  // the caught-assertion case — attempt fails
   apply_move(sim, segment, *t, v);    // line 34 (through v ...)
@@ -488,7 +488,7 @@ std::vector<std::set<Cell>> PushAndRotate::find_subgraphs(const std::set<Cell>& 
     if (nbrs(free_cells, v).size() >= 3 && !covered.count(v)) comps.push_back(std::set<Cell>{v});
   }
   bool changed = true;
-  while (changed) {  // merge loop (Alg 1 lines 3-5), pinned scan order + restart
+  while (changed) {  // merge loop (Alg 1 lines 3-5), fixed scan order + restart
     changed = false;
     for (size_t i = 0; i < comps.size(); ++i) {
       std::optional<std::pair<size_t, std::vector<Cell>>> merged_found;
@@ -511,7 +511,7 @@ std::vector<std::set<Cell>> PushAndRotate::find_subgraphs(const std::set<Cell>& 
         next_comps.insert(next_comps.end(), comps.begin() + static_cast<long>(j) + 1, comps.end());
         comps = next_comps;
         changed = true;
-        break;  // restart the scan from the top (pinned)
+        break;  // restart the scan from the top (fixed)
       }
     }
   }
@@ -522,7 +522,7 @@ std::optional<std::vector<Cell>> PushAndRotate::merge_path(const std::set<Cell>&
                                                            const std::set<Cell>& si,
                                                            const std::set<Cell>& sj, int m) const {
   // Multi-source BFS seeded from Si's cells in row-major order (fixed neighbor
-  // order); the FIRST Sj cell dequeued pins the pair and their path. Returns the
+  // order); the FIRST Sj cell dequeued determines the pair and their path. Returns the
   // path cells when that distance <= m-2, else nullopt.
   std::map<Cell, Cell> par;
   std::map<Cell, int> depth;
@@ -538,7 +538,7 @@ std::optional<std::vector<Cell>> PushAndRotate::merge_path(const std::set<Cell>&
     const Cell c = q.front();
     q.pop_front();
     const int d = depth.at(c);
-    if (sj.count(c)) {  // first Sj cell in BFS order — the pinned pair, decide now
+    if (sj.count(c)) {  // first Sj cell in BFS order — the fixed pair, decide now
       if (d <= m - 2) {
         std::vector<Cell> path;
         Cell cur = c;
@@ -566,7 +566,7 @@ std::vector<std::optional<int>> PushAndRotate::assign_agents(
     const Sim& sim, const std::vector<Cell>& x, const std::vector<std::set<Cell>>& s_list,
     int m) const {
   // Alg 2: which subgraph confines each agent under assignment X (A or T). Later
-  // assignments overwrite earlier ones (pinned).
+  // assignments overwrite earlier ones (fixed).
   std::vector<std::optional<int>> f(x.size(), std::nullopt);
   auto x_inv = [&x](const Cell& c) -> std::optional<int> {
     for (size_t i = 0; i < x.size(); ++i) {
@@ -772,7 +772,7 @@ std::set<std::pair<int, int>> PushAndRotate::closure(std::vector<std::pair<int, 
 int PushAndRotate::next_agent(const std::set<int>& unfinished,
                               const std::vector<std::optional<int>>& f,
                               const std::set<std::pair<int, int>>& closure) {
-  // Pinned next-agent rule (the paper leaves it open): assigned agents go first —
+  // Fixed next-agent rule (the paper leaves it open): assigned agents go first —
   // candidates are unfinished agents whose subgraph has no ACTIVE predecessor
   // (active = subgraphs with unfinished members; transitive closure of <); lowest
   // index among candidates wins. With no assigned unfinished agent left, the
@@ -795,7 +795,7 @@ int PushAndRotate::next_agent(const std::set<int>& unfinished,
       }
       if (!has_pred) cands.push_back(i);
     }
-    return *std::min_element(cands.begin(), cands.end());  // pinned lowest index
+    return *std::min_element(cands.begin(), cands.end());  // fixed lowest index
   }
   for (int i : unfinished) {
     if (!f[static_cast<size_t>(i)].has_value()) return i;
@@ -846,7 +846,7 @@ bool PushAndRotate::solve(Sim& sim, const std::vector<std::set<Cell>>& s_list,
       const Cell v = *(on_p + 1);  // line 15
       auto in_q = std::find(q.begin(), q.end(), v);
       if (in_q != q.end()) {         // line 16 — cycle of resolving agents detected
-        std::vector<Cell> c(in_q, q.end());  // get_cycle pinned: first occurrence to the end
+        std::vector<Cell> c(in_q, q.end());  // get_cycle fixed: first occurrence to the end
         q.resize(static_cast<size_t>(std::distance(q.begin(), in_q)));
         if (!rotate(sim, c, f, s_list)) return false;
       } else {
@@ -862,7 +862,7 @@ bool PushAndRotate::solve(Sim& sim, const std::vector<std::set<Cell>>& s_list,
           if (!swap(sim, r, *occ, cells)) return false;  // line 22
         }
       }
-      q.push_back(v);  // line 23 (UNCONDITIONAL — pinned)
+      q.push_back(v);  // line 23 (UNCONDITIONAL — fixed)
     }
     F.insert(r);       // line 24
     std::optional<int> handoff;  // line 25: r = None unless the unwind hands off below

@@ -1,6 +1,6 @@
 # CBS (Sharon et al. 2015): best-first constraint-tree search over per-agent space-time
-# A* sub-searches. One declared parameter — and it is not a tuning knob, it is the
-# admission of what CBS is: OPTIMAL and COMPLETE but only SEMI-decidable. On an
+# A* sub-searches. One declared parameter — and it is not tuned for performance, it is the
+# consequence of what CBS guarantees: OPTIMAL and COMPLETE but only SEMI-decidable. On an
 # unsolvable instance the tree never empties (every branch just pushes the conflict to a
 # later step), so no run can ever wait for an "unsolvable" result; this budget on
 # constraint-tree expansions is what stops the search instead. A tree that empties on

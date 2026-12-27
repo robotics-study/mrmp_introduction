@@ -144,7 +144,7 @@ export function runSrrt(
             }
         }
 
-        // --- LOCAL PLANNER (식 (2) + lockstep walk). pinned robot은 정책 스텝
+        // --- LOCAL PLANNER (식 (2) + lockstep walk). collision set 밖 robot은 정책 스텝
         // 정확히 한 칸, free robot은 sampled cell까지 greedy step(첫 strict-min),
         // 도착하면 대기. Manhattan local minimum에 막힌 robot은 영원히 못 닿고
         // expansion은 실패한다.

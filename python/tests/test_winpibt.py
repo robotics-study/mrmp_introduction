@@ -1,8 +1,8 @@
 """winPIBT: PIBT's priority inheritance generalized along the time window — every
 agent holds a provisional space-time path, secures its steps one by one in priority
 order, and pulls occupants forward (retroactively) before stepping onto their
-cell. The pinned numbers ARE the algorithm and the window IS the axis: at w = 1 the
-priority inheritance is per-cell again and reproduces PIBT's pinned totals on every shared
+cell. The expected numbers follow from the algorithm and the window IS the axis: at w = 1 the
+priority inheritance is per-cell again and reproduces PIBT's totals on every shared
 scenario; at w = 2 lookahead already buys a step PIBT could not get; at w ≥ 3 the
 greedy reservation of the highest-priority agent blocks the pocket entrance and the
 swap that PIBT solves becomes a deadlock — prioritized planning's failure
@@ -64,7 +64,7 @@ def _per_agent(paths: list[list[Cell]]) -> list[int]:
 
 
 def _params(window: int, max_steps: int) -> list[dict[str, object]]:
-    """A two-param config decl so tests can pin a window/budget without editing the
+    """A two-param config decl so tests can fix the window/budget without editing the
     shipped configs/decentralized/winpibt.yaml."""
     return [
         {"name": "window", "type": "int", "default": window, "min": 1,
@@ -81,9 +81,9 @@ def test_contract_matches_config() -> None:
 
 
 def test_single_agent_follows_a_shortest_path_fixed_by_tie_breaks() -> None:
-    # One agent, nobody to inherit from: the ideal path is just the pinned BFS parent
+    # One agent, nobody to inherit from: the ideal path is just the fixed BFS parent
     # chain (fixed neighbor order picks column 0 first, then along row 0 — landing on
-    # the same route PIBT's candidate sort produced on this grid). The call count pins
+    # the same route PIBT's candidate sort produced on this grid). The call count determines
     # the window: at w = 2 one winpibt() invocation every second round extends to t + 2.
     planner = Winpibt(config("winpibt"))
     result = planner.plan(grid_from(["....."] * 5), [AgentTask((4, 0), (0, 4))])
@@ -117,8 +117,8 @@ def test_duplicate_assignment_is_not_an_instance() -> None:
 
 
 def test_open01_cross_does_not_depend_on_the_window() -> None:
-    # The crossing where PIBT pinned [16, 17]: agent 1 yields at the crossing here too.
-    # Nobody ever needs more lookahead on this map, so every window from 1 up pins the
+    # The crossing where PIBT gives [16, 17]: agent 1 yields at the crossing here too.
+    # Nobody ever needs more lookahead on this map, so every window from 1 up gives the
     # same totals — the window has no effect when priority inheritance alone suffices.
     grid, tasks = _scenario("open01_cross")
     result = Winpibt(config("winpibt")).plan(grid, tasks)
@@ -153,7 +153,7 @@ def test_open01_swap_window_shortens_makespan_by_one(tmp_path: Path) -> None:
     per_cell = Winpibt(ParamSet.from_yaml(narrow)).plan(grid, tasks)
     assert per_cell.success
     assert_simultaneous(per_cell.paths, starts, goals)
-    assert _per_agent(per_cell.paths) == [14, 16]  # PIBT's pinned split on the same map
+    assert _per_agent(per_cell.paths) == [14, 16]  # PIBT's split on the same map
     assert max(len(p) for p in per_cell.paths) - 1 == 17  # ... one step slower
 
 
@@ -161,9 +161,9 @@ def test_pocket_yield_makes_the_swap_executable() -> None:
     # The same head-on swap on a map WITH a pocket, at the default window: agent 1
     # reaches the pocket entrance (1,4) before agent 0's shorter window reserves it,
     # moves into (0,4), lets agent 0 pass, and walks out the far side — [4, 6], the
-    # same totals PIBT pinned. At w = 1 the per-cell game reproduces those totals too;
+    # same totals as PIBT. At w = 1 the per-cell game reproduces those totals too;
     # only the route inside the pocket differs ((1,4) exit instead of (0,3), because
-    # winPIBT's static-route tie-break is its own pinned convention, not PIBT's sort).
+    # winPIBT's static-route tie-break is its own fixed convention, not PIBT's sort).
     grid, tasks = _scenario("pocket01_swap")
     result = Winpibt(config("winpibt")).plan(grid, tasks)
     assert result.success
@@ -179,7 +179,7 @@ def test_pocket_yield_makes_the_swap_executable() -> None:
 def test_the_window_decides_whether_the_swap_succeeds(tmp_path: Path) -> None:
     # The pocket scenario at w = 3: agent 0 (higher priority) extends its reservation
     # three cells deep on the first round — (1,2),(1,3),(1,4) all secured by step 3 —
-    # and the pocket entrance is gone before agent 1 can reach it. Agent 1 stays pinned
+    # and the pocket entrance is gone before agent 1 can reach it. Agent 1 stays
     # at (1,5); every later inheritance fails because vacating means swapping with a
     # move that is already secured. Deadlock: the greedy window IS prioritized
     # planning, and this is prioritized planning's failure on a tight swap. Same map,
@@ -210,7 +210,7 @@ def test_budget_exhaustion_fails_and_reports_expansions(tmp_path: Path) -> None:
     # The same deadlock at a tiny budget: failure after exactly max_steps rounds. At
     # w = 2 only rounds t ≡ 0 (mod 2) extend anything: round 0 fires both top-level
     # calls, and from round 2 on the higher-priority agent's extension drags the other
-    # along through inheritance calls that fail and backtrack — 2 + 3 + 3 = 8 pinned
+    # along through inheritance calls that fail and backtrack — 2 + 3 + 3 = 8
     # invocations before the budget cuts the run off.
     path = write_config(
         tmp_path / "winpibt.yaml", "winpibt", _params(2, 5), section="decentralized"

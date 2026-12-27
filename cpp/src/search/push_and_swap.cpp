@@ -143,7 +143,7 @@ bool PushAndSwap::swap(Sim& sim, int r) const {
   if (!s_opt.has_value()) return false;  // nothing blocks r's first step — push would not have failed
   const int s = *s_opt;
   // Candidate swap vertices in BFS-dequeue order from A[r] (nearest first) — the
-  // pinned reading of the paper's unspecified POP() order.
+  // fixed reading of the paper's unspecified POP() order.
   BfsResult candidates = bfs_parent(sim, sim.A[static_cast<size_t>(r)], {});
   for (const Cell& v : candidates.order) {
     const std::vector<Cell> before = sim.A;
@@ -236,7 +236,7 @@ bool PushAndSwap::clear_and_swap(Sim& sim, std::vector<Move>* segment, int r, in
       // Clearing w4 can REFILL an already-cleared w2: the cleared occupant steps
       // into its own first free neighbor, and that cell may be exactly the w2 just
       // vacated (3+ agents make this reachable). The exchange then cannot execute —
-      // pinned behavior: this attempt fails like any other clear failure (continue;
+      // fixed behavior: this attempt fails like any other clear failure (continue;
       // if every attempt fails the vertex candidate fails and swap() rolls back).
       if (occupant(sim, w2).has_value()) continue;
       // EXECUTE_SWAP: r vacates v for s, then rounds the block into w1.

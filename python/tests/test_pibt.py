@@ -1,9 +1,9 @@
 """PIBT: per-timestep priority-inheritance decisions on a grid — simultaneous motion
 with no vertex conflict and no swap by construction, deadlock (failure)
-wherever an edge lies on no cycle, and the pinned determinism of everything the paper
+wherever an edge lies on no cycle, and the deterministic handling of everything the paper
 leaves free (ε = index order, candidate order distance → occupancy → row-major).
 
-The pinned numbers ARE the algorithm: open01_cross shows shortest-path steps only with
+The expected numbers follow from the algorithm: open01_cross shows shortest-path steps only with
 yielding (33 moves — the same total the offline planners needed), open01_swap shows
 yielding through priority inheritance hitting the joint optimum 30 that the rigid push/swap
 primitives paid 38 and 36 for, pocket01_swap shows agent 1 yielding inside the pocket, and both
@@ -69,7 +69,7 @@ def test_contract_matches_config() -> None:
 
 
 def test_single_agent_follows_a_shortest_path_fixed_by_tie_breaks() -> None:
-    # One agent, nobody to inherit from: shortest-path steps only. The path itself pins
+    # One agent, nobody to inherit from: shortest-path steps only. The path itself determines
     # the tie-break — distance-to-goal alone admits any monotone 8-move route, and
     # row-major order on equal distances picks straight up column 0 first, then along
     # row 0 (a cell at row 0 always sorts before a same-distance cell at row > 0).
@@ -107,7 +107,7 @@ def test_duplicate_assignment_is_not_an_instance() -> None:
 
 
 def test_open01_cross_follows_shortest_paths_with_yielding() -> None:
-    # Crossing paths: both agents just follow their shortest paths; the pinned
+    # Crossing paths: both agents just follow their shortest paths; the fixed
     # ε order (agent 0 highest) makes agent 1 yield at the crossing instead of
     # waiting for a planned push. The TOTAL equals the offline planners' unconstrained
     # cost (16 + 17 = 33), but nobody was ever pushed — every move was self-chosen.

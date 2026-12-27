@@ -472,7 +472,7 @@ class DrrtStar(ContinuousMultiAgentPlanner):
         # per-agent arc lengths, recomputed from the traced paths in fixed order.
         # (c(goal node) drove the search with the same quantities grouped edge-
         # first; float associativity makes the two groupings differ in low bits —
-        # both are pinned, neither is "more true" than the other.)
+        # both are fixed, neither is "more true" than the other.)
         lengths: list[float] = []
         for path in best_paths:
             length = 0.0

@@ -4,7 +4,7 @@
 # No tunable parameters by design — parameter-free IS the paper's selling point ("no dependence
 # on parameter selection", unlike windowed decoupled planners). Every choice the algorithm must
 # still make (BFS neighbor order, candidate swap-vertex iteration order, clear-cell step order)
-# is pinned deterministically in code for cross-language parity, never exposed as a knob.
+# is fixed deterministically in code for cross-language parity, never exposed as a parameter.
 algorithm: push_and_swap
 section: search
 # 매트릭스 러너/웹 수출기가 이 알고리즘을 돌리는 시나리오 목록 (spec/param_schema.json).

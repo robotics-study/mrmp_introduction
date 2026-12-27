@@ -23,7 +23,7 @@ namespace mrmp::kinodynamic {
 // what IS discretizable — and what this module implements literally — is the first two,
 // plus the iteration over the discontinuity bound itself.
 //
-// The lattice translation (pinned here, mirrored in every language):
+// The lattice translation (fixed here, mirrored in every language):
 //
 // * STATE = (cell, velocity). Velocity is an integer pair, per-axis bounded by the
 //   agent's vmax (the same AgentTask field MAPF-POST reads; db-CBS requires integer
@@ -73,7 +73,7 @@ namespace mrmp::kinodynamic {
 //
 // Determinism across languages: successor sets are enumerated in canonical sorted order
 // (row, col, v_row, v_col); heap ties break by creation order exactly like the search
-// branch; every pinned number is reproducible byte-for-byte against Python/TS. Mirrors
+// branch; every expected number is reproducible byte-for-byte against Python/TS. Mirrors
 // python/mrmp/kinodynamic/db_cbs.py bit-for-bit.
 class DbCbs final : public core::MultiAgentPlanner {
  public:

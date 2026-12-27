@@ -1,7 +1,7 @@
 import {ComponentType, lazy} from "react";
 import {AlgoSection, Localized} from "../../../types/global";
 
-// 대분류 소개 페이지 레지스트리. 알고리즘 각론 전에 "이 갈래가 무엇인가"류의 개념
+// 대분류 소개 페이지 레지스트리. 알고리즘 각론 전에 "이 섹션이 무엇인가"류의 개념
 // 설명을 담는다. sections의 en/ko 문자열은 렌더된 본문 h2 헤딩과 정확히 일치해야
 // TOC/검색 앵커(slug)가 맞는다. 집필된 페이지는 멀티라인 리터럴로 쓴다 (스크립트
 // 파싱 규약).
@@ -32,7 +32,7 @@ const data: ISectionIntro[] = [
             {en: "Reading Order", ko: "읽는 순서"},
         ],
     },
-    // 세 번째 갈래 — 계획(plan)이라는 매개체 자체를 버린다. search 갈래의 우선순위
+    // 세 번째 섹션 — 계획(plan)이라는 매개체 자체를 버린다. search 섹션의 우선순위
     // 계보의 우선순위를 실행 중 스텝마다 다시 적용한다 (PIBT).
     {
         key: "decentralized",
@@ -44,7 +44,7 @@ const data: ISectionIntro[] = [
             {en: "Algorithms in This Section", ko: "이 섹션의 알고리즘"},
         ],
     },
-    // 네 번째 갈래 — 속도 한계를 다룬다. MAPF-POST는 CBS의 계획을 TPG → STN으로 바꿔 가장
+    // 네 번째 섹션 — 속도 한계를 다룬다. MAPF-POST는 CBS의 계획을 TPG → STN으로 바꿔 가장
     // 이른 실행 스케줄을 구하고, db-CBS는 속도를 탐색 상태에 넣는다.
     {
         key: "kinodynamic",

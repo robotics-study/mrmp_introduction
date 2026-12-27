@@ -235,7 +235,7 @@ export function runPushAndSwap(
     for (let r = 0; r < tasks.length; r++) {
         while (!cellEq(sim.A[r], sim.T[r])) {
             if (!push(sim, r) && !swap(sim, r)) {
-                // 실패(prioritized 갈래의 관행): 경로 없음, 비용 0. 그때까지 센
+                // 실패(prioritized planning의 관행): 경로 없음, 비용 0. 그때까지 센
                 // BFS 확장은 그대로 보고한다.
                 emit({event: "planning_finished", success: false,
                     metrics: {expanded_nodes: sim.expandedNodes, makespan: 0, sum_of_costs: 0}});

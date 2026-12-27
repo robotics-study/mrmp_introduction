@@ -4,7 +4,7 @@
 # design except for one budget: on graphs that violate the completeness condition (an edge on no
 # cycle) a head-on swap deadlocks forever, and only the step budget turns that deadlock into a
 # "no solution found within budget" instead of an infinite run. Every tie-break the paper leaves free or
-# random (ε values, candidate ordering) is pinned deterministically in code for cross-language parity.
+# random (ε values, candidate ordering) is fixed deterministically in code for cross-language parity.
 algorithm: pibt
 section: decentralized
 # 매트릭스 러너/웹 수출기가 이 알고리즘을 돌리는 시나리오 목록 (spec/param_schema.json).

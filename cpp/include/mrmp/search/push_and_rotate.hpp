@@ -31,7 +31,7 @@ namespace mrmp::search {
 // no vertex of degree >= 3 exists to host an exchange there. (Algorithm 9
 // move-smoothing is NOT implemented — costs are raw move counts.)
 //
-// Every tie-break is pinned (neighbor order up/down/left/right everywhere,
+// Every tie-break is fixed (neighbor order up/down/left/right everywhere,
 // row-major scans for empty-vertex candidates of clear_vertex and subgraph vertex iteration,
 // BFS enqueue order for path and merge BFSes, first-clearable cycle vertex in c
 // order), so Python/C++/TS runs produce byte-identical assignments and traces.
@@ -73,7 +73,7 @@ class PushAndRotate final : public core::MultiAgentPlanner {
   };
 
   // BFS result over free cells avoiding `blocked`: parent map plus the ENQUEUE
-  // order (== dequeue order) that pins empty-vertex scans and candidate iteration.
+  // order (== dequeue order) that fixes empty-vertex scans and candidate iteration.
   // has() mirrors Python's dict membership; chain walks parents back to start
   // exactly like the Python parent walk.
   struct BfsResult {
@@ -119,7 +119,7 @@ class PushAndRotate final : public core::MultiAgentPlanner {
   bool push(Sim& sim, int r, const core::Cell& v, const std::set<core::Cell>& u_set) const;
 
   // Algorithm 11: bring the adjacent pair (r0, s0) to candidate vertex v — the
-  // closer one leads along a static BFS path (pinned: the path's own start cell is
+  // closer one leads along a static BFS path (fixed: the path's own start cell is
   // skipped), the other follows into each vacated cell.
   bool multipush(Sim& sim, std::vector<Move>* segment, int r0, int s0, const core::Cell& v) const;
 
@@ -153,7 +153,7 @@ class PushAndRotate final : public core::MultiAgentPlanner {
                                                    int m) const;
 
   // Algorithm 1's merge test: multi-source BFS seeded from Si's cells row-major (the
-  // FIRST Sj cell dequeued pins the pair and their path); returns the path cells
+  // FIRST Sj cell dequeued determines the pair and their path); returns the path cells
   // when that distance <= m-2, else nullopt.
   std::optional<std::vector<core::Cell>> merge_path(const std::set<core::Cell>& free_cells,
                                                     const std::set<core::Cell>& si,
@@ -161,7 +161,7 @@ class PushAndRotate final : public core::MultiAgentPlanner {
 
   // Algorithm 2: which subgraph confines each agent under assignment X (A or T).
   // Interior vertices assign directly; junctions assign along planks by the paper's
-  // m'/m'' counts. Later assignments overwrite earlier ones (pinned).
+  // m'/m'' counts. Later assignments overwrite earlier ones (fixed).
   std::vector<std::optional<int>> assign_agents(
       const Sim& sim, const std::vector<core::Cell>& x,
       const std::vector<std::set<core::Cell>>& s_list, int m) const;
@@ -198,7 +198,7 @@ class PushAndRotate final : public core::MultiAgentPlanner {
   // Transitive closure of the priority relation; a self-relation means unsolvable.
   static std::set<std::pair<int, int>> closure(std::vector<std::pair<int, int>> rels);
 
-  // Pinned next-agent rule (the paper leaves it open): assigned agents go first —
+  // Fixed next-agent rule (the paper leaves it open): assigned agents go first —
   // candidates are unfinished agents whose subgraph has no ACTIVE predecessor; the
   // lowest index among candidates wins. With none left, the lowest unassigned one.
   static int next_agent(const std::set<int>& unfinished, const std::vector<std::optional<int>>& f,

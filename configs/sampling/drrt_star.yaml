@@ -31,7 +31,7 @@ params:
     description: >-
       MINSTD Lehmer PRNG state (s ← 16807·s mod 2³¹−1). Fixed so every language
       engine replays byte-identical sample streams; the seed is part of a run's
-      identity, not a tuning knob. Roadmap samples draw first (agent 0's n points,
+      identity, not a tuned parameter. Roadmap samples draw first (agent 0's n points,
       then agent 1's, …), the tree phase after them: per exploration iteration one
       goal-bias draw, then (unbiased) coordinates agent-order x-then-y, then one
       neighbor pick per agent; guided iterations draw nothing.

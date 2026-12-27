@@ -95,7 +95,7 @@ core::MultiPlanResult JointAStar::plan(const DiscreteSpace& space,
     if (cur.state == goals) {
       // Walk the parent chain goal-state -> start, reverse: chain[t] is the
       // joint position at step t. Agent k's path runs to its FIRST arrival —
-      // after that it pinned in place anyway.
+      // after that it stays in place anyway.
       std::vector<State> chain{cur.state};
       while (!(chain.back() == start)) chain.push_back(parent[chain.back()]);
       std::reverse(chain.begin(), chain.end());
@@ -130,7 +130,7 @@ core::MultiPlanResult JointAStar::plan(const DiscreteSpace& space,
     }
 
     // One joint step: every unarrived agent takes exactly one action (a move or
-    // the wait self-loop, each costing its one time step); arrived agents pin in
+    // the wait self-loop, each costing its one time step); arrived agents stay in
     // place and pay nothing. The step costs one per still-unarrived agent.
     int step_cost = 0;
     std::vector<std::vector<Cell>> actions;
@@ -158,7 +158,7 @@ core::MultiPlanResult JointAStar::plan(const DiscreteSpace& space,
       for (size_t k = 0; k < actions.size(); ++k) succ.push_back(actions[k][idx[k]]);
 
       // Vertex conflict: two agents on one cell at the new step. Edge conflict:
-      // a pair swaps cells across this step. Either kills the combination.
+      // a pair swaps cells across this step. Either rejects the combination.
       bool vertex = false, edge = false;
       for (size_t i = 0; i < succ.size() && !vertex; ++i)
         for (size_t j = i + 1; j < succ.size(); ++j)

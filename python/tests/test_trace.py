@@ -86,7 +86,7 @@ def test_planning_started_declares_vmax_for_timed_traces() -> None:
 
 def test_schedule_found_carries_route_and_times() -> None:
     # One timed route per agent: cells = the wait-free route, times[i] = earliest
-    # arrival at cells[i]; times[0] is 0 (every start event is pinned to t = 0).
+    # arrival at cells[i]; times[0] is 0 (every start event is fixed to t = 0).
     buf = io.StringIO()
     rec = TraceRecorder(buf)
     rec.schedule_found(1, [[3, 4], [3, 5]], [0.0, 2.25])

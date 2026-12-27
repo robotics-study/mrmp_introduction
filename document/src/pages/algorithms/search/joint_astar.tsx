@@ -42,8 +42,8 @@ const JointAStar = () => {
         <>
             <T
                 en={<p>
-                    The previous page took a single-robot planner and added an <em>order</em>. The price
-                    was that a fixed priority is neither optimal nor complete. This page gives up planning
+                    The previous page took a single-robot planner and added an <em>order</em>. However,
+                    a fixed priority is neither optimal nor complete. This page gives up planning
                     agents one at a time. It treats <InlineMath math="k"/> positions as <em>one</em> state,
                     runs the same A* once over that product space, and lets the search decide who waits and
                     who moves. This is <em>joint-space A*</em>. It returns sum-of-costs optimal plans, but its
@@ -201,7 +201,7 @@ while OPEN not empty:
     s ← pop_min(OPEN); if s ∈ CLOSED skip, else CLOSED += {s}       # 3
     emit node_expanded(flatten(s), g[s])                             # 4
     if s = (goal_0, …, goal_{k−1}): reconstruct chain, return paths  # 5
-    actions_i ← {c_i}          if c_i = goal_i   (arrived: pin)      # 6
+    actions_i ← {c_i}          if c_i = goal_i   (arrived: stay)      # 6
               ← neighbors(c_i) otherwise         (up/down/left/right/wait)
     for δ ∈ actions_0 × ⋯ × actions_{k−1} in product order           # 7
         skip δ on vertex or edge conflict                            # 8

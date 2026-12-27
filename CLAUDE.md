@@ -1,6 +1,6 @@
 # mrmp
 
-Multi-robot planning 알고리즘 구현체와 demo 모음. 네 갈래(search-based MAPF, sampling-based MRMP, decentralized, kinodynamic)를 C++과 Python으로 각각 구현한다.
+Multi-robot planning 알고리즘 구현체와 demo 모음. 네 섹션(search-based MAPF, sampling-based MRMP, decentralized, kinodynamic)을 C++과 Python으로 각각 구현한다.
 
 ## 프로젝트 개요
 
@@ -13,7 +13,7 @@ Multi-robot planning 알고리즘 구현체와 demo 모음. 네 갈래(search-ba
 | `decentralized` | PIBT, winPIBT | `MultiAgentPlanner` — `DiscreteSpace` 위에서 스텝마다 priority inheritance로 다음 칸을 정한다. winPIBT는 time window w를 더한 것으로 w=1이면 PIBT와 비슷하고, window가 커질수록 prioritized planning에 가까워진다. trace는 planning_started + agent별 path_found(full-horizon) + planning_finished |
 | `kinodynamic` | MAPF-POST, db-CBS | `MultiAgentPlanner` — MAPF-POST는 후처리기로, CBS의 이산 계획을 TPG→STN으로 바꿔 가장 빠른 실행 스케줄을 구한다. db-CBS는 low-level 탐색이 (cell, velocity) 상태 위의 A*다. MAPF-POST의 trace는 planning_started(vmax) + agent별 schedule_found(cells/times — 시각이 스텝을 대신한다) + planning_finished |
 
-새 알고리즘은 아래 계보 순서에서 자기 위치에 끼워 넣는다. 각 갈래 안에서는 decoupled/priority → coupled → hybrid 순이다.
+새 알고리즘은 아래 계보 순서에서 자기 위치에 끼워 넣는다. 각 섹션 안에서는 decoupled/priority → coupled → hybrid 순이다.
 
 - `search`: Prioritized A*(Erdmann & Lozano-Pérez 1987) → Push and Swap(Luna & Bekris, IJCAI 2011) → Push and Rotate(de Wilde, ter Mors & Witteveen, JAIR 2014) → Joint-space A*(baseline) → CBS(Sharon et al. 2015) → RHCR(Li et al., AAAI-21). 논문의 Push and Swap은 degree 3 이상 vertex에서 swap하지만, 이 구현은 빈 2×2 block에서만 swap하므로 폭 1 통로에서 실패할 수 있다. Push and Rotate는 biconnected subgraph + plank 분해와 degree-3 junction의 rotate로 이를 해결한다. 빈 vertex가 둘 이상이면 complete하고, 해가 없으면 없다고 보고한다.
 - `sampling`: MA-RRT*(Čáp et al. 2013, G-RRT* 이산화로 `DiscreteSpace` 위에서 구현) → sRRT(Wagner, Kang & Choset 2012, individual policy + collision set, `DiscreteSpace`) → dRRT(Solovey, Salzman & Halperin 2016, robot을 disc로 다루는 `ContinuousSpace`) → dRRT*(Shome et al., Autonomous Robots 2020, PRM* connection radius + cost-to-come rewiring + branch-and-bound).
@@ -72,7 +72,7 @@ Multi-robot planning 알고리즘 구현체와 demo 모음. 네 갈래(search-ba
 ### 의존 방향 (위반은 리뷰 Critical)
 - `core` 는 stdlib(+ Eigen / numpy)만 의존한다. 알고리즘·맵 모듈을 알지 못한다.
 - `maps` 는 `core` 만 의존한다.
-- 알고리즘 모듈(네 갈래 `search`, `sampling`, `decentralized`, `kinodynamic`)은 `core` 의 추상 인터페이스에만 의존한다. **구체 맵 클래스 직접 참조 금지.**
+- 알고리즘 모듈(네 섹션 `search`, `sampling`, `decentralized`, `kinodynamic`)은 `core` 의 추상 인터페이스에만 의존한다. **구체 맵 클래스 직접 참조 금지.**
 - `tools/viz`, `tools/bench`, `tools/web_export` 는 trace/param/map 포맷(spec)과 `core`/`maps` 로더에만 의존한다. 알고리즘 내부 상태 접근 금지 — 시각화에 필요한 모든 정보는 trace 이벤트로 방출되어야 한다.
 - `demos` 는 최상위 조립 계층: 알고리즘 + maps + configs 를 묶기만 한다. 로직 금지.
 

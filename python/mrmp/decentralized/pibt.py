@@ -4,7 +4,7 @@ The decentralized branch's representative: everything before this branch planned
 WHOLE plan offline and only then executed it. PIBT has no plan until it exists one
 timestep at a time. Every timestep: (1) every agent updates its priority — standing on
 the goal resets p_i to ε_i, still travelling increments p_i by 1, so any active agent
-always outranks any agent at its goal and within each group the pinned index order rules;
+always outranks any agent at its goal and within each group the fixed index order rules;
 (2) agents decide in decreasing priority order, each picking its next cell from
 Neigh(current) ∪ {current} sorted by BFS distance to its own goal (ties: unoccupied
 first — an occupied candidate would force inheritance nobody needs yet — then fixed
@@ -15,7 +15,7 @@ impossible — an inheriting agent may never move into its reserving agent's cur
 and a vertex conflict is impossible because every reserved cell is excluded from every
 later choice. The top-level call can never fail: whoever decides with nobody above
 them always keeps their own cell, so the group never deadlocks by construction; what
-kills PIBT instead is topology — an edge on no cycle (a width-1 corridor) gives the
+makes PIBT fail instead is topology — an edge on no cycle (a width-1 corridor) gives the
 blocked agent nowhere to vacate to, and the run deadlocks there.
 
 Completeness (paper Theorem 1): if every pair of adjacent free cells lies on a simple
@@ -25,7 +25,7 @@ Where the graph violates that condition there is no guarantee — head-on swaps 
 width-1 corridors deadlock at the budget and fail, exactly like the priority
 branch's failures on tree-shaped maps.
 
-Pinned degrees of freedom (the paper leaves all of these free or random; identical
+Fixed degrees of freedom (the paper leaves all of these free or random; identical
 here in Python, C++ and TS by construction):
 
 * ε_i = (k-1-i)/k — distinct values in [0,1) as required, agent 0 highest (the repo's
@@ -128,7 +128,7 @@ class Pibt(MultiAgentPlanner):
             pos=list(starts),
             nxt=[],
         )
-        # Pinned priorities: agent 0 highest (ε closest to 1). Distinct by
+        # Fixed priorities: agent 0 highest (ε closest to 1). Distinct by
         # construction — the paper requires distinct ε and only asks ε ∈ [0,1).
         eps = [(k - 1 - i) / k for i in range(k)]
         p = list(eps)

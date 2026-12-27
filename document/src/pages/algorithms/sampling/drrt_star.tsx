@@ -588,7 +588,7 @@ for iteration = 1 .. max_iterations:                                            
                     놓는다. <code>open01_cross_discs</code>에서는 두 직선 경로가 직각으로 교차하고, <code>open01_swap_discs</code>에서는
                     한 직선 위에서 마주 보고 자리를 바꾼다. 기본 설정에서 arc length의 합은 각각 20.66과 19.00이다. 같은
                     시나리오에서 dRRT가 반환하는 경로의 arc length 합은 26.89와 29.78이다. 옅은 선은 개별 roadmap으로, sampling한 모든
-                    vertex와 길이가 <InlineMath math="r(n)"/>보다 짧고 충돌 검사를 통과한 모든 edge를 보여준다. 밝은 점은 트리가
+                    vertex와 길이가 <InlineMath math="r(n)"/>보다 짧고 collision checking을 통과한 모든 edge를 보여준다. 밝은 점은 트리가
                     드러낸 joint vertex다. 재생할 때 disc는 실제 반지름으로 그려지고 waypoint 사이는 선형으로 보간된다. tensor edge에서
                     한 robot만 움직이고 다른 robot은 기다릴 수 있으므로 순서를 정하는 priority DAG가 필요 없다. 반복을 늘려도 해는
                     나빠지지 않는다. 같은 seed에서 roadmap을 성기게 만들면(<InlineMath math="n = 40"/>,{" "}

@@ -7,7 +7,7 @@ import {byCostThenSeq, MinHeap} from "./min_heap";
 // 상태가 (cell, velocity)인 low-level A*(정수 속도 격자, 축별 가속 1)와 CBS high level을
 // 같은 정준 순서로 돈다: successor는 (row, col, v_row, v_col) lexicographic 순서로 정렬된 집합,
 // 힙은 (f, seq)/(cost, seq) lexicographic tie-break, conflict 선택은 가장 이른 스텝의
-// 공재(cell row → col, 그다음 pair i<j — 이 갈래에 edge conflict는 없다), 제약은 부피
+// 공재(cell row → col, 그다음 pair i<j — 이 섹션에 edge conflict는 없다), 제약은 부피
 // (cell,t)에서 Manhattan floor(δ) 이내 금지. [delta_start, delta_end]의 각 δ는 독립적인
 // 새 트리로 풀고, 마지막으로 성공한 해가 답이며 expanded_nodes는 전체를 합산한다.
 // trace가 필드 단위로 일치하는 게 parity 검증의 근거다 (scripts/check-engine-parity.mjs).

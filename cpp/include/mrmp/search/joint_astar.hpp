@@ -15,7 +15,7 @@ namespace mrmp::search {
 // The earlier page's single-robot A*, applied to the whole team at once: the
 // search state is the TUPLE of all agent positions at one instant, and ONE
 // search (not one per agent) finds a jointly optimal plan. It is complete and
-// sum-of-costs optimal within the model fixed below, where an agent is pinned at its
+// sum-of-costs optimal within the model fixed below, where an agent is fixed at its
 // goal from its first arrival. Plans in which an agent passes through its goal, or
 // steps off it to let another agent by, are not in the search space, so an instance
 // that needs one is reported as unsolvable. The state space is |V|^k.
@@ -23,7 +23,7 @@ namespace mrmp::search {
 // Semantics fixed here (identical in Python/TS):
 //
 // * A joint state is (c_0, ..., c_{k-1}). An agent whose position equals its
-//   goal is ARRIVED: it pins in place (stay-at-target semantics made structural —
+//   goal is ARRIVED: it stays in place (stay-at-target semantics made structural —
 //   its only action is the self-loop) and pays nothing further. The step at
 //   which an agent first reaches its goal is that agent's cost, so one joint
 //   step costs 1 per still-unarrived agent — exactly len(path) - 1 of the
@@ -44,7 +44,7 @@ namespace mrmp::search {
 //
 // The joint state carries no time — arrival times live in the reconstructed
 // paths: agent k's path is its position sequence up to its FIRST arrival (after
-// which it pinned anyway), so both algorithms hand back identical space-time
+// which it stays anyway), so both algorithms hand back identical space-time
 // paths for an identical solution.
 class JointAStar final : public core::MultiAgentPlanner {
  public:

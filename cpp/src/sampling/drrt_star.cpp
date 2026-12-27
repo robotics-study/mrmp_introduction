@@ -450,7 +450,7 @@ core::ContinuousPlanResult DrrtStar::plan(const core::ContinuousSpace& space,
   // per-agent arc lengths, recomputed from the traced paths in fixed order. (c
   // (goal node) drove the search with the same quantities grouped edge-first;
   // float associativity makes the two groupings differ in low bits — both are
-  // pinned, neither is "more true" than the other.)
+  // fixed, neither is "more true" than the other.)
   std::vector<double> lengths;
   for (const auto& path : best_paths) {
     double length = 0.0;

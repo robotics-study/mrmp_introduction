@@ -4,7 +4,7 @@ import {cbsPlan} from "./cbs";
 import {cellEq} from "./cells";
 
 // 브라우저 라이브 데모용 MAPF-POST. python/mrmp/kinodynamic/mapf_post.py의 정확한 미러 —
-// 계획을 새로 만들지 않는다. search 갈래의 CBS(cbsPlan을 emit 없이 조용히 호출)가 이산
+// 계획을 새로 만들지 않는다. search 섹션의 CBS(cbsPlan을 emit 없이 조용히 호출)가 이산
 // 계획을 풀고, 그 위에 Temporal Plan Graph를 STN으로 바꿔 최대 relaxation를 푼다: TPG 꼭짓점은
 // 이벤트 하나(agent j가 셀 s에 t에 진입 — 대기는 제거)이고, type-1 edge는 agent 자신의
 // 체인(단위 edge를 delta / 1−2·delta / delta로 쪼개고 safety marker를 심는다), type-2 edge는
@@ -39,7 +39,7 @@ export function runMapfPost(
     // Python의 demo가 plan() 전에 싣는 planning_started — vmax의 존재가 timed 선언이다.
     emit({event: "planning_started", algorithm: "mapf_post", params, vmax});
 
-    // 기반 이산 계획: CBS는 조용히 돈다 (emit 없음) — 이 갈래의 trace는 스케줄만 싣고
+    // 기반 이산 계획: CBS는 조용히 돈다 (emit 없음) — 이 섹션의 trace는 스케줄만 싣고
     // metric도 자기 것(relaxation 횟수)을 센다. budget 소진/트리 고갈은 "후처리할 계획 없음"으로
     // 보고한다.
     const base = cbsPlan(map, tasks, params.max_ct_expansions as number);

@@ -21,13 +21,13 @@ in (T, T+w] and ignores every collision beyond. Execution then commits the first
 steps (h ≤ w — every executed step must fall inside some resolved window), and those
 executed positions become the next episode's starts. That is the whole algorithm.
 
-What the window buys and costs, pinned here identically to C++/TS:
+What the window buys and costs, fixed here identically to C++/TS:
 
 * PLIABLE, never fixed. Executed history carries forward only through each agent's
   CURRENT position; no old path segment is reserved. A stationary agent can be constrained
   off its own goal by a later window and must leave and come back — exactly the
   flexibility that makes RHCR beat endpoint-holding (the paper's method-3 comparison);
-  here it is the same hard-mode semantics the decentralized branch pinned for PIBT.
+  here it is the same hard-mode semantics as in PIBT.
 * NOT optimal, NOT complete — by design, not as a caveat. A collision beyond w is
   invisible forever. And every windowed instance is satisfiable: parking at your start
   past the horizon always fits, so the constraint tree NEVER empties and no episode
@@ -155,7 +155,7 @@ class Rhcr(MultiAgentPlanner):
         k = len(tasks)
         executed: list[list[Cell]] = [[s] for s in starts]  # index t = cell at step t
         t_now = 0
-        calls = 0  # every low-level pop across ALL episodes — the price of rolling
+        calls = 0  # every low-level pop across ALL episodes, including every replanning
 
         while True:
             if all(executed[i][t_now] == goals[i] for i in range(k)):

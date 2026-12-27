@@ -4,7 +4,7 @@ import {useCanvasColors} from "../../../libs/useTheme";
 import {useTr} from "../../../libs/i18n";
 
 // CBS의 개념 그림: high-level constraint tree. 뿌리는 각 agent를 따로 계획한 해다.
-// 충돌이 있으면 그 충돌 하나를 두 갈래로 나눠, 한쪽은 agent i를, 다른쪽은 agent j를
+// 충돌이 있으면 그 충돌 하나를 두 자식 노드로 나눠, 한쪽은 agent i를, 다른쪽은 agent j를
 // 그 (칸, 시각)에서 금지하는 제약을 더한다. 실제로 충돌한 agent만, 충돌한 지점에서만
 // 결합하므로 트리는 충돌이 남은 가지에서만 자란다 (Sharon et al., 2015).
 const W = 360;

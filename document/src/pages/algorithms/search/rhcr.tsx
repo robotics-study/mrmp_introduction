@@ -172,7 +172,7 @@ const Rhcr = () => {
                         </li>
                         <li>
                             <strong>파라미터.</strong> window <InlineMath math="w"/>, replanning period <InlineMath math="h"/>, step budget
-                            세 개다. <InlineMath math="h > w"/>이면 충돌 검사를 거치지 않은 스텝을 실행하게 되므로 에러를 낸다.
+                            세 개다. <InlineMath math="h > w"/>이면 collision checking을 거치지 않은 스텝을 실행하게 되므로 에러를 낸다.
                             이웃 순서, tie-break, conflict 선택처럼 논문이 정하지 않은 부분은 코드에서 고정했다.
                         </li>
                     </ul>
@@ -200,7 +200,7 @@ const Rhcr = () => {
                     </p>
                     <Terms items={[
                         ["w", <>window. 스텝 T의 에피소드는 도착 스텝이 (T, T + w]에 드는 충돌만 해소하고 그 뒤의 충돌은 무시한다</>],
-                        ["h", <>replanning period. 첫 h스텝을 실행하고 다시 계획한다. 실행하는 모든 스텝이 충돌 검사를 거치려면 h ≤ w여야 한다</>],
+                        ["h", <>replanning period. 첫 h스텝을 실행하고 다시 계획한다. 실행하는 모든 스텝이 collision checking을 거치려면 h ≤ w여야 한다</>],
                         ["\\text{flowtime}", <>보고되는 비용. 각 agent가 goal에 처음 도착한 시각의 합이다. makespan은 모든 agent가 처음으로 동시에 goal에 있는 스텝이고, 경로는 그 스텝까지 실행된 trajectory다</>],
                     ]}/>
                 </>}

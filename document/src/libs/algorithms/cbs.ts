@@ -8,7 +8,7 @@ import {byCostThenSeq, byFThenSeq, MinHeap} from "./min_heap";
 // (cost, seq)(constraint tree queue), earliest-conflict tie-break(cell row/col
 // 그다음 pair i<j), canonical edge constraint까지 trace가 필드 단위로 일치한다.
 // 시각화용이 아니라 parity 검증의 한 축이다 (scripts/check-engine-parity.mjs).
-// 코어(cbsPlan)는 이벤트 방출과 분리돼 있다 — kinodynamic 갈래의 mapf_post가 emit
+// 코어(cbsPlan)는 이벤트 방출과 분리돼 있다 — kinodynamic 섹션의 mapf_post가 emit
 // 없이 조용히 호출해 paths만 읽는다. Python 쪽 MapfPost가 CBS를 recorder 없이
 // 부르는 것과 같은 구조다.
 

@@ -4,7 +4,7 @@ import SpaceTimeConflict from "../../components/panels/intro/SpaceTimeConflict";
 import MultiCorridorPriority from "../../components/panels/intro/MultiCorridorPriority";
 import MultiConstraintTree from "../../components/panels/intro/MultiConstraintTree";
 
-// search 갈래 소개 페이지 — 계보의 첫 갈래(그래프 위 열거 탐색)와 그 안의 결합 축을 소개한다.
+// search 섹션 소개 페이지 — 첫 섹션(그래프 위 열거 탐색)과 그 안의 결합 축을 소개한다.
 const SearchPlanning = () => {
     const t = useTr()
     return (

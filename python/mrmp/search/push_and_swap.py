@@ -21,7 +21,7 @@ repository only ever hands it a 4-connected grid):
   of this implementation. The paper swaps at any vertex of degree >= 3 with two empty
   neighbors besides the other agent, which includes a T-junction, and its CLEAR has
   further cases for freeing them.
-- The paper leaves POP() order over swap vertices unspecified; pinned here to BFS
+- The paper leaves POP() order over swap vertices unspecified; fixed here to BFS
   dequeue order from A[r] (nearest candidate first, deterministic across
   languages). A candidate fails iff s sits on path(A[r], v) — the composite pair
   can never walk past its own member — or if CLEAR cannot free the block. Freeing
@@ -41,7 +41,7 @@ can only be moved by a swap, and a tree has no 2x2 block, so a T-junction that t
 paper's swap could use fails here. A width-1 corridor has no vertex of degree >= 3
 either, so there the paper's swap would not apply either and no exchange exists.
 
-Determinism contract: every tie-break is pinned (neighbor order up/down/left/
+Determinism contract: every tie-break is fixed (neighbor order up/down/left/
 right everywhere, BFS enqueue order for empty-cell selection and candidate iteration),
 so Python/C++/TS runs produce byte-identical assignments and traces.
 """
@@ -188,7 +188,7 @@ class PushAndSwap(MultiAgentPlanner):
     ) -> dict[Cell, Cell | None]:
         """BFS over free cells in fixed neighbor order avoiding `blocked`. The
         returned parent map iterates in ENQUEUE order — which is also dequeue
-        order — so "first empty cell" scans and candidate iteration are pinned.
+        order — so "first empty cell" scans and candidate iteration are fixed.
         Every enqueued cell is dequeued exactly once, so len(par) IS the number of
         node expansions this call contributes to the metric."""
         if start in blocked:
@@ -282,7 +282,7 @@ class PushAndSwap(MultiAgentPlanner):
     def _swap(self, sim: _Sim, r: int) -> bool:
         """Exchange r with the agent s blocking r's first step on its shortest
         path. The paper iterates ALL degree-≥3 vertices (POP() order unspecified);
-        pinned here to BFS-dequeue order from A[r] — nearest candidate first. This
+        fixed here to BFS-dequeue order from A[r] — nearest candidate first. This
         implementation swaps only on a free 2x2 block, which the CLEAR check below
         decides."""
         if sim.A[r] == sim.T[r]:
@@ -364,7 +364,7 @@ class PushAndSwap(MultiAgentPlanner):
         Clearing w4 can REFILL an already-cleared w2: the cleared occupant steps
         into its own first free neighbor, and that cell may be exactly the w2 that
         was just vacated (3+ agents make this reachable). The exchange then cannot
-        execute — pinned behavior: this attempt fails like any other clear failure
+        execute — fixed behavior: this attempt fails like any other clear failure
         (continue to the next candidate; if every attempt fails the whole vertex
         candidate fails and _swap rolls the segment back), never an assert."""
         v = sim.A[r]

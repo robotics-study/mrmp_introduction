@@ -162,7 +162,7 @@ TEST(Cbs, CorridorSwapBudgetStop) {
   // One-wide corridor, agents swapping ends: no joint plan exists — but CBS
   // cannot SEE that. Every branch just pushes the crossing later, so only
   // max_ct_expansions stops it. The result is "no solution found within
-  // budget", pinned here to exactly 8 CT expansions' worth of work —
+  // budget", here exactly 8 CT expansions' worth of work —
   // deterministic in every language, which is why this is a count not a clock.
   auto grid = test::make_grid({"#####", ".....", "#####"});
   std::vector<core::AgentTask> tasks{{core::Cell{1, 0}, core::Cell{1, 4}},
@@ -171,7 +171,7 @@ TEST(Cbs, CorridorSwapBudgetStop) {
   EXPECT_FALSE(r.success);
   EXPECT_TRUE(r.paths.empty());
   // Root (both agents' unconstrained A*s) + seven more CT expansions before the
-  // budget trips — pinned exactly because every language replays identically.
+  // budget trips — exact because every language replays identically.
   EXPECT_EQ(r.stats.expanded_nodes, 132);
 }
 

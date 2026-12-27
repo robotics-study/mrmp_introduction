@@ -65,7 +65,7 @@ bool Winpibt::winpibt(Sim& sim, int i, int alpha) const {
 
   std::optional<std::vector<Cell>> path = ideal_path(sim, i, ell_i, beta);
   if (!path.has_value()) {
-    // lines 4-7: no valid walk — copeStuck pins waits to alpha
+    // lines 4-7: no valid walk — copeStuck fixes waits to alpha
     const Cell v = sim.paths[iu][static_cast<size_t>(ell_i)];
     for (int s = 0; s < alpha - ell_i; ++s) sim.paths[iu].push_back(v);
     sim.ell[iu] = alpha;
@@ -97,7 +97,7 @@ bool Winpibt::winpibt(Sim& sim, int i, int alpha) const {
         while (static_cast<int>(sim.paths[iu].size()) > t) sim.paths[iu].pop_back();
         sim.ell[iu] = t - 1;
         std::optional<std::vector<Cell>> replan = ideal_path(sim, i, t - 1, beta);
-        if (!replan.has_value()) {  // copeStuck: pin waits at the last secured cell
+        if (!replan.has_value()) {  // copeStuck: fix waits at the last secured cell
           const Cell v2 = sim.paths[iu][static_cast<size_t>(t - 1)];
           for (int s = 0; s < alpha - (t - 1); ++s) sim.paths[iu].push_back(v2);
           sim.ell[iu] = alpha;
@@ -220,7 +220,7 @@ std::optional<std::vector<Cell>> Winpibt::static_chain(const Sim& sim, int i, co
     for (const Cell& n : nbrs(sim.free_cells, c)) {
       auto it = dist.find(n);
       if (it != dist.end() && it->second == d - 1) {
-        next = n;  // fixed order decides the parent — pinned by construction
+        next = n;  // fixed order decides the parent — fixed by construction
         found = true;
         break;
       }
@@ -306,7 +306,7 @@ core::MultiPlanResult Winpibt::plan(const DiscreteSpace& space,
   for (const Cell& g : goals) sim.dists.push_back(bfs(sim.free_cells, g));
   for (const Cell& s : starts) sim.paths.push_back(std::vector<Cell>{s});
   sim.ell.assign(static_cast<size_t>(k), 0);
-  // Pinned priorities: agent 0 highest (ε closest to 1). Distinct by construction — the
+  // Fixed priorities: agent 0 highest (ε closest to 1). Distinct by construction — the
   // paper requires distinct ε and only asks ε ∈ [0,1). Integer division would be a bug;
   // this is exactly Python's true division of the same integer operands.
   for (int i = 0; i < k; ++i) {

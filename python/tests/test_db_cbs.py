@@ -1,18 +1,18 @@
-"""db-CBS: CBS whose low level has momentum. The pins below ARE the lattice — at
+"""db-CBS: CBS whose low level has momentum. The expected paths below follow the lattice — at
 delta < 1 (floor 0) a move is exactly x' = x + v' with |v' - v| <= 1 per axis, so a
 vmax=1 agent steps to any of the 8 neighbors (but needs a velocity-0 step to reverse
 an axis), while a vmax=2 agent visibly ramps (the first step off rest is ONE cell,
 never two). At delta >= 1 the next state may miss the ideal next cell by one Manhattan
-unit and velocity jumps by up to one — the pinned single-agent path moves two cells
+unit and velocity jumps by up to one — the expected single-agent path moves two cells
 on its very first step.
 
 The branch's conflict semantics differ from the search branch on purpose: only
 co-presence at a sampled step is a conflict (kind "vertex" always; there is no edge
 kind here because point robots sampled at integer steps pass through each other —
-the corridor swap that CBS fails IS SOLVABLE here and pinned so below).
+the corridor swap that CBS fails IS SOLVABLE here, as tested below).
 Delta = [1.5, 0.5] runs two independent fresh trees and keeps the last iteration that
 solved; expanded_nodes accumulates across iterations, which is why the default-config
-pins are larger than single-iteration pins on the same scenario."""
+counts are larger than single-iteration counts on the same scenario."""
 
 from __future__ import annotations
 
@@ -41,7 +41,7 @@ def _occ(path: list[Cell], t: int) -> Cell:
 def assert_joint_valid(paths: list[list[Cell]], vmaxes: list[int]) -> None:
     """Every step's displacement is within that agent's integer velocity bound and
     changed by at most 1 per axis since the previous step (the EXACT double
-    integrator — these pins are all read out of delta < 1 iterations), and no two agents
+    integrator — these paths are all read out of delta < 1 iterations), and no two agents
     ever co-occupy a cell at the same step. Swaps across a step are NOT checked:
     this branch has no edge conflicts by design."""
     horizon = max(len(p) - 1 for p in paths)
@@ -62,7 +62,7 @@ def assert_joint_valid(paths: list[list[Cell]], vmaxes: list[int]) -> None:
 
 def _swap_at(paths: list[list[Cell]]) -> bool:
     """True iff some pair swaps cells across a step — legal here, impossible for
-    the search branch. The corridor pin below asserts this is what makes it solvable."""
+    the search branch. The corridor test below asserts this is what makes it solvable."""
     horizon = max(len(p) - 1 for p in paths)
     for i in range(len(paths)):
         for j in range(i + 1, len(paths)):
@@ -140,7 +140,7 @@ def _params_of(delta_start: float, delta_end: float, max_ct: int = 256) -> Param
 def test_single_agent_small_delta_is_the_double_integrator() -> None:
     # One agent, no conflicts: the root's state-space A* IS the answer. At delta < 1
     # a move is exactly x' = x + v' with |v' - v| <= 1 per axis — at vmax=1 every
-    # 8-neighbor move plus wait is legal (the acceleration limit never binds), and the pinned path
+    # 8-neighbor move plus wait is legal (the acceleration limit never binds), and the expected path
     # is the pure diagonal. expanded_nodes counts every state-space pop (no CT
     # branching here — the root's sub-search IS the whole run).
     planner = DbCbs(_params_of(0.5, 0.5))
@@ -181,8 +181,8 @@ def test_open01_cross_is_solved_by_timing() -> None:
     # The textbook cross on the timed scenario: at vmax=1/vmax=2 with exact dynamics
     # (the last iteration) the two individually-optimal state-paths already miss
     # each other in time-space — NO conflict fires, and agent 1's vmax=2 ramp is
-    # visible in its pinned path (one cell out of rest, then two). The constraint
-    # tree never branches here; this scenario pins the motion model itself.
+    # visible in its expected path (one cell out of rest, then two). The constraint
+    # tree never branches here; this scenario tests the motion model itself.
     grid, tasks = _scenario("open01_cross_timed")
     result = DbCbs(config("db_cbs")).plan(grid, tasks)
     assert result.success
@@ -212,9 +212,9 @@ def test_open01_swap_passes_through_instead_of_detouring() -> None:
     assert max(len(p) - 1 for p in result.paths) == 14
 
 
-def test_pocket_swap_pins_both_paths() -> None:
+def test_pocket_swap_gives_the_expected_paths() -> None:
     # The pocket scenario under velocity: agent 1 moves through the pocket cells —
-    # pinned field-for-field so every language replays the same choice.
+    # compared field for field so every language replays the same choice.
     grid, tasks = _scenario("pocket01_swap_timed")
     result = DbCbs(config("db_cbs")).plan(grid, tasks)
     assert result.success
@@ -266,7 +266,7 @@ def test_duplicate_start_fails_by_branching_to_dead_ends() -> None:
 
 def test_budget_exhaustion_does_not_prove_unsolvability(tmp_path: Path) -> None:
     # The SAME solvable swap with a budget of 1 fails after the root alone (the CT
-    # loop never pops): "no solution found within budget", pinned exactly because
+    # loop never pops): "no solution found within budget", exact because
     # every language replays identically.
     grid, tasks = _scenario("open01_swap_timed")
     result = DbCbs(_params(tmp_path, 1.5, 0.5, max_ct=1)).plan(grid, tasks)

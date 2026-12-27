@@ -1,5 +1,5 @@
 # MA-RRT* (Čáp, Novák, Vokřínek & Pěchouček 2013): RRT* on the joint state space of
-# motion graphs. Unlike the search branch (no knobs at all), sampling-based planning
+# motion graphs. Unlike the search branch (no parameters at all), sampling-based planning
 # is defined by its randomness: the PRNG seed IS part of the algorithm's identity —
 # every language replays the identical sample stream from it. gamma is the paper's
 # free constant γ in the near-ball radius r_n = max{γ(log n/n)^(1/d), m}; the paper
@@ -23,7 +23,7 @@ params:
     description: >-
       MINSTD Lehmer PRNG state (s ← 16807·s mod 2³¹−1). Fixed so every language
       engine replays byte-identical sample streams; the seed is part of a run's
-      identity, not a tuning knob.
+      identity, not a tuned parameter.
   - name: gamma
     type: float
     default: 5.0

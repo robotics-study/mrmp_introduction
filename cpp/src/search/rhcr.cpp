@@ -98,7 +98,7 @@ core::MultiPlanResult Rhcr::plan(const DiscreteSpace& space,
   std::vector<std::vector<Cell>> executed(k);  // executed[i][t] = cell at absolute step t
   for (int i = 0; i < k; ++i) executed[static_cast<size_t>(i)].push_back(starts[static_cast<size_t>(i)]);
   int t_now = 0;
-  long long calls = 0;  // every low-level pop across ALL episodes — the price of rolling
+  long long calls = 0;  // every low-level pop across ALL episodes, including every replanning
 
   for (;;) {
     bool done_now = true;
