@@ -38,14 +38,14 @@ export interface ScenarioPreset {
 
 // window 사다리 — 칩 클릭마다 순환. winPIBT는 w=1이면 PIBT와 같고 커질수록 prioritized
 // planning에 가까워진다. pocket 시나리오는 w=2와 3 사이에서 성공과 실패가 갈린다.
-const WINDOW_LADDER = [1, 2, 3]
+const WINDOW_VALUES = [1, 2, 3]
 
 // db-CBS의 δ 사다리 — 칩 클릭마다 순환. floor(δ)만 쓰이므로 1과 1.5의 결과는 같다.
-const DELTA_LADDER = [0.5, 1, 1.5]
+const DELTA_VALUES = [0.5, 1, 1.5]
 
 // timed preset의 속도 한계 사다리 — 칩 클릭마다 ×2로 순환(4를 넘으면 0.25로 돌아간다).
 // 2의 거듭제곱만 쓰므로 도착 시각을 double로 계산해도 오차가 없다.
-const VMAX_LADDER = [0.25, 0.5, 1, 2, 4]
+const VMAX_VALUES = [0.25, 0.5, 1, 2, 4]
 const SUBSCRIPT = ["₀", "₁", "₂", "₃", "₄", "₅"]
 
 export interface SandboxProps {
@@ -178,18 +178,18 @@ export const SandboxScene = ({presets, run, maxAgents = 6, panel = 340, windowHi
     // 속도 칩 클릭 — 사다리를 한 칸 순환 (×2, 4 → 0.25로 wrap). 사다리 밖의 값은 1로 스냅.
     const cycleVmax = (agent: number) => setVmax((prev) => prev.map((v, k) => {
         if (k !== agent) return v
-        const i = VMAX_LADDER.indexOf(v)
-        return i < 0 ? 1 : VMAX_LADDER[(i + 1) % VMAX_LADDER.length]
+        const i = VMAX_VALUES.indexOf(v)
+        return i < 0 ? 1 : VMAX_VALUES[(i + 1) % VMAX_VALUES.length]
     }))
     // window 칩 클릭 — 사다리 [1, 2, 3]를 한 칸 순환.
     const cycleWin = () => setWin((prev) => {
-        const i = WINDOW_LADDER.indexOf(prev)
-        return i < 0 ? 1 : WINDOW_LADDER[(i + 1) % WINDOW_LADDER.length]
+        const i = WINDOW_VALUES.indexOf(prev)
+        return i < 0 ? 1 : WINDOW_VALUES[(i + 1) % WINDOW_VALUES.length]
     })
     // δ 칩 클릭 — 사다리 [0.5, 1, 1.5]를 한 칸 순환.
     const cycleDelta = () => setDelta((prev) => {
-        const i = DELTA_LADDER.indexOf(prev)
-        return i < 0 ? 0.5 : DELTA_LADDER[(i + 1) % DELTA_LADDER.length]
+        const i = DELTA_VALUES.indexOf(prev)
+        return i < 0 ? 0.5 : DELTA_VALUES[(i + 1) % DELTA_VALUES.length]
     })
 
     const controls: ReactNode = (

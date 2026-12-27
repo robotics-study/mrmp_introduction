@@ -3,10 +3,10 @@ with no vertex conflict and no swap by construction, deadlock (failure)
 wherever an edge lies on no cycle, and the pinned determinism of everything the paper
 leaves free (ε = index order, candidate order distance → occupancy → row-major).
 
-The pinned numbers ARE the algorithm: open01_cross shows pure gradient descent with
+The pinned numbers ARE the algorithm: open01_cross shows shortest-path steps only with
 yielding (33 moves — the same total the offline planners needed), open01_swap shows
-yielding through priority inheritance hitting the joint optimum 30 that the rigid push/swap primitives
-paid 38 and 36 for, pocket01_swap shows the duck-into-the-pocket yield, and both
+yielding through priority inheritance hitting the joint optimum 30 that the rigid push/swap
+primitives paid 38 and 36 for, pocket01_swap shows agent 1 yielding inside the pocket, and both
 head-on scenarios deadlock — a width-1 corridor edge lies on no cycle, so the
 blocked agent has nowhere to vacate to (the exact condition Push and Rotate's rotate
 primitive existed to repair; PIBT has no such primitive)."""
@@ -68,8 +68,8 @@ def test_contract_matches_config() -> None:
     assert planner.required_capabilities() == {Capability.DISCRETE_SPACE}
 
 
-def test_single_agent_walks_the_gradient_pinned_by_tie_breaks() -> None:
-    # One agent, nobody to inherit from: pure gradient descent. The path itself pins
+def test_single_agent_follows_a_shortest_path_fixed_by_tie_breaks() -> None:
+    # One agent, nobody to inherit from: shortest-path steps only. The path itself pins
     # the tie-break — distance-to-goal alone admits any monotone 8-move route, and
     # row-major order on equal distances picks straight up column 0 first, then along
     # row 0 (a cell at row 0 always sorts before a same-distance cell at row > 0).
@@ -84,7 +84,7 @@ def test_single_agent_walks_the_gradient_pinned_by_tie_breaks() -> None:
     assert result.stats.expanded_nodes == 8
 
 
-def test_already_at_goal_is_vacuously_done() -> None:
+def test_already_at_goal_needs_no_moves() -> None:
     # start == goal: the timestep loop never runs; one-step path, zero cost, and
     # zero decision invocations (the loop body is where every call lives).
     planner = Pibt(config("pibt"))
@@ -106,8 +106,8 @@ def test_duplicate_assignment_is_not_an_instance() -> None:
     assert result.paths == []
 
 
-def test_open01_cross_pure_gradient_with_yielding() -> None:
-    # Crossing paths: both agents just descend their distance gradient; the pinned
+def test_open01_cross_follows_shortest_paths_with_yielding() -> None:
+    # Crossing paths: both agents just follow their shortest paths; the pinned
     # ε order (agent 0 highest) makes agent 1 yield at the crossing instead of
     # waiting for a planned push. The TOTAL equals the offline planners' unconstrained
     # cost (16 + 17 = 33), but nobody was ever pushed — every move was self-chosen.
@@ -140,7 +140,7 @@ def test_open01_swap_yielding_hits_the_joint_optimum() -> None:
 
 def test_pocket_yield_makes_the_swap_executable() -> None:
     # The same head-on swap on a map WITH a pocket: agent 1 inherits the priority and
-    # ducks into (0,4), lets agent 0 pass, then walks out the far side — 4 + 6 = 10
+    # moves into (0,4), lets agent 0 pass, then walks out the far side — 4 + 6 = 10
     # moves. The pocket edge lies on a cycle; that is all completeness ever asks for.
     grid, tasks = _scenario("pocket01_swap")
     result = Pibt(config("pibt")).plan(grid, tasks)
@@ -153,7 +153,7 @@ def test_pocket_yield_makes_the_swap_executable() -> None:
     assert result.cost == pytest.approx(10.0)
 
 
-def test_tee_junction_head_on_deadlocks_honestly() -> None:
+def test_tee_junction_head_on_deadlocks() -> None:
     # The SAME coordinates where Push and Rotate's rotate primitive paid 8 + 8 = 16:
     # a single dead-end stub at (0,3). A retreating agent can only vacate into a cell
     # adjacent to the one it holds — when its back is the corridor end, the stub is
@@ -168,7 +168,7 @@ def test_tee_junction_head_on_deadlocks_honestly() -> None:
     assert result.paths == []
 
 
-def test_head_on_corridor_swap_is_honestly_unsolvable() -> None:
+def test_head_on_corridor_swap_fails() -> None:
     # One-wide corridor, agents swapping ends: no cell has two free neighbors at all,
     # so the retreating agent is always cornered against the wall and every reservation on
     # its cell backtracks. Failure — a budget exhaustion, never a proof of
@@ -181,7 +181,7 @@ def test_head_on_corridor_swap_is_honestly_unsolvable() -> None:
     assert result.paths == []
 
 
-def test_budget_exhaustion_is_honest_and_counted(tmp_path: Path) -> None:
+def test_budget_exhaustion_fails_and_reports_expansions(tmp_path: Path) -> None:
     # Same deadlock as the corridor scenario at a tiny budget: failure after exactly
     # max_steps timesteps × 2 agents = 10 decision invocations, reported.
     path = write_config(

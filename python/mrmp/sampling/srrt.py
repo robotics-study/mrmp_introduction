@@ -1,7 +1,7 @@
 """sRRT — Wagner, Kang & Choset 2012 (ICRA); framework: Wagner & Choset (AIJ 2015).
 
-The sampling branch's subdimensional pole. MA-RRT* fights dimension by growing
-one tree over the full joint state; sRRT refuses the premise: plan for each robot
+MA-RRT* grows
+one tree over the full joint state; sRRT does not: plan for each robot
 separately first (an INDIVIDUAL POLICY per robot), combine those paths into a
 one-dimensional search space, and raise the local dimensionality only where robots
 actually collide. The joint tree T_f still grows forward from q_I like an RRT, but
@@ -25,10 +25,10 @@ Semantics fixed here (identical in C++/TS; paper section per decision):
   on this repo's DiscreteSpace it is not infeasible, so φᵢ IS the BFS tree grown
   backward from q_F^i (fixed neighbor order as parent tie-break; the goal's own
   policy step is a wait, the framework paper's "loop at the goal state"). The
-  paper's on-demand extension ("if q ∉ Tᵢ extend until covered") is vacuous here:
+  paper's on-demand extension ("if q ∉ Tᵢ extend until covered") is not needed here:
   coverage is complete by construction — and if some start cell is NOT in agent i's
-  policy tree, its goal is unreachable from its start at all, an instance verdict
-  (no collision-free joint trajectory can exist), so planning fails immediately.
+  policy tree, its goal is unreachable from its start at all, a proof that the instance is
+  unsolvable (no collision-free joint trajectory can exist), so planning fails immediately.
 * Joint expansion (§III). NEAREST node q_r by Σ_i Manhattan (ties: lowest
   insertion index — insertion order IS the tie-break contract, as everywhere in
   this branch). The sample projects onto the local search space by formula (2):
@@ -64,7 +64,7 @@ Semantics fixed here (identical in C++/TS; paper section per decision):
   the goal at finite budget (documented on the page).
 * Termination: the loop stops the moment the goal tuple becomes a vertex — sRRT
   has no optimality to refine (the paper explicitly leaves even probabilistic
-  completeness unproven; this repo's verdict for an unsolvable instance
+  completeness unproven; this repo's result for an unsolvable instance
   within budget is "no solution found", never "unsolvable").
 
 Determinism: the PRNG is the same MINSTD Lehmer generator as MA-RRT* (s ←
@@ -128,7 +128,7 @@ class Srrt(MultiAgentPlanner):
 
         # Two agents sharing a cell at t=0 is an unsolvable instance — no
         # conflict-free joint trajectory can ever separate them (the same
-        # verdict every other planner here gives).
+        # result every other planner here gives).
         if any(start[i] == start[j] for i in range(k) for j in range(i + 1, k)):
             if recorder is not None:
                 recorder.planning_finished(
@@ -152,7 +152,7 @@ class Srrt(MultiAgentPlanner):
         # BFS tie-break, identical in every language. A start cell missing from
         # its agent's policy tree means the goal is unreachable from that start
         # (BFS covered the whole component), so no joint solution exists — an
-        # instance verdict, not a budget failure.
+        # proof that the instance is unsolvable, not a budget failure.
         policies: list[dict[Cell, Cell]] = []
         for i in range(k):
             tree: dict[Cell, Cell] = {goals[i]: goals[i]}
@@ -317,7 +317,7 @@ class Srrt(MultiAgentPlanner):
         if goal_index is None:
             # Budget exhausted before the goal tuple ever became a vertex. An
             # "no solution found within budget" — sRRT's completeness is
-            # unproven (the paper says so); this is not an instance verdict.
+            # unproven (the paper says so); this is not a proof that the instance is unsolvable.
             if recorder is not None:
                 recorder.planning_finished(
                     False,

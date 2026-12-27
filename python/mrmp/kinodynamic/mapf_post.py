@@ -16,7 +16,7 @@ The conversion (the paper's Algorithm 1):
   the plan's collision-freeness as precedence: for every location two agents both
   enter, an edge runs from the EARLIER visitor's event to the LATER one (the scan
   stops at the first later visit — later ones are implied by transitivity). The
-  earlier visitor always has an outgoing move edge, since an agent parked there
+  earlier visitor always has an outgoing move edge, since an agent located there
   would collide with the later one, and the later visitor arrives at a step >= 1
   and so has an incoming one.
 * Augmentation. Every Type-1 edge e (length l(e) = 1 here, always — retained
@@ -160,7 +160,7 @@ class MapfPost(KinodynamicPlanner):
 
         Vertex ids ascend agent by agent (each agent's events in step order), then
         markers take the remaining ids in chain order — identical enumeration in
-        Python, C++ and TS. A parked agent (single retained cell) contributes just
+        Python, C++ and TS. A stationary agent (single retained cell) contributes just
         its pinned source vertex: nobody can visit that cell later without a
         discrete conflict, so it has no outgoing edge to attach anything to."""
         n_agents = len(routes)
@@ -186,8 +186,8 @@ class MapfPost(KinodynamicPlanner):
                 edges.append(_Edge(ids[i], m1, delta / v_j))
                 edges.append(_Edge(m1, m2, (1.0 - 2.0 * delta) / v_j))
                 edges.append(_Edge(m2, ids[i + 1], delta / v_j))
-        # Type-2 precedence: for every retained event of j (except a final parked
-        # one — see above), scan each other agent's RAW path beyond that step; the
+        # Type-2 precedence: for every retained event of j (except a final one at the goal
+        # — see above), scan each other agent's RAW path beyond that step; the
         # first later visit wins (later ones are implied by transitivity through
         # it). The found occurrence is a retained arrival by construction: the step
         # before it held a different cell, or j would have collided with k there.

@@ -83,7 +83,7 @@ def test_open01_cross_both_go_straight() -> None:
     assert max(len(p) - 1 for p in result.paths) == 17
 
 
-def test_open01_swap_detours_around_the_moving_wall() -> None:
+def test_open01_swap_detours_around_the_other_agent() -> None:
     # Head-on swap on row 10: agent 0's straight path is a moving wall; agent 1
     # cannot pass it head-on (parity rules out cost 15) and must detour via an
     # adjacent row — 14 + 16 = 30, which here equals the joint optimum.
@@ -108,7 +108,7 @@ def test_head_on_corridor_swap_is_unsolvable() -> None:
 
 def test_pocket_yield_makes_the_swap_solvable() -> None:
     # Same head-on swap, but one pocket cell at (1,4) beside the corridor: agent 1
-    # ducks into it while agent 0 sweeps past, then continues. Agent 0 keeps its
+    # moves into it while agent 0 sweeps past, then continues. Agent 0 keeps its
     # straight path (cost 6); agent 1's detour is forced to cost exactly 9.
     planner = PrioritizedAStar(config("prioritized_astar"))
     grid = grid_from(["#######", "####.##", ".......", "#######"])
@@ -121,7 +121,7 @@ def test_pocket_yield_makes_the_swap_solvable() -> None:
 
 
 def test_goal_stays_occupied_until_arrival() -> None:
-    # Agent 0 passes through (0,2) at step 2 and parks at (0,4). Agent 1's goal
+    # Agent 0 passes through (0,2) at step 2 and stops at (0,4). Agent 1's goal
     # IS (0,2): arriving before step 2 would park it on top of agent 0's
     # pass-through, so the goal test must force arrival after it (cost 3, not 1).
     planner = PrioritizedAStar(config("prioritized_astar"))

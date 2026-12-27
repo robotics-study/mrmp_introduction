@@ -109,7 +109,7 @@ TEST(PushAndSwap, SingleAgentWalksItsShortestPath) {
   EXPECT_DOUBLE_EQ(r.cost, 8.0);
 }
 
-TEST(PushAndSwap, AlreadyAtGoalIsVacuouslyDone) {
+TEST(PushAndSwap, AlreadyAtGoalNeedsNoMoves) {
   // start == goal: the while-loop body never runs; cost 0, one-step path.
   search::PushAndSwap planner(config());
   auto grid = test::make_grid({"..", ".."});
@@ -147,7 +147,7 @@ TEST(PushAndSwap, Open01CrossPushOnlyAtUnconstrainedCost) {
   EXPECT_EQ(per_agent_costs(r.paths), std::vector<int>({16, 17}));
 }
 
-TEST(PushAndSwap, Open01SwapSolvedByARealSwap) {
+TEST(PushAndSwap, Open01SwapUsesTheSwapOperation) {
   // Head-on swap on row 10 — the instance prioritized planning cannot solve at
   // any cost. Here agent 1 is chain-pushed off the row and the pair exchanges at
   // a free 2x2 block; the maneuvers cost more than the joint optimum (30):
@@ -170,7 +170,7 @@ TEST(PushAndSwap, Maze01TwoSolvedThroughOneCorridorGap) {
   EXPECT_DOUBLE_EQ(r.cost, 74.0);
 }
 
-TEST(PushAndSwap, HeadOnCorridorSwapIsHonestlyUnsolvable) {
+TEST(PushAndSwap, HeadOnCorridorSwapFails) {
   // One-wide corridor, agents swapping ends: this planner swaps only on a free 2x2
   // block, and a width-1 corridor has none (nor any vertex of degree >= 3), so it
   // fails even though n = |V| - 2 holds here.

@@ -17,11 +17,11 @@ namespace mrmp::search {
 // Push and Swap — Luna & Bekris (IJCAI 2011): decentralized plan-and-repair.
 //
 // The completion of the priority branch: agents are still processed one at a time
-// in index order, but earlier agents are NOT frozen in place. U records which
+// in index order, but earlier agents are NOT fixed in place. U records which
 // agents already reached their goals; PUSH walks agent r along its static BFS
 // shortest path, chain-pushing any occupant blocking that path into the nearest
 // reachable empty cell (a BFS from the blocker's cell whose blocked set is exactly
-// {A[r]} ∪ U — a parked agent can never be shoved), and when no push can clear
+// {A[r]} ∪ U — an agent in U is never pushed), and when no push can clear
 // the way SWAP exchanges r with the blocker instead, restoring every displaced
 // agent by replaying the maneuver reversed. A swap here needs a free 2x2 block. This
 // is a restriction of this implementation: the paper swaps at any vertex of degree
@@ -36,7 +36,7 @@ namespace mrmp::search {
 // paper's swap could use fails here.
 //
 // Determinism contract: every tie-break is pinned (neighbor order up/down/left/
-// right everywhere, BFS enqueue order for hole selection and candidate iteration),
+// right everywhere, BFS enqueue order for empty-cell selection and candidate iteration),
 // so Python/C++/TS runs produce byte-identical assignments and traces. Mirrors
 // python/mrmp/search/push_and_swap.py bit-for-bit.
 class PushAndSwap final : public core::MultiAgentPlanner {
@@ -64,7 +64,7 @@ class PushAndSwap final : public core::MultiAgentPlanner {
   // current assignment, T the target assignment, U the goal cells of finished
   // agents, pi the solution path (one assignment per executed move).
   // expanded_nodes counts BFS node expansions across every shortest-path /
-  // hole-finding call — this algorithm has no search frontier of its own.
+  // empty-cell call — this algorithm has no search frontier of its own.
   struct Sim {
     std::set<core::Cell> free_cells;
     std::vector<core::Cell> A;
@@ -106,11 +106,11 @@ class PushAndSwap final : public core::MultiAgentPlanner {
                                                  const core::Cell& goal) const;
 
   // Algorithm 2: walk r along p* to T[r], chain-pushing blockers toward the first
-  // reachable hole (BFS avoiding {A[r]} ∪ U).
+  // reachable empty cell (BFS avoiding {A[r]} ∪ U).
   bool push(Sim& sim, int r) const;
 
   // Shared by PUSH and MULTIPUSH: BFS from blocker avoiding `blocked`; the first
-  // EMPTY cell in enqueue order is the hole; occupants along the blocker->hole
+  // EMPTY cell in enqueue order is the target; occupants along the blocker->empty-cell
   // parent chain shift one step toward it, farthest-from-r occupant first.
   bool chain_push(Sim& sim, std::vector<Move>* segment, const core::Cell& blocker,
                   const std::set<core::Cell>& blocked) const;

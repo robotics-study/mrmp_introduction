@@ -15,7 +15,7 @@ interface Sim extends PushSim {
 }
 
 // 알고리즘 2(PUSH): r을 A[r]에서 T[r]까지 정적 최단경로를 따라 걷히고, 경로를 막는
-// 점유자는 chain-push로 가장 가까운 빈 셀에 밀어 넣는다. hole 찾기 BFS의 blocked 집합은
+// 점유자는 chain-push로 가장 가까운 빈 셀에 밀어 넣는다. 빈 셀 찾기 BFS의 blocked 집합은
 // 정확히 {A[r]} ∪ U — goal에 도착한 agent는 결코 밀릴 수 없다.
 const push = (sim: Sim, r: number): boolean => {
     if (cellEq(sim.A[r], sim.T[r])) return true;  // 공리적 완료 (방어적 — 호출자가 A[r] != T[r]에서 루프)
@@ -31,8 +31,8 @@ const push = (sim: Sim, r: number): boolean => {
             continue;
         }
         // v에서 막혔다. U에 있는 점유자는 자기 자신을 blocked로 표시하므로 BFS가 시작조차
-        // 못 한다. 아니면 인입 순서상 첫 빈 셀이 hole이고 chain의 점유자들이 r에서 먼 쪽부터
-        // 한 칸씩 hole을 향해 밀린다.
+        // 못 한다. 아니면 인입 순서상 첫 빈 셀이 목적지이고 chain의 점유자들이 r에서 먼 쪽부터
+        // 한 칸씩 그 빈 셀을 향해 밀린다.
         const blocked = new Set<string>(sim.U);
         blocked.add(cellKey(sim.A[r]));
         if (!chainPush(sim, null, v, blocked)) return false;
@@ -41,7 +41,7 @@ const push = (sim: Sim, r: number): boolean => {
 };
 
 // PUSH와 MULTIPUSH가 공유하는 이동(논문 알고리즘 2의 9~22행): blocker 셀에서 BFS로
-// blocked를 피해, 인입/dequeue 순서상 첫 빈 셀을 hole으로 고르고 blocker→hole parent
+// blocked를 피해, 인입/dequeue 순서상 첫 빈 셀을 고르고 blocker→빈 셀 parent
 // chain 위의 점유자들이 r에서 먼 쪽부터 한 칸씩 밀린다.
 const chainPush = (sim: Sim, segment: Move[] | null, blocker: Cell, blocked: Set<string>): boolean => {
     const res = bfsParent(sim, blocker, blocked);
@@ -61,7 +61,7 @@ const chainPush = (sim: Sim, segment: Move[] | null, blocker: Cell, blocked: Set
         if (p === null) break;
         cur = p;
     }
-    chain.reverse();  // blocker 셀이 먼저, hole이 마지막
+    chain.reverse();  // blocker 셀이 먼저, 빈 셀이 마지막
     // r에서 먼 점유자가 먼저 움직여 각 대상 셀이 이미 비어 있게 만든다.
     for (let k = chain.length - 2; k >= 0; k--) {
         const a = occupant(sim, chain[k]);

@@ -1,7 +1,7 @@
 // MA-RRT*: seeded determinism (the PRNG is part of the algorithm's identity),
 // valid conflict-free joint paths on every scenario the sampler can solve within
 // budget, sub-optimality where finite budgets cannot converge,
-// failure when the budget dies before the goal tuple becomes a tree vertex, and
+// failure when the budget runs out before the goal tuple becomes a tree vertex, and
 // the trace shape of tree growth (joint-state node_expanded without agent/t).
 // Mirrors python/tests/test_ma_rrt_star.py case for case.
 
@@ -62,7 +62,7 @@ core::ParamSet seed_config(int seed) {
       "    description: test gamma\n"
       "  - name: goal_sampling_probability\n    type: float\n    default: 0.5\n    min: 0.0\n"
       "    max: 1.0\n    description: test bias\n"
-      "  - name: greedy_cost_budget\n    type: int\n    default: 1000\n    min: 1\n"
+      "  - name: c_max\n    type: int\n    default: 1000\n    min: 1\n"
       "    description: test budget\n"
       "  - name: max_iterations\n    type: int\n    default: 2500\n    min: 1\n"
       "    description: test iterations\n"));
@@ -158,7 +158,7 @@ TEST(MaRrtStar, Open01CrossHitsTheJointOptimum) {
   EXPECT_EQ(makespan, 17);
 }
 
-TEST(MaRrtStar, Open01SwapSolvesHonestlySuboptimally) {
+TEST(MaRrtStar, Open01SwapIsSuboptimal) {
   // Head-on swap: greedy walks collide head-on, so the tree must grow through
   // intermediate joint states before any chain reaches the goal tuple. The
   // search branch proves 30 is optimal; a seeded sampler at its default budget
@@ -183,12 +183,12 @@ TEST(MaRrtStar, Maze01TwoFindsACorridorPassBy) {
   EXPECT_GT(r.cost, 66.0);
 }
 
-TEST(MaRrtStar, WalledOffGoalFailsHonestlyOnBudget) {
+TEST(MaRrtStar, WalledOffGoalExhaustsTheBudget) {
   // A goal behind a wall is unreachable by any greedy walk: the tree grows and
-  // grows but the goal tuple never becomes a vertex, so the budget dies first.
-  // That is "no solution found within budget" — NOT a verdict on the instance
+  // grows but the goal tuple never becomes a vertex, so the budget runs out first.
+  // That is "no solution found within budget" — not a proof that the instance is unsolvable
   // (MA-RRT* is only probabilistically complete; unlike joint-space A*, an
-  // unsolvable instance never gets a closed-set verdict).
+  // unsolvable instance never exhausts its closed set).
   auto grid = test::make_grid({"######", "#.#..#", "######"});
   std::vector<core::AgentTask> tasks{{core::Cell{1, 1}, core::Cell{1, 4}}};
   core::MultiPlanResult r = sampling::MaRrtStar(config()).plan(grid, tasks, nullptr);
@@ -199,7 +199,7 @@ TEST(MaRrtStar, WalledOffGoalFailsHonestlyOnBudget) {
 
 TEST(MaRrtStar, DuplicateStartFailsImmediately) {
   // Two agents on one cell at t=0 is no joint state at all — the tree never
-  // grows past a root that cannot exist (same verdict as the search side).
+  // grows past a root that cannot exist (same result as the search side).
   auto grid = test::make_grid({"..", ".."});
   std::vector<core::AgentTask> tasks{{core::Cell{0, 0}, core::Cell{1, 1}},
                                      {core::Cell{0, 0}, core::Cell{1, 0}}};

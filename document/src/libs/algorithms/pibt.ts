@@ -51,9 +51,9 @@ const decide = (sim: Sim, i: number, fromAgent: number | null): boolean => {
     });
 
     for (const v of candidates) {
-        let claimed = false;
-        for (const nxt of sim.nxt) if (nxt !== null && cellEq(nxt, v)) claimed = true;
-        if (claimed) continue;  // 이미 이 스텝에서 예약됨 — 정의상 vertex conflict
+        let reserved = false;
+        for (const nxt of sim.nxt) if (nxt !== null && cellEq(nxt, v)) reserved = true;
+        if (reserved) continue;  // 이미 이 스텝에서 예약됨 — 정의상 vertex conflict
         if (fromAgent !== null && cellEq(sim.pos[fromAgent], v)) continue;  // swap 금지 가드
         sim.nxt[i] = v;  // 재귀 전 임시 예약 — 이것이 점유자를 비켜야 하게 만든다
         let occ: number | null = null;

@@ -12,7 +12,7 @@ the paper's own degenerate case for finite tasks (their footnote 1: the task ass
 assigns a dummy task whose goal location is the agent's current position, i.e. stay
 put).
 
-The windowed solver inside is CBS itself — the search branch's hybrid pole, verbatim:
+The windowed solver inside is CBS itself — verbatim:
 same space-time A* low level, same canonicalized vertex/edge constraints, same
 best-first constraint tree with the same tie-breaks (earliest conflict step; ties by
 cell row, col, then agent pair i < j). The only difference is what counts as a
@@ -23,8 +23,8 @@ executed positions become the next episode's starts. That is the whole algorithm
 
 What the window buys and costs, pinned here identically to C++/TS:
 
-* PLIABLE, never frozen. Executed history carries forward only through each agent's
-  CURRENT position; no old path segment is reserved. A parked agent can be constrained
+* PLIABLE, never fixed. Executed history carries forward only through each agent's
+  CURRENT position; no old path segment is reserved. A stationary agent can be constrained
   off its own goal by a later window and must leave and come back — exactly the
   flexibility that makes RHCR beat endpoint-holding (the paper's method-3 comparison);
   here it is the same hard-mode semantics the decentralized branch pinned for PIBT.
@@ -32,12 +32,12 @@ What the window buys and costs, pinned here identically to C++/TS:
   invisible forever. And every windowed instance is satisfiable: parking at your start
   past the horizon always fits, so the constraint tree NEVER empties and no episode
   ever proves unsolvability — unlike plain CBS's semi-decidable tree, this planner has
-  no verdict failure mode, only the budget stop. Small w also deadlocks
+  no way to prove unsolvability, only budget exhaustion. Small w also deadlocks
   on head-on corridors: every window sees a locally-solvable instance (both agents wait
   past the horizon), agents creep or stall, and the budget expires. When w covers an
   instance's whole horizon the window hides nothing: the single episode IS plain CBS
   with identical tie-breaks — RHCR is literally the generalization whose w = ∞ limit is
-  the hybrid pole it wraps (the h = 1 rolling on top re-solves optimally every step,
+  the CBS it wraps (the h = 1 rolling on top re-solves optimally every step,
   and sum-of-costs decomposes over time, so the executed cost still equals CBS's).
 * Termination: execution stops at the first step where every agent simultaneously
   stands on its final goal (from there everyone trivially stays). The reported paths
@@ -57,7 +57,7 @@ tie-break f = absolute step + Manhattan heuristic, ties by insertion order; conf
 selection earliest arrival step, ties by (cell row, col) then pair i < j; CT queue
 keyed by (sum of absolute arrivals, creation sequence); root expansions in agent-index
 order. The paper's windowed solvers are CBS/ECBS/CA*/PBS — this is the plain-CBS one,
-so inside its own window the resolution is exactly as optimal as the hybrid pole gets.
+so inside its own window the resolution is exactly as optimal as CBS.
 """
 
 from __future__ import annotations
@@ -127,7 +127,7 @@ class Rhcr(MultiAgentPlanner):
         recorder: TraceRecorder | None = None,
     ) -> MultiPlanResult:
         window = int(self.params.get_int("window"))
-        period = int(self.params.get_int("replan_period"))
+        period = int(self.params.get_int("replanning_period"))
         max_steps = int(self.params.get_int("max_steps"))
         # Cross-parameter constraint the param schema cannot express: h > w would
         # execute steps that no resolved window ever covered — not a harder problem,
@@ -135,7 +135,7 @@ class Rhcr(MultiAgentPlanner):
         # never clamp.
         if period > window:
             raise ParamError(
-                f"param error: replan_period {period} exceeds window {window} "
+                f"param error: replanning_period {period} exceeds window {window} "
                 "(every executed step must fall inside some resolved window)"
             )
 
@@ -170,7 +170,7 @@ class Rhcr(MultiAgentPlanner):
             # conflicts resolved only for arrival steps in (t_now, t_now + window].
             paths, n = self._episode(space, goals, executed, t_now, window, recorder)
             calls += n
-            if paths is None:  # a sub-search died on its constraints — failure
+            if paths is None:  # a sub-search failed on its constraints — failure
                 return self._fail(recorder, calls)
 
             # Commit h steps; scan them for the first simultaneous co-presence.
@@ -242,10 +242,10 @@ class Rhcr(MultiAgentPlanner):
         """One Windowed MAPF episode: plain CBS over absolute space-time, but a
         conflict only counts when its arrival step falls in (t_now, t_now + window].
         Returns each agent's full path (absolute-indexed) or None if some sub-search
-        dies on its constraints. The tree always terminates: every constraint carries
+        fails on its constraints. The tree always terminates: every constraint carries
         a step ≤ t_now + window, so past that horizon nothing binds and each agent
         has finitely many constrained-optimal paths — unlike plain CBS's
-        semi-decidable tree, emptiness here WOULD be a verdict (on these maps it
+        semi-decidable tree, emptiness here would prove unsolvability (on these maps it
         never happens; parking past the horizon always fits)."""
         expanded = 0
         root_paths: list[list[Cell]] = []

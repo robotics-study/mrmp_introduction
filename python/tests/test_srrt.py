@@ -1,9 +1,9 @@
 """sRRT: seeded determinism (the PRNG is part of the algorithm's identity), valid
 conflict-free joint paths on every scenario, sub-optimality where coupling
-forces detours above the coupled optimum, and the two FAILURE verdicts sRRT gives
-— an instant instance verdict when a goal is unreachable from its start (the
+forces detours above the coupled optimum, and the two failure cases of sRRT
+— an immediate failure when a goal is unreachable from its start (the
 individual policy cannot even be defined there), and a budget failure
-that is NOT a verdict on the instance.
+that does NOT prove the instance unsolvable.
 
 The search branch proves 66/33/30 are the optima on these scenarios; sRRT may
 only match or exceed them. Where the two individual policies happen to pass each
@@ -125,7 +125,7 @@ def test_open01_cross_stays_decoupled_at_the_tight_bound() -> None:
     assert max(len(p) - 1 for p in result.paths) == 17
 
 
-def test_open01_swap_couples_and_solves_honestly_suboptimally() -> None:
+def test_open01_swap_couples_and_is_suboptimal() -> None:
     # Head-on along one open row: no timing offset can save two policies walking
     # into each other, so the first head-on step fires an informative collision,
     # both robots join every ancestor's collision set, and from there sRRT IS a
@@ -154,10 +154,10 @@ def test_maze01_two_passes_the_corridor_by_timing_not_coupling() -> None:
     assert result.cost == pytest.approx(66.0)
 
 
-def test_unreachable_goal_fails_immediately_as_an_instance_verdict() -> None:
+def test_unreachable_goal_fails_before_sampling() -> None:
     # A goal whose free component does not contain the start makes the individual
     # policy undefined at the start cell — no collision-free joint trajectory can
-    # exist for ANY sample, so sRRT stops with a verdict on the instance itself
+    # exist for ANY sample, so sRRT stops with a proof that the instance is unsolvable
     # (unlike MA-RRT*, which can only ever say "budget exhausted").
     planner = Srrt(config("srrt"))
     grid = grid_from(["######", "#.#..#", "######"])
@@ -167,9 +167,9 @@ def test_unreachable_goal_fails_immediately_as_an_instance_verdict() -> None:
     assert result.stats.expanded_nodes == 0
 
 
-def test_budget_exhaustion_is_not_an_instance_verdict(tmp_path) -> None:
+def test_budget_exhaustion_does_not_prove_unsolvability(tmp_path) -> None:
     # The same solvable instance with a tiny budget fails too — but as "no
-    # solution found within budget", not an instance verdict (the tree grew, the
+    # solution found within budget", not a proof that the instance is unsolvable (the tree grew, the
     # policies exist; the goal tuple just never became a vertex in 3 draws).
     grid, tasks = _scenario("open01_swap")
     planner = Srrt(_with_params(tmp_path, max_iterations=3))
@@ -181,7 +181,7 @@ def test_budget_exhaustion_is_not_an_instance_verdict(tmp_path) -> None:
 
 def test_duplicate_start_fails_immediately() -> None:
     # Two agents on one cell at t=0 is no joint state at all — the tree never
-    # grows past a root that cannot exist (same verdict as the search side).
+    # grows past a root that cannot exist (same result as the search side).
     planner = Srrt(config("srrt"))
     grid = grid_from(["..", ".."])
     tasks = [AgentTask((0, 0), (1, 1)), AgentTask((0, 0), (1, 0))]

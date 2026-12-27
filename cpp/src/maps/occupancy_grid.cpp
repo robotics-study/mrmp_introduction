@@ -136,7 +136,7 @@ double OccupancyGrid2D::segment_rect_distance(const Point& a, const Point& b,
 
 bool OccupancyGrid2D::free_point(const Point& q, double radius) const {
   // Row-major scan of every blocked cell — fixed order so the first blocking
-  // cell is identical in every language (the verdict is order-free anyway, but
+  // cell is identical in every language (the result is order-free anyway, but
   // debugging traces should match too).
   for (int row = 0; row < rows_; ++row) {
     for (int col = 0; col < cols_; ++col) {

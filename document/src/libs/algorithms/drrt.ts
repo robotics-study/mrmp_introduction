@@ -33,7 +33,7 @@ export function runDrrt(
     const emit = (ev: Omit<TraceEvent, "seq">) => events.push({seq: seq++, ...ev});
     const seed = params.seed as number;
     const samplesPerRobot = params.samples_per_robot as number;
-    const kFanout = params.roadmap_k as number;
+    const kNearest = params.roadmap_k as number;
     const maxRounds = params.max_rounds as number;
 
     const m = tasks.length;
@@ -104,7 +104,7 @@ export function runDrrt(
                 if (w !== v) cands.push([pointDistance(vi[v], vi[w]), w]);
             }
             cands.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-            for (const [, w] of cands.slice(0, kFanout)) {
+            for (const [, w] of cands.slice(0, kNearest)) {
                 const pair: [number, number] = v < w ? [v, w] : [w, v];
                 if (hasPair(pair[0], pair[1])) continue;
                 if (segmentFree(map, vi[pair[0]], vi[pair[1]], radii[i])) edgeSet.push(pair);
@@ -225,7 +225,7 @@ export function runDrrt(
     };
 
     // §4.2 우선순위 분해: robot별 π_i + priority DAG. acyclic이면 Kahn 순서(lowest
-    // index first)로 실행 — i가 움직일 때 π_i에 닿을 수 있는 parked disc은 이미 떠난 뒤다.
+    // index first)로 실행 — i가 움직일 때 π_i에 닿을 수 있는 정지한 disc은 이미 떠난 뒤다.
     // cycle이면 이 candidate는 실패하고 다음 candidate이 시도된다.
     const connect = (qState: number[]): Point[][] | null => {
         const pathsLocal: Point[][] = [];

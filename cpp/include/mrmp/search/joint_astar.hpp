@@ -10,7 +10,7 @@
 
 namespace mrmp::search {
 
-// Joint-space A* — the coupled baseline of the MAPF genealogy.
+// Joint-space A* — A* on the joint state space of all agents.
 //
 // The earlier page's single-robot A*, applied to the whole team at once: the
 // search state is the TUPLE of all agent positions at one instant, and ONE

@@ -25,7 +25,7 @@ params:
       Fixed planning window w ≥ 1 (the paper fixes w_i(t) to a constant). Each decision extends the
       agent's provisional path to t + w; w = 1 collapses to PIBT-style per-cell priority inheritance, large w
       approaches prioritized planning — the whole branch's coupling axis becomes one parameter. The
-      pocket scenario is the knife-edge: at w ≤ 2 the low-priority agent reaches the pocket entrance
+      pocket scenario depends on the window: at w ≤ 2 the low-priority agent reaches the pocket entrance
       before it gets reserved and the swap succeeds; at w ≥ 3 the high-priority agent's greedy window
       reserves the corridor through the pocket entrance up front and the swap deadlocks.
   - name: max_steps

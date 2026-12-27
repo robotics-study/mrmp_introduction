@@ -1,4 +1,4 @@
-"""CBS — Conflict-Based Search, the hybrid pole of the MAPF genealogy.
+"""CBS — Conflict-Based Search, an optimal two-level MAPF algorithm.
 
 Sharon, Stern, Felner & Sturtevant (2015), "Conflict-Based Search for Optimal
 Multi-Agent Pathfinding": stop searching the joint state AND stop hoping a fixed
@@ -14,10 +14,10 @@ One caveat about termination, which is why this planner has a parameter
 where its two siblings have none: CBS is OPTIMAL and COMPLETE (a solution, if one
 exists, sits under every live branch's cost bound, so best-first eventually pops
 it) — but it is only SEMI-decidable. On an unsolvable instance the tree never
-dies: each branch merely pushes the conflict to a later step, forever. So the
+empties: each branch merely pushes the conflict to a later step, forever. So the
 search runs on a budget of constraint-tree expansions (`max_ct_expansions`, the
-root counting as the first). A queue that empties before the budget is spent IS a
-verdict (every branch died on its own constraints); hitting the budget instead is
+root counting as the first). A queue that empties before the budget is spent proves
+unsolvability (every branch failed on its own constraints); hitting the budget instead is
 "no solution found within budget", never a proof of unsolvability.
 
 Semantics fixed here (identical in C++/TS):
@@ -42,8 +42,8 @@ Semantics fixed here (identical in C++/TS):
   constraint-free path can reach is unreachable under EVERY constraint set).
   Popping a node scans its solution: no conflict means success (best-first makes
   that first conflict-free node optimal), otherwise the node branches into both
-  children in pair order. A child whose low level fails dies and is never pushed;
-  an empty queue is the verdict that no joint plan exists at all.
+  children in pair order. A child whose low level fails is discarded and never pushed;
+  an empty queue proves that no joint plan exists at all.
 * Trace chronology: root expansions come first (agent-index order); each pop
   emits `conflict_found` before its children's `constraint_added` + re-plan
   expansions; `path_found` events appear ONLY for the final solution paths in
@@ -168,7 +168,7 @@ class Cbs(MultiAgentPlanner):
 
             # Branch: one child per conflicting agent, in pair order. Each child
             # forbids its agent from THIS collision and re-plans only that agent;
-            # a child whose sub-search fails dies and is never pushed.
+            # a child whose sub-search fails is discarded and never pushed.
             for agent in (i, j):
                 child_constraints = [list(c) for c in node.constraints]
                 child_constraints[agent].append(Constraint(kind, cell, t, to))
@@ -187,10 +187,10 @@ class Cbs(MultiAgentPlanner):
                     queue, (child_cost, next(counter), _Node(child_constraints, child_paths))
                 )
 
-        # Queue exhausted before the budget: every branch died on its own
+        # Queue exhausted before the budget: every branch failed on its own
         # constraints. A joint plan would satisfy at least one constraint on every
         # branch point it disagrees with, so a live branch always survives for it —
-        # exhaustion is an unsolvability verdict. (Budget exhaustion, by
+        # exhaustion is a proof that the instance is unsolvable. (Budget exhaustion, by
         # contrast, is only "no solution found within budget" — see the module doc.)
         return self._fail(expanded, recorder)
 

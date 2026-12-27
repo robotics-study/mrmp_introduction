@@ -1,4 +1,4 @@
-"""Joint-space A* — the coupled baseline of the MAPF genealogy.
+"""Joint-space A* — A* on the joint state space of all agents.
 
 Every earlier page's single-robot search, applied to the whole team at once: the
 search state is the TUPLE of all agent positions at one instant, and one search
@@ -174,7 +174,7 @@ class JointAStar(MultiAgentPlanner):
                 heapq.heappush(frontier, (float(g2) + h(succ), next(counter), succ))
 
         # Frontier exhausted: no joint plan exists (complete search — this is a
-        # verdict on the instance, not on any priority order). Report.
+        # proof that the instance is unsolvable under any priority order). Report.
         if recorder is not None:
             recorder.planning_finished(
                 False,

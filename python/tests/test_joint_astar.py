@@ -84,7 +84,7 @@ def test_open01_cross_both_go_straight() -> None:
     assert max(len(p) - 1 for p in result.paths) == 17
 
 
-def test_open01_swap_detours_around_the_moving_wall() -> None:
+def test_open01_swap_detours_around_the_other_agent() -> None:
     # Head-on swap on row 10: parity rules out cost 15, so the detour costs
     # exactly 16 and the sum 30 is the joint optimum (prioritized hit it too —
     # here that is a theorem, not luck).
@@ -111,7 +111,7 @@ def test_head_on_corridor_swap_is_unsolvable() -> None:
 def test_pocket_yield_makes_the_swap_solvable() -> None:
     # Same head-on swap with one pocket cell at (1,4): solvable, and the joint
     # optimum equals what prioritized achieved by priority luck — agent 0 keeps
-    # its straight path (cost 6), agent 1 ducks through the pocket (cost 9).
+    # its straight path (cost 6), agent 1 moves through the pocket (cost 9).
     planner = JointAStar(config("joint_astar"))
     grid = grid_from(["#######", "####.##", ".......", "#######"])
     tasks = [AgentTask((2, 0), (2, 6)), AgentTask((2, 6), (2, 0))]
@@ -122,10 +122,10 @@ def test_pocket_yield_makes_the_swap_solvable() -> None:
     assert len(result.paths[1]) - 1 == 9
 
 
-def test_parked_goal_blocks_the_only_lane() -> None:
+def test_agent_at_its_goal_blocks_the_only_corridor() -> None:
     # Agent 0's goal is the corridor cell agent 1 must pass through to reach its
     # own goal. Stay-at-target semantics are shared across both planners: once
-    # agent 0 parks there forever, no joint plan exists — the complete search
+    # agent 0 stays there forever, no joint plan exists — the complete search
     # exhausts and says so (after actually searching, unlike the duplicate start).
     planner = JointAStar(config("joint_astar"))
     grid = grid_from(["#####", ".....", "#####"])

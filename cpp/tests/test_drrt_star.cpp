@@ -1,10 +1,10 @@
 // dRRT*: seeded determinism (the PRNG stream — roadmap samples first, tree-phase
 // draws after — is part of the algorithm's identity), valid collision-free joint
 // paths on both disc scenarios, ANYTIME MONOTONICITY (a longer budget never costs
-// more), and the same FAILURE verdicts as dRRT — an instant instance verdict (a
+// more), and the same failure cases as dRRT — an immediate failure (a
 // start/goal disc overlapping an obstacle cell, or two discs overlapping at BOTH
 // starts or BOTH goals: no valid initial/final configuration exists at all), and
-// a budget failure that is NOT a verdict. Mirrors python/tests/
+// a budget failure that does NOT prove unsolvability. Mirrors python/tests/
 // test_drrt_star.py case for case.
 
 #include <gtest/gtest.h>
@@ -174,10 +174,10 @@ TEST(DrrtStar, LongerBudgetNeverCostsMore) {
   EXPECT_LE(long_r.cost, short_r.cost + 1e-9);
 }
 
-TEST(DrrtStar, GoalOnObstacleFailsImmediatelyAsAnInstanceVerdict) {
+TEST(DrrtStar, GoalOnObstacleFailsBeforeSampling) {
   // A goal whose disc overlaps an obstacle cell admits no valid configuration —
-  // a verdict on the instance itself at zero expansions (unlike budget
-  // exhaustion, which is never a verdict).
+  // a proof of unsolvability at zero expansions (unlike budget
+  // exhaustion, which never proves unsolvability).
   auto grid = unit_grid({"#."});
   std::vector<core::ContinuousAgentTask> tasks{
       core::ContinuousAgentTask{core::Point{1.5, 0.5}, core::Point{0.5, 0.5}, 0.4}};
@@ -189,7 +189,7 @@ TEST(DrrtStar, GoalOnObstacleFailsImmediatelyAsAnInstanceVerdict) {
 
 TEST(DrrtStar, OverlappingStartDiscsFailImmediately) {
   // Two start discs overlapping each other: no valid initial configuration
-  // exists at all — the same kind of instance verdict, still zero expansions.
+  // exists at all — the same kind of proof that the instance is unsolvable, still zero expansions.
   auto grid = unit_grid({"#.#"});
   std::vector<core::ContinuousAgentTask> tasks{
       core::ContinuousAgentTask{core::Point{1.5, 0.5}, core::Point{3.5, 0.5}, 0.4},
@@ -200,9 +200,9 @@ TEST(DrrtStar, OverlappingStartDiscsFailImmediately) {
 }
 
 TEST(DrrtStar, OverlappingGoalDiscsFailImmediately) {
-  // The mirror verdict: two GOAL discs overlapping each other. Every plan must
+  // The symmetric case: two GOAL discs overlapping each other. Every plan must
   // hold both discs at their goals simultaneously, so no valid final
-  // configuration exists — an instance verdict at zero expansions. Starts sit
+  // configuration exists — a proof that the instance is unsolvable at zero expansions. Starts sit
   // 1.0 apart (>= r_i + r_j = 0.8), every point is free, only the GOALS overlap.
   auto grid = unit_grid({"#.", "#.", "#."});
   std::vector<core::ContinuousAgentTask> tasks{
@@ -213,9 +213,9 @@ TEST(DrrtStar, OverlappingGoalDiscsFailImmediately) {
   EXPECT_EQ(r.stats.expanded_nodes, 0);
 }
 
-TEST(DrrtStar, UnreachableGoalIsABudgetFailureNotAVerdict) {
+TEST(DrrtStar, UnreachableGoalExhaustsTheBudget) {
   // The wall separates start from goal for the single agent — but free_point
-  // holds at both endpoints, so this is NOT an instance verdict: every roadmap
+  // holds at both endpoints, so this is NOT a proof that the instance is unsolvable: every roadmap
   // edge crossing the wall is segment-blocked, the tree grows on the start's
   // side and the goal vertex never enters T. "No solution found within
   // budget" — with a grown tree (expanded_nodes > 0). The all-inf H argument

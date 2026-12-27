@@ -1,7 +1,7 @@
 """MA-RRT*: seeded determinism (the PRNG is part of the algorithm's identity),
 valid conflict-free joint paths on every scenario the sampler can solve within
 budget, sub-optimality where finite budgets cannot converge,
-failure when the budget dies before the goal tuple becomes a tree vertex, and
+failure when the budget runs out before the goal tuple becomes a tree vertex, and
 the trace shape of tree growth (joint-state node_expanded without agent/t).
 
 The search branch proves 66/33/30 are the optima on these scenarios; MA-RRT*
@@ -121,7 +121,7 @@ def test_open01_cross_hits_the_joint_optimum() -> None:
     assert max(len(p) - 1 for p in result.paths) == 17
 
 
-def test_open01_swap_solves_honestly_suboptimally() -> None:
+def test_open01_swap_is_suboptimal() -> None:
     # Head-on swap: greedy walks collide head-on, so the tree must grow through
     # intermediate joint states before any chain reaches the goal tuple. The
     # search branch proves 30 is optimal; a seeded sampler at its default budget
@@ -146,12 +146,12 @@ def test_maze01_two_finds_a_corridor_pass_by() -> None:
     assert result.cost > 66.0
 
 
-def test_walled_off_goal_fails_honestly_on_budget() -> None:
+def test_walled_off_goal_exhausts_the_budget() -> None:
     # A goal behind a wall is unreachable by any greedy walk: the tree grows and
-    # grows but the goal tuple never becomes a vertex, so the budget dies first.
-    # That is "no solution found within budget" — NOT a verdict on the instance
+    # grows but the goal tuple never becomes a vertex, so the budget runs out first.
+    # That is "no solution found within budget" — not a proof that the instance is unsolvable
     # (MA-RRT* is only probabilistically complete; unlike joint-space A*, an
-    # unsolvable instance never gets a closed-set verdict).
+    # unsolvable instance never exhausts its closed set).
     planner = MaRrtStar(config("ma_rrt_star"))
     grid = grid_from(["######", "#.#..#", "######"])
     result = planner.plan(grid, [AgentTask((1, 1), (1, 4))])
@@ -162,7 +162,7 @@ def test_walled_off_goal_fails_honestly_on_budget() -> None:
 
 def test_duplicate_start_fails_immediately() -> None:
     # Two agents on one cell at t=0 is no joint state at all — the tree never
-    # grows past a root that cannot exist (same verdict as the search side).
+    # grows past a root that cannot exist (same result as the search side).
     planner = MaRrtStar(config("ma_rrt_star"))
     grid = grid_from(["..", ".."])
     tasks = [AgentTask((0, 0), (1, 1)), AgentTask((0, 0), (1, 0))]

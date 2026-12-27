@@ -35,7 +35,7 @@ namespace mrmp::decentralized {
 //   some other agent's path occupies v at any step in [τ, min(β, ℓ_j)] (a secured cell
 //   stays poison until its reservation visibly ends) or swaps with a fully-secured move.
 //   No valid walk → copeStuck: pin waits to α and report invalid. Register the whole
-//   extension at once but SECURE it step by step; securing step t forces anyone parked
+//   extension at once but SECURE it step by step; securing step t forces anyone
 //   on that cell (retroactively, one step per inheritance call) out of it first. A failed
 //   inheritance retracts the unsecured suffix and replans from the last secured step.
 // * Visibility is by secured length ℓ_j, not registration: a candidate step at τ only
@@ -107,7 +107,7 @@ class Winpibt final : public core::MultiAgentPlanner {
   static std::map<core::Cell, int> bfs(const std::set<core::Cell>& free_cells, core::Cell goal);
 
   // The paper's Algorithm 1. Extend agent i's provisional path to step alpha; secure the
-  // new steps one at a time, forcing anyone parked on a secured cell out of it
+  // new steps one at a time, forcing anyone located on a secured cell out of it
   // (retroactive inheritance). Invalid → copeStuck (pin waits to alpha) and report
   // invalid so the reserving agent backtracks.
   bool winpibt(Sim& sim, int i, int alpha) const;

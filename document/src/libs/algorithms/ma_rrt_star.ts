@@ -34,7 +34,7 @@ export function runMaRrtStar(
     const seed = params.seed as number;
     const gamma = params.gamma as number;
     const pGoalProb = params.goal_sampling_probability as number;
-    const cMax = params.greedy_cost_budget as number;
+    const cMax = params.c_max as number;
     const maxIterations = params.max_iterations as number;
     emit({event: "planning_started", algorithm: "ma_rrt_star", params});
 

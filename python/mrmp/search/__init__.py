@@ -1,6 +1,6 @@
 """Search-based planners live here — one module per algorithm, slugs matching
-configs/search/<slug>.yaml. Reading order follows the branch's genealogy: the
-decoupled/priority line — prioritized planning (Erdmann & Lozano-Pérez 1987) and
+configs/search/<slug>.yaml. Reading order follows the order in which the methods build on each
+other: the decoupled/priority line — prioritized planning (Erdmann & Lozano-Pérez 1987) and
 its decentralized completions Push and Swap (Luna & Bekris 2011) and Push and
 Rotate (de Wilde, ter Mors & Witteveen 2014) — then coupled joint-space search,
 then the hybrid CBS (Sharon et al. 2015), and finally the hybrid folded into time:

@@ -131,7 +131,7 @@ TEST(Cbs, Open01CrossBothGoStraight) {
   EXPECT_EQ(makespan_of(r.paths), 17);
 }
 
-TEST(Cbs, Open01SwapDetoursAroundTheMovingWall) {
+TEST(Cbs, Open01SwapDetoursAroundTheOtherAgent) {
   // Head-on swap on row 10: parity rules out cost 15 per agent, so the sum is
   // 30 and one of them detours — CBS finds it by branching on the head-on
   // collision instead of hoping a priority order stumbles into it.
@@ -147,14 +147,14 @@ TEST(Cbs, DuplicateStartFailsByBranchingToDeadEnds) {
   // Two agents on one cell at t=0 is unsolvable — and here the tree really does
   // die on its own constraints: both children constrain an agent off its own
   // start cell (instantly dead sub-searches) and the queue empties far under the
-  // budget. That is what a genuine unsolvability verdict looks like for CBS.
+  // budget. That is what a proof of unsolvability looks like for CBS.
   auto grid = test::make_grid({"..", ".."});
   std::vector<core::AgentTask> tasks{{core::Cell{0, 0}, core::Cell{1, 1}},
                                      {core::Cell{0, 0}, core::Cell{1, 0}}};
   core::MultiPlanResult r = search::Cbs(config()).plan(grid, tasks, nullptr);
   EXPECT_FALSE(r.success);
   EXPECT_TRUE(r.paths.empty());
-  // Root expansions only: both children died before expanding anything.
+  // Root expansions only: both children failed before expanding anything.
   EXPECT_GT(r.stats.expanded_nodes, 0);
 }
 
@@ -175,7 +175,7 @@ TEST(Cbs, CorridorSwapBudgetStop) {
   EXPECT_EQ(r.stats.expanded_nodes, 132);
 }
 
-TEST(Cbs, BudgetExhaustionIsNotAVerdict) {
+TEST(Cbs, BudgetExhaustionDoesNotProveUnsolvability) {
   // The SAME solvable cross scenario with a budget of 1 fails after the root
   // alone. A budget stop says "no solution found within budget", never
   // "unsolvable" — the pair to the default-config test above.

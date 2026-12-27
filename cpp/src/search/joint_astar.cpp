@@ -196,7 +196,7 @@ core::MultiPlanResult JointAStar::plan(const DiscreteSpace& space,
   }
 
   // Frontier exhausted: no joint plan exists (complete search — this is a
-  // verdict on the instance, not on any priority order). Report.
+  // proof that the instance is unsolvable under any priority order). Report.
   if (recorder != nullptr) {
     recorder->planning_finished(false, {{"expanded_nodes", static_cast<double>(expanded)},
                                         {"makespan", 0.0},

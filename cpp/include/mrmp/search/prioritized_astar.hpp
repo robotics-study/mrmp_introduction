@@ -32,8 +32,8 @@ namespace mrmp::search {
 // Not optimal (each agent is individually optimal against fixed reservations; the
 // joint plan need not be), not complete (an early path can box a later agent in —
 // that returns success=false). The time axis is made finite exactly:
-// after every reservation has frozen, only simple static paths matter, so states
-// beyond frozen + |reachable cells| cannot belong to any minimal feasible plan.
+// once every earlier agent has reached its goal, only simple static paths matter, so states
+// beyond last_step + |reachable cells| cannot belong to any minimal feasible plan.
 //
 // Determinism contract: neighbor order is the map's fixed up/down/left/right/wait
 // order and equal-f ties pop in push order (lexicographic (f, seq) heap key), so

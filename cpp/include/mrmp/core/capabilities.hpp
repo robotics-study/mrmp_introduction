@@ -53,7 +53,7 @@ class DiscreteSpace {
 // (x_min, y_min, x_max, y_max) planners sample configurations uniformly from.
 // area() is mu(C_f), the free-space MEASURE the asymptotic-optimality radius
 // bound reads: free cell count x resolution^2 — the raster's own measure (the
-// disc-inflated region is deliberately NOT modeled; eta absorbs that slack).
+// disc-inflated region is deliberately NOT modeled; eta covers that difference).
 class ContinuousSpace {
  public:
   virtual ~ContinuousSpace() = default;

@@ -26,7 +26,7 @@ params:
       tie-breaks; at w = 1 every conflict is resolved by a wait that just defers itself into
       the next window — on pocket/tee head-on swaps that pins both agents forever
       (budget stop) and even open01_swap goes suboptimal (31 instead of 30).
-  - name: replan_period
+  - name: replanning_period
     type: int
     default: 1
     min: 1

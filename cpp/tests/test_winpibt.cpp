@@ -1,10 +1,10 @@
 // winPIBT: PIBT's priority inheritance generalized along the time window — every agent
 // holds a provisional space-time path, secures its steps one by one in priority order,
-// and pulls parked occupants forward (retroactively) before stepping onto their cell. The
+// and pulls occupants forward (retroactively) before stepping onto their cell. The
 // pinned numbers ARE the algorithm and the window IS the axis: at w = 1 the priority inheritance is
 // per-cell again and reproduces PIBT's pinned totals on every shared scenario; at w = 2
 // lookahead already buys a step PIBT could not get; at w ≥ 3 the greedy reservation of the
-// highest-priority agent walls off the pocket entrance and the swap that PIBT solves
+// highest-priority agent blocks the pocket entrance and the swap that PIBT solves
 // becomes a deadlock — prioritized planning's failure mode arriving continuously as
 // the window grows. Head-on width-1 corridors deadlock at every window (an edge on no
 // cycle defeats every member of this branch). Mirrors python/tests/test_winpibt.py case
@@ -131,7 +131,7 @@ TEST(Winpibt, ContractMatchesConfig) {
   EXPECT_EQ(planner.required_capabilities().size(), 1u);
 }
 
-TEST(Winpibt, SingleAgentWalksTheGradientPinnedByTieBreaks) {
+TEST(Winpibt, SingleAgentFollowsAShortestPathFixedByTieBreaks) {
   // One agent, nobody to inherit from: the ideal path is just the pinned BFS parent chain
   // (fixed neighbor order picks column 0 first, then along row 0 — landing on the same
   // route PIBT's candidate sort produced on this grid). The call count pins the window: at
@@ -151,7 +151,7 @@ TEST(Winpibt, SingleAgentWalksTheGradientPinnedByTieBreaks) {
   EXPECT_EQ(r.stats.expanded_nodes, 4);
 }
 
-TEST(Winpibt, AlreadyAtGoalIsVacuouslyDone) {
+TEST(Winpibt, AlreadyAtGoalNeedsNoMoves) {
   // start == goal: the round loop never runs; one-step path, zero cost, zero calls.
   decentralized::Winpibt planner(config());
   auto grid = test::make_grid({"..", ".."});
@@ -178,10 +178,10 @@ TEST(Winpibt, DuplicateAssignmentIsNotAnInstance) {
   EXPECT_TRUE(r.paths.empty());
 }
 
-TEST(Winpibt, Open01CrossTheWindowChangesNothingHere) {
+TEST(Winpibt, Open01CrossDoesNotDependOnTheWindow) {
   // The crossing where PIBT pinned [16, 17]: agent 1 yields at the crossing here too.
   // Nobody ever needs more lookahead on this map, so every window from 1 up pins the same
-  // totals — the window is inert when priority inheritance alone suffices.
+  // totals — the window has no effect when priority inheritance alone suffices.
   ScenarioSetup s = scenario("open01_cross");
   core::MultiPlanResult r = decentralized::Winpibt(config()).plan(s.grid, s.tasks, nullptr);
   ASSERT_TRUE(r.success);
@@ -190,12 +190,12 @@ TEST(Winpibt, Open01CrossTheWindowChangesNothingHere) {
   EXPECT_DOUBLE_EQ(r.cost, 33.0);
 }
 
-TEST(Winpibt, Open01SwapTheWindowBuysOneStep) {
+TEST(Winpibt, Open01SwapWindowShortensMakespanByOne) {
   // The head-on swap on row 10. At w = 1 the priority inheritance is per-cell and replays PIBT's
   // run exactly (makespan 17, same [14, 16] split). At the default w = 2 agent 1 sees
-  // agent 0's reservation arriving two steps ahead and ducks into row 9 one step earlier —
-  // same 30 moves, makespan 16. The window buys foresight, not speed: the cost total is
-  // identical, only the schedule tightens.
+  // agent 0's reservation arriving two steps ahead and moves into row 9 one step earlier —
+  // same 30 moves, makespan 16. The window changes when agents react, not the cost: the cost total
+  // is identical, only the schedule tightens.
   ScenarioSetup s = scenario("open01_swap");
   core::MultiPlanResult wide = decentralized::Winpibt(config()).plan(s.grid, s.tasks, nullptr);
   ASSERT_TRUE(wide.success);
@@ -214,7 +214,7 @@ TEST(Winpibt, Open01SwapTheWindowBuysOneStep) {
 
 TEST(Winpibt, PocketYieldMakesTheSwapExecutable) {
   // The same head-on swap on a map WITH a pocket, at the default window: agent 1 reaches
-  // the pocket entrance (1,4) before agent 0's shorter window reserves it, ducks into
+  // the pocket entrance (1,4) before agent 0's shorter window reserves it, moves into
   // (0,4), lets agent 0 pass, and walks out the far side — [4, 6], the same totals PIBT
   // pinned. The route inside the pocket is winPIBT's own pinned convention ((1,4) exit, not
   // PIBT's (0,3)); only the totals coincide.
@@ -235,7 +235,7 @@ TEST(Winpibt, PocketYieldMakesTheSwapExecutable) {
   EXPECT_DOUBLE_EQ(r.cost, 10.0);
 }
 
-TEST(Winpibt, TheWindowIsTheKnifeEdge) {
+TEST(Winpibt, TheWindowDecidesWhetherTheSwapSucceeds) {
   // The pocket scenario at w = 3: agent 0 (higher priority) extends its reservation three
   // cells deep on the first round — (1,2),(1,3),(1,4) all secured by step 3 — and the
   // pocket entrance is gone before agent 1 can reach it. Agent 1 stays pinned at (1,5);
@@ -250,7 +250,7 @@ TEST(Winpibt, TheWindowIsTheKnifeEdge) {
   EXPECT_TRUE(r.paths.empty());
 }
 
-TEST(Winpibt, HeadOnCorridorSwapIsHonestlyUnsolvable) {
+TEST(Winpibt, HeadOnCorridorSwapFails) {
   // One-wide corridor, agents swapping ends: no cell has two free neighbors at all, so the
   // retreating agent is always cornered against the wall and every reservation on its cell
   // backtracks. Failure at every window — the same edge-on-no-cycle condition that
@@ -264,7 +264,7 @@ TEST(Winpibt, HeadOnCorridorSwapIsHonestlyUnsolvable) {
   EXPECT_TRUE(r.paths.empty());
 }
 
-TEST(Winpibt, BudgetExhaustionIsHonestAndCounted) {
+TEST(Winpibt, BudgetExhaustionFailsAndReportsExpansions) {
   // The same deadlock at a tiny budget: failure after exactly max_steps rounds. At w = 2
   // only rounds t ≡ 0 (mod 2) extend anything: round 0 fires both top-level calls, and
   // from round 2 on the higher-priority agent's extension drags the other along through
@@ -311,6 +311,6 @@ TEST(Winpibt, TraceEventsAndMetrics) {
   EXPECT_NE(last.find("\"makespan\":7"), std::string::npos);
   EXPECT_NE(last.find("\"sum_of_costs\":10"), std::string::npos);
   // one top-level call per extension round (t = 0, 2, 4, 6) and no inheritance here: the
-  // ducking agent moves before its cell is ever reserved
+  // yielding agent moves before its cell is ever reserved
   EXPECT_NE(last.find("\"expanded_nodes\":9"), std::string::npos);
 }

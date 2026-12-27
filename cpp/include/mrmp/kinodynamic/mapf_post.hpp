@@ -29,7 +29,7 @@ namespace mrmp::kinodynamic {
 //   the plan's collision-freeness as precedence: for every location two agents both
 //   enter, an edge runs from the EARLIER visitor's event to the LATER one (the scan
 //   stops at the first later visit — later ones are implied by transitivity). The
-//   earlier visitor always has an outgoing move edge, since an agent parked there
+//   earlier visitor always has an outgoing move edge, since an agent located there
 //   would collide with the later one, and the later visitor arrives at a step >= 1
 //   and so has an incoming one.
 // * Augmentation. Every Type-1 edge e (length l(e) = 1 here, always — retained

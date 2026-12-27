@@ -1,10 +1,10 @@
 """winPIBT: PIBT's priority inheritance generalized along the time window — every
 agent holds a provisional space-time path, secures its steps one by one in priority
-order, and pulls parked occupants forward (retroactively) before stepping onto their
+order, and pulls occupants forward (retroactively) before stepping onto their
 cell. The pinned numbers ARE the algorithm and the window IS the axis: at w = 1 the
 priority inheritance is per-cell again and reproduces PIBT's pinned totals on every shared
 scenario; at w = 2 lookahead already buys a step PIBT could not get; at w ≥ 3 the
-greedy reservation of the highest-priority agent walls off the pocket entrance and the
+greedy reservation of the highest-priority agent blocks the pocket entrance and the
 swap that PIBT solves becomes a deadlock — prioritized planning's failure
 mode arriving continuously as the window grows. Head-on width-1 corridors deadlock at
 every window (an edge on no cycle defeats every member of this branch)."""
@@ -80,7 +80,7 @@ def test_contract_matches_config() -> None:
     assert planner.required_capabilities() == {Capability.DISCRETE_SPACE}
 
 
-def test_single_agent_walks_the_gradient_pinned_by_tie_breaks() -> None:
+def test_single_agent_follows_a_shortest_path_fixed_by_tie_breaks() -> None:
     # One agent, nobody to inherit from: the ideal path is just the pinned BFS parent
     # chain (fixed neighbor order picks column 0 first, then along row 0 — landing on
     # the same route PIBT's candidate sort produced on this grid). The call count pins
@@ -96,7 +96,7 @@ def test_single_agent_walks_the_gradient_pinned_by_tie_breaks() -> None:
     assert result.stats.expanded_nodes == 4
 
 
-def test_already_at_goal_is_vacuously_done() -> None:
+def test_already_at_goal_needs_no_moves() -> None:
     # start == goal: the round loop never runs; one-step path, zero cost, zero calls.
     planner = Winpibt(config("winpibt"))
     result = planner.plan(grid_from(["..", ".."]), [AgentTask((0, 0), (0, 0))])
@@ -116,10 +116,10 @@ def test_duplicate_assignment_is_not_an_instance() -> None:
     assert result.paths == []
 
 
-def test_open01_cross_the_window_changes_nothing_here() -> None:
+def test_open01_cross_does_not_depend_on_the_window() -> None:
     # The crossing where PIBT pinned [16, 17]: agent 1 yields at the crossing here too.
     # Nobody ever needs more lookahead on this map, so every window from 1 up pins the
-    # same totals — the window is inert when priority inheritance alone suffices.
+    # same totals — the window has no effect when priority inheritance alone suffices.
     grid, tasks = _scenario("open01_cross")
     result = Winpibt(config("winpibt")).plan(grid, tasks)
     assert result.success
@@ -130,11 +130,11 @@ def test_open01_cross_the_window_changes_nothing_here() -> None:
     assert result.cost == pytest.approx(33.0)
 
 
-def test_open01_swap_the_window_buys_one_step(tmp_path: Path) -> None:
+def test_open01_swap_window_shortens_makespan_by_one(tmp_path: Path) -> None:
     # The head-on swap on row 10. At w = 1 the priority inheritance is per-cell and replays
     # PIBT's run exactly (makespan 17, same [14, 16] split). At the default w = 2 agent
-    # 1 sees agent 0's reservation arriving two steps ahead and ducks into row 9 one
-    # step earlier — same 30 moves, makespan 16. The window buys foresight, not speed:
+    # 1 sees agent 0's reservation arriving two steps ahead and moves into row 9 one
+    # step earlier — same 30 moves, makespan 16. The window changes when agents react, not the cost:
     # the cost total is identical, only the schedule tightens.
     grid, tasks = _scenario("open01_swap")
     starts = [t.start for t in tasks]
@@ -160,7 +160,7 @@ def test_open01_swap_the_window_buys_one_step(tmp_path: Path) -> None:
 def test_pocket_yield_makes_the_swap_executable() -> None:
     # The same head-on swap on a map WITH a pocket, at the default window: agent 1
     # reaches the pocket entrance (1,4) before agent 0's shorter window reserves it,
-    # ducks into (0,4), lets agent 0 pass, and walks out the far side — [4, 6], the
+    # moves into (0,4), lets agent 0 pass, and walks out the far side — [4, 6], the
     # same totals PIBT pinned. At w = 1 the per-cell game reproduces those totals too;
     # only the route inside the pocket differs ((1,4) exit instead of (0,3), because
     # winPIBT's static-route tie-break is its own pinned convention, not PIBT's sort).
@@ -176,7 +176,7 @@ def test_pocket_yield_makes_the_swap_executable() -> None:
     assert result.cost == pytest.approx(10.0)
 
 
-def test_the_window_is_the_knife_edge(tmp_path: Path) -> None:
+def test_the_window_decides_whether_the_swap_succeeds(tmp_path: Path) -> None:
     # The pocket scenario at w = 3: agent 0 (higher priority) extends its reservation
     # three cells deep on the first round — (1,2),(1,3),(1,4) all secured by step 3 —
     # and the pocket entrance is gone before agent 1 can reach it. Agent 1 stays pinned
@@ -193,7 +193,7 @@ def test_the_window_is_the_knife_edge(tmp_path: Path) -> None:
     assert result.paths == []
 
 
-def test_head_on_corridor_swap_is_honestly_unsolvable() -> None:
+def test_head_on_corridor_swap_fails() -> None:
     # One-wide corridor, agents swapping ends: no cell has two free neighbors at all,
     # so the retreating agent is always cornered against the wall and every reservation on
     # its cell backtracks. Failure at every window — the same edge-on-no-cycle
@@ -206,7 +206,7 @@ def test_head_on_corridor_swap_is_honestly_unsolvable() -> None:
     assert result.paths == []
 
 
-def test_budget_exhaustion_is_honest_and_counted(tmp_path: Path) -> None:
+def test_budget_exhaustion_fails_and_reports_expansions(tmp_path: Path) -> None:
     # The same deadlock at a tiny budget: failure after exactly max_steps rounds. At
     # w = 2 only rounds t ≡ 0 (mod 2) extend anything: round 0 fires both top-level
     # calls, and from round 2 on the higher-priority agent's extension drags the other
@@ -245,5 +245,5 @@ def test_trace_events_and_metrics() -> None:
     assert finished["metrics"]["makespan"] == 7.0
     assert finished["metrics"]["sum_of_costs"] == 10.0
     # one top-level call per extension round (t = 0, 2, 4, 6) and no inheritance here:
-    # the ducking agent moves before its cell is ever reserved
+    # the yielding agent moves before its cell is ever reserved
     assert finished["metrics"]["expanded_nodes"] == 9.0

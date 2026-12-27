@@ -1,6 +1,6 @@
 """MA-RRT* — Čáp, Novák, Vokřínek & Pěchouček 2013 (AAMAS).
 
-The sampling branch's coupled pole: RRT* (Karaman & Frazzoli 2011) run on the
+RRT* (Karaman & Frazzoli 2011) run on the
 JOINT state space of per-agent motion graphs. The paper's own discretization —
 waypoints on a grid, unit-duration primitives over the 4-neighborhood plus wait —
 is exactly this repo's `DiscreteSpace`, so MA-RRT* is RRT* in graph form (the
@@ -103,7 +103,7 @@ class MaRrtStar(MultiAgentPlanner):
         seed = self.params.get_int("seed")
         gamma = self.params.get_float("gamma")
         p_goal_prob = self.params.get_float("goal_sampling_probability")
-        c_max = float(self.params.get_int("greedy_cost_budget"))
+        c_max = float(self.params.get_int("c_max"))
         max_iterations = self.params.get_int("max_iterations")
 
         goals = tuple(task.goal for task in tasks)
@@ -112,7 +112,7 @@ class MaRrtStar(MultiAgentPlanner):
 
         # Two agents sharing a cell at t=0 is an unsolvable instance — no
         # conflict-free joint trajectory can ever separate them (the same
-        # verdict the coupled searchers give).
+        # result the joint-space searches give).
         if any(start[i] == start[j] for i in range(k) for j in range(i + 1, k)):
             if recorder is not None:
                 recorder.planning_finished(
@@ -321,7 +321,7 @@ class MaRrtStar(MultiAgentPlanner):
         if goal_index is None:
             # Budget exhausted before the goal tuple ever became a vertex. An
             # "no solution found within budget" — MA-RRT* is only
-            # probabilistically complete; this is not a verdict on the instance.
+            # probabilistically complete; this does not prove the instance unsolvable.
             if recorder is not None:
                 recorder.planning_finished(
                     False,

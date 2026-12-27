@@ -214,7 +214,7 @@ const PrioritizedAStar = () => {
                     <li>The time axis has to be made finite. Once every earlier agent has reached its goal
                         (after <InlineMath math="\max_j T_j"/>), simple static paths suffice, so no
                         minimal feasible plan needs states beyond{" "}
-                        <InlineMath math="T_{\text{frozen}} + |R|"/>.</li>
+                        <InlineMath math="\max_j T_j + |R|"/>.</li>
                     <li>The frontier is a min-heap on <InlineMath math="(f, \text{seq})"/> with{" "}
                         <InlineMath math="f = t + h"/>. Ties are broken by push order.</li>
                     <li>Every pop is an expansion. Since <InlineMath math="g = t"/>, the cost of a discovered
@@ -240,7 +240,7 @@ const PrioritizedAStar = () => {
                     <li>goal에 정적으로 도달할 수 없으면 탐색하지 않는다.</li>
                     <li>시간축을 유한하게 만들어야 한다. 앞선 agent가 모두 도착한 뒤(<InlineMath math="\max_j T_j"/> 이후)에는
                         단순한 정적 경로만 고려해도 충분하므로, 최소 길이의 feasible 계획은{" "}
-                        <InlineMath math="T_{\text{frozen}} + |R|"/>를 넘는 상태를 쓰지 않는다.</li>
+                        <InlineMath math="\max_j T_j + |R|"/>를 넘는 상태를 쓰지 않는다.</li>
                     <li>frontier는 <InlineMath math="(f, \text{seq})"/> 기준 min-heap이고{" "}
                         <InlineMath math="f = t + h"/>다. 동률은 push 순서로 깬다.</li>
                     <li>pop이 곧 확장이다. <InlineMath math="g = t"/>이므로 한번 발견한 상태의 비용은 더 나아지지

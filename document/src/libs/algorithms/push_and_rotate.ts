@@ -20,7 +20,7 @@ const parseKey = (key: string): Cell => {
     return [r, c];
 };
 
-// 모든 free 셀을 row-major 순서로 — Python의 sorted(free) 스캔(clear_vertex hole 후보,
+// 모든 free 셀을 row-major 순서로 — Python의 sorted(free) 스캔(clear_vertex의 빈 vertex 후보,
 // DFS root, subgraph vertex 순회)과 동일한 순서다.
 const freeCellsRowMajor = (sim: Sim): Cell[] => {
     const out: Cell[] = [];
@@ -36,7 +36,7 @@ const freeCellsRowMajor = (sim: Sim): Cell[] => {
 // 첫 셀 u를 고르고, 그 parent chain 위의 점유자들이 r에서 먼 쪽부터 한 칸씩 u를 향해 밀린다.
 const clearVertex = (sim: Sim, segment: Move[] | null, v: Cell, blocked: Set<string>): boolean => {
     for (const u of freeCellsRowMajor(sim)) {
-        if (occupant(sim, u) !== null) continue;  // 빈 vertex만 hole 후보로 스캔된다
+        if (occupant(sim, u) !== null) continue;  // 빈 vertex만 후보로 스캔된다
         const res = bfsParent(sim, u, blocked);
         if (!res.parent.has(cellKey(v))) continue;
         const chain: Cell[] = [];
@@ -261,15 +261,15 @@ const swap = (sim: Sim, r0: number, s0: number, subCells: Set<string> | null): b
     return false;
 };
 
-// rotate의 캐스케이드: cycle c(순서 = c의 리스트 순서, wrap edge가 닫는다)의 모든 rider가 한 칸
-// 앞으로. 빈 slot e를 그 predecessor 위의 rider가 채우고, 그 빈 자리는 또 그 predecessor가 채우는
-// 식으로 역전파된다 — 정확히 n-1 방문(c 자체를 빼고 전부), 그래서 모든 rider는 정확히 한 번만
-// 움직인다. c[j]=e 자체를 방문하면 처음 움직인 rider가 두 번 움직이므로 루프는 n-1에서 선다.
-const cascade = (sim: Sim, c: Cell[], e: Cell): void => {
+// rotate에서 cycle 위의 agent를 옮기는 부분: cycle c(순서 = c의 리스트 순서, wrap edge가 닫는다)의 모든 agent가 한 칸
+// 앞으로. 빈 slot e를 그 predecessor 위의 agent가 채우고, 그 빈 자리는 또 그 predecessor가 채우는
+// 식으로 역전파된다 — 정확히 n-1 방문(c 자체를 빼고 전부), 그래서 모든 agent는 정확히 한 번만
+// 움직인다. c[j]=e 자체를 방문하면 처음 움직인 agent가 두 번 움직이므로 루프는 n-1에서 선다.
+const advanceCycle = (sim: Sim, c: Cell[], e: Cell): void => {
     const n = c.length;
     let j = -1;
     for (let i = 0; i < n; i++) if (cellEq(c[i], e)) { j = i; break; }
-    if (j < 0) throw new Error("push_and_rotate: cascade on a cell outside the cycle");
+    if (j < 0) throw new Error("push_and_rotate: advanceCycle on a cell outside the cycle");
     const mod = (x: number): number => ((x % n) + n) % n;
     for (let k = 1; k < n; k++) {
         const w = c[mod(j - k)];
@@ -279,14 +279,14 @@ const cascade = (sim: Sim, c: Cell[], e: Cell): void => {
 };
 
 // 알고리즘 6(rotate): cycle c 위의 모든 agent를 한 칸 앞으로. phase 1(lines 1-4): 빈 셀이 있으면
-// 거기서 캐스케이드. phase 2(lines 5-16, 가득 참): 첫 clearable cycle vertex의 rider를 cycle 밖으로
+// 거기서부터 cycle을 전진. phase 2(lines 5-16, 가득 참): 첫 clearable cycle vertex의 agent를 cycle 밖으로
 // 밀어내고, 그 predecessor가 비워진 slot으로 올라오고, 짝을 SWAP하고(rotate는 swap의 junction
-// 기계를 빌린다), 새 빈 셀에서 캐스케이드한 뒤 밀어냄을 역순 replay(role 교환) — 밀려난 rider를
+// 기계를 빌린다), 새 빈 셀에서부터 cycle을 전진시킨 뒤 밀어냄을 역순 replay(role 교환) — 밀려난 agent를
 // 비워진 slot 위로 되돌리며 rotation을 완성한다.
 const rotate = (sim: Sim, c: Cell[], f: (number | null)[], sList: Set<string>[]): boolean => {
     for (const v of c) {  // phase 1: c 순서상 첫 빈 셀
         if (occupant(sim, v) === null) {
-            cascade(sim, c, v);
+            advanceCycle(sim, c, v);
             return true;
         }
     }
@@ -319,7 +319,7 @@ const rotate = (sim: Sim, c: Cell[], f: (number | null)[], sList: Set<string>[])
             swapped = false;
         }
         if (!swapped) return false;  // 실패가 solve까지 전파된다
-        cascade(sim, c, vp);  // line 14: 새 빈 셀에서 전부 앞으로
+        advanceCycle(sim, c, vp);  // line 14: 새 빈 셀에서 전부 앞으로
         for (let i = seg.length - 1; i >= 0; i--) {  // line 15: role을 바꿔 역순 replay
             const [agent, frm, to] = seg[i];
             const who = agent === r ? rp_ : (agent === rp_ ? r : agent);
@@ -661,8 +661,8 @@ const sortedCells = (set: Set<string>): Cell[] => {
     return cells;
 };
 
-// 알고리즘 8(solve): agent를 정적 BFS 경로를 따라 하나씩 걷히고, walker의 다음 발이 resolving
-// agent의 살아 있는 trail q에 닿으면 push/swap 대신 rotate가 발동한다. is_polygon은 끝난 agent들의
+// 알고리즘 8(solve): agent를 정적 BFS 경로를 따라 하나씩 걷히고, 그 agent의 다음 셀이 resolving
+// agent의 아직 비우지 않은 경로 q에 닿으면 push/swap 대신 rotate가 발동한다. is_polygon은 끝난 agent들의
 // 셀이 path BFS를 막는지 여부다(line 5).
 const solve = (sim: Sim, sList: Set<string>[], f: (number | null)[], closureSet: Set<string>): boolean => {
     let isPolygon = true;
@@ -688,7 +688,7 @@ const solve = (sim: Sim, sList: Set<string>[], f: (number | null)[], closureSet:
         try {
             while (!cellEq(sim.A[r], sim.T[r])) {  // line 14
                 const idx = p.findIndex((c) => cellEq(c, sim.A[r]));  // A(r)은 p 위에 있고 끝이 아니다
-                if (idx < 0 || idx + 1 >= p.length) throw new Error("push_and_rotate: walker off its path");
+                if (idx < 0 || idx + 1 >= p.length) throw new Error("push_and_rotate: moving agent off its path");
                 const v = p[idx + 1];  // line 15
                 const qi = q.findIndex((c) => cellEq(c, v));
                 if (qi >= 0) {  // line 16 — resolving agent들의 cycle 감지

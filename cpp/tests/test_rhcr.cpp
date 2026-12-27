@@ -5,7 +5,7 @@
 // expanded_nodes included — and rolling at h = 1 on top of that window replays the very
 // same trajectory. Narrow the window and collisions beyond it are ignored: at w = 1 every conflict
 // is resolved by a wait that merely defers itself into the next window, so head-on swaps
-// pin both agents forever (budget stop, never a verdict) and even open01_swap goes
+// pin both agents forever (budget exhausted, which proves nothing) and even open01_swap goes
 // suboptimal. Mirrors python/tests/test_rhcr.py case for case.
 
 #include <gtest/gtest.h>
@@ -91,7 +91,7 @@ core::ParamSet window_config(int window, int period, int max_steps) {
       "    default: " +
           std::to_string(window) +
           "\n    min: 1\n    description: test window\n"
-      "  - name: replan_period\n    type: int\n"
+      "  - name: replanning_period\n    type: int\n"
       "    default: " + std::to_string(period) +
           "\n    min: 1\n    description: test period\n"
       "  - name: max_steps\n    type: int\n"
@@ -134,7 +134,7 @@ TEST(Rhcr, ContractMatchesConfig) {
   EXPECT_EQ(planner.required_capabilities().size(), 1u);
   // The window and its replanning period are the axis; the budget is the stop.
   EXPECT_EQ(config().get_int("window"), 2);
-  EXPECT_EQ(config().get_int("replan_period"), 1);
+  EXPECT_EQ(config().get_int("replanning_period"), 1);
   EXPECT_EQ(config().get_int("max_steps"), 64);
 }
 
@@ -168,7 +168,7 @@ TEST(Rhcr, SingleAgentIsPlainAStarRolled) {
   EXPECT_EQ(r.stats.expanded_nodes, 84);
 }
 
-TEST(Rhcr, AlreadyAtGoalIsVacuouslyDone) {
+TEST(Rhcr, AlreadyAtGoalNeedsNoMoves) {
   // start == goal on a one-agent instance: the loop's first check is already true, no
   // episode ever runs — zero expansions, one-step path, zero cost.
   search::Rhcr planner(config());
@@ -237,10 +237,10 @@ TEST(Rhcr, RollingReplaysTheSingleEpisodeTrajectory) {
   EXPECT_EQ(one_shot.stats.expanded_nodes, 574);
 }
 
-TEST(Rhcr, Open01CrossTheWindowIsInertHere) {
+TEST(Rhcr, Open01CrossDoesNotDependOnTheWindow) {
   // The crossing the whole branch pins at [16, 17] = 33: timing already separates the
   // pair at (10, 9), so no window ever sees a conflict and every width from 1 up pins
-  // the SAME run down to the expansion count — on this map the window is inert by
+  // the SAME run down to the expansion count — on this map the window has no effect by
   // geometry, not by size.
   ScenarioSetup s = scenario("open01_cross");
   for (int w : {1, 2}) {
@@ -254,7 +254,7 @@ TEST(Rhcr, Open01CrossTheWindowIsInertHere) {
   }
 }
 
-TEST(Rhcr, Open01SwapTheWindowIsTheAxis) {
+TEST(Rhcr, Open01SwapCostDependsOnTheWindow) {
   // The head-on swap on row 10. At the default w = 2 the conflict enters a window while
   // both agents can still route around each other: agent 0's straight line is never
   // constrained and agent 1... no — agent 0 detours (16 moves) while agent 1 goes
@@ -280,11 +280,11 @@ TEST(Rhcr, Open01SwapTheWindowIsTheAxis) {
   EXPECT_EQ(narrow.stats.expanded_nodes, 376);
 }
 
-TEST(Rhcr, PocketAndTeeTheWindowIsTheEdgeOfSolvable) {
+TEST(Rhcr, PocketAndTeeNeedALargerWindow) {
   // The head-on swaps with a pocket / junction: solvable only if someone sees the
   // conflict EARLY enough for the constrained-optimal re-plan to route around instead of
   // waiting. At w = 1 the wait is always locally cheaper and the alternating constraints
-  // pin both agents until the budget expires — a stop, never a verdict (the same
+  // pin both agents until the budget expires — which proves nothing (the same
   // instances solve at the default window). Both maps pin the exact same stall cost:
   // pinned adjacent, every episode spends the same handful of pops.
   struct Pin { const char* name; double cost; int expanded; };
@@ -305,10 +305,10 @@ TEST(Rhcr, PocketAndTeeTheWindowIsTheEdgeOfSolvable) {
   }
 }
 
-TEST(Rhcr, AParkedGoalCrossedLaterIsStillConflicted) {
-  // A parked agent occupies its goal cell FOREVER, so a collision there can land beyond
+TEST(Rhcr, CrossingAnAgentAtItsGoalIsAConflict) {
+  // An agent at its goal occupies its goal cell FOREVER, so a collision there can land beyond
   // the earliest path end. The scan horizon is min(t_now + w, MAX over paths of size - 1):
-  // cut it at the MIN instead and agent 0's one-step parked path pins the horizon at
+  // cut it at the MIN instead and agent 0's one-step path pins the horizon at
   // t_now forever — every scan comes up empty and the crossing is COMMITTED verbatim: a
   // "successful" run whose executed trajectory collides at step 2 (this exact bug shipped
   // once in this mirror; this test is its vaccine). At w = 2 the deferred conflict stays
@@ -322,12 +322,12 @@ TEST(Rhcr, AParkedGoalCrossedLaterIsStillConflicted) {
   core::MultiPlanResult wide = search::Rhcr(window_config(2, 1, 64)).plan(grid, tasks, nullptr);
   ASSERT_TRUE(wide.success);
   assert_simultaneous(wide.paths, tasks);  // fails loudly on a committed collision
-  const std::vector<core::Cell> parked{core::Cell{0, 2}, core::Cell{0, 2}, core::Cell{1, 2},
+  const std::vector<core::Cell> expected{core::Cell{0, 2}, core::Cell{0, 2}, core::Cell{1, 2},
                                        core::Cell{0, 2}, core::Cell{0, 2}};
   const std::vector<core::Cell> crosser{core::Cell{0, 4}, core::Cell{0, 3}, core::Cell{0, 2},
                                         core::Cell{0, 1}, core::Cell{0, 0}};
   ASSERT_EQ(wide.paths.size(), 2u);
-  EXPECT_TRUE(wide.paths[0] == parked);
+  EXPECT_TRUE(wide.paths[0] == expected);
   EXPECT_TRUE(wide.paths[1] == crosser);
   EXPECT_EQ(per_agent_costs(wide.paths), std::vector<int>({2, 4}));
   EXPECT_DOUBLE_EQ(wide.cost, 4.0);
@@ -340,10 +340,10 @@ TEST(Rhcr, AParkedGoalCrossedLaterIsStillConflicted) {
   EXPECT_EQ(narrow.stats.expanded_nodes, 951);
 }
 
-TEST(Rhcr, Maze01TwoTheCorridorMeetingNeedsNoForesight) {
+TEST(Rhcr, Maze01TwoSolvesWithWindowOne) {
   // The two-room maze pins 66/33 at every window (the meeting point sits where a wait
-  // alone resolves the head-on — foresight buys nothing here either), and the rolling
-  // re-solve pays for its foresight in expansions.
+  // alone resolves the head-on — a longer window changes nothing here either), and the rolling
+  // re-solve costs more expansions.
   ScenarioSetup s = scenario("maze01_two");
   core::MultiPlanResult r = search::Rhcr(config()).plan(s.grid, s.tasks, nullptr);
   ASSERT_TRUE(r.success);
@@ -359,7 +359,7 @@ TEST(Rhcr, CorridorHeadOnStallsAtEveryWindow) {
   // tree-graph argument that defeats Push and Swap). Every episode resolves its window by
   // pinning both agents in place; the loop stops at the budget. Pinned at a
   // small budget because every step re-runs a whole windowed CBS — the count is the
-  // price of 8 episodes, not a verdict.
+  // price of 8 episodes and proves nothing.
   ScenarioSetup s = scenario("corridor01_head_on");
   core::MultiPlanResult r = search::Rhcr(window_config(2, 1, 8)).plan(s.grid, s.tasks, nullptr);
   EXPECT_FALSE(r.success);
@@ -367,7 +367,7 @@ TEST(Rhcr, CorridorHeadOnStallsAtEveryWindow) {
   EXPECT_EQ(r.stats.expanded_nodes, 976);
 }
 
-TEST(Rhcr, BudgetExhaustionIsNotAVerdict) {
+TEST(Rhcr, BudgetExhaustionDoesNotProveUnsolvability) {
   // The SAME solvable cross that succeeds at the shipped config stops after episode
   // zero's root expansions when max_steps = 1 (t_now starts at 0, so the budget is
   // already spent before a single step commits). A budget stop says "no execution within

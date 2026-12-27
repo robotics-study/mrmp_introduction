@@ -126,7 +126,7 @@ void MapfPost::build_stn(const std::vector<std::vector<Cell>>& paths,
       edges.push_back(Edge{m2, ids[i + 1], delta / v_j});
     }
   }
-  // Type-2 precedence: for every retained event of j (except a final parked one — it has
+  // Type-2 precedence: for every retained event of j (except a final one at the goal — it has
   // no outgoing edge to attach anything to), scan each other agent's RAW path beyond that
   // step; the first later visit wins (later ones are implied by transitivity through it).
   // The found occurrence is a retained arrival by construction: the step before it held a

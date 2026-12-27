@@ -20,7 +20,7 @@ const REPO = "https://github.com/robotics-study/mrmp_introduction"
 const runLive = (map: GridMap, tasks: Array<[Cell, Cell]>): TraceEvent[] =>
     runMaRrtStar(map, tasks, {
         seed: 42, gamma: 5, goal_sampling_probability: 0.5,
-        greedy_cost_budget: 1000, max_iterations: 2500,
+        c_max: 1000, max_iterations: 2500,
     })
 
 // 시나리오 preset — cell 좌표는 데모/parity와 동일한 좌표계다. agent 상한은 4:

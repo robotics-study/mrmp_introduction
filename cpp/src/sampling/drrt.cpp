@@ -64,7 +64,7 @@ core::ContinuousPlanResult Drrt::plan(const core::ContinuousSpace& space,
                                       core::TraceRecorder* recorder) {
   const int seed = params_.get_int("seed");
   const int samples_per_robot = params_.get_int("samples_per_robot");
-  const int k_fanout = params_.get_int("roadmap_k");
+  const int k_nearest = params_.get_int("roadmap_k");
   const int max_rounds = params_.get_int("max_rounds");
 
   const size_t m = tasks.size();
@@ -76,11 +76,11 @@ core::ContinuousPlanResult Drrt::plan(const core::ContinuousSpace& space,
     goals.push_back(task.goal);
   }
 
-  // Instance verdicts (not budget): a disc overlapping an obstacle cell at its
+  // Unsolvable instances (not budget exhaustion): a disc overlapping an obstacle cell at its
   // start or goal makes the instance unsolvable outright. Pairwise overlap is final
   // at BOTH ends: two starts overlapping means no valid initial configuration
   // exists; two goals overlapping means no valid FINAL one ever will. A start that
-  // overlaps another robot's goal is NOT a verdict — i can vacate before j arrives.
+  // overlaps another robot's goal does NOT prove unsolvability — i can vacate before j arrives.
   auto fail = [&](int expanded, core::TraceRecorder* rec) {
     if (rec != nullptr) {
       rec->planning_finished(false, {{"expanded_nodes", static_cast<double>(expanded)},
@@ -126,7 +126,7 @@ core::ContinuousPlanResult Drrt::plan(const core::ContinuousSpace& space,
     for (size_t v = 0; v < vi.size(); ++v) {
       // Candidates sorted by (distance ascending, index ascending); the first k
       // are candidates. A pair already accepted is skipped; a pair rejected
-      // earlier re-checks to the same verdict because the segment is always
+      // earlier re-checks to the same result because the segment is always
       // evaluated from the EARLIER-inserted endpoint.
       std::vector<std::pair<double, int>> cands;
       for (size_t w = 0; w < vi.size(); ++w) {
@@ -136,7 +136,7 @@ core::ContinuousPlanResult Drrt::plan(const core::ContinuousSpace& space,
       std::sort(cands.begin(), cands.end(), [](const auto& a, const auto& b) {
         return a.first != b.first ? a.first < b.first : a.second < b.second;
       });
-      for (size_t k = 0; k < static_cast<size_t>(k_fanout) && k < cands.size(); ++k) {
+      for (size_t k = 0; k < static_cast<size_t>(k_nearest) && k < cands.size(); ++k) {
         const int w = cands[k].second;
         const std::pair<int, int> pair = (v < static_cast<size_t>(w))
                                              ? std::pair<int, int>{static_cast<int>(v), w}
@@ -269,7 +269,7 @@ core::ContinuousPlanResult Drrt::plan(const core::ContinuousSpace& space,
     return true;
   };
 
-  // A robot moving along `path` overlaps a disc of radius_sum parked at p iff
+  // A robot moving along `path` overlaps a disc of radius_sum located at p iff
   // some motion segment comes strictly closer than radius_sum.
   auto path_hits_point = [&](const std::vector<Point>& path, const Point& p, double radius_sum) {
     for (size_t t = 0; t + 1 < path.size(); ++t) {

@@ -114,12 +114,12 @@ std::pair<std::optional<std::vector<Cell>>, int> PrioritizedAStar::plan_one(
   if (!reach.count(goal)) {
     return {std::nullopt, 0};
   }
-  int frozen = 0;
-  for (const auto& p : planned) frozen = std::max(frozen, static_cast<int>(p.size()) - 1);
-  const int horizon = frozen + static_cast<int>(reach.size());
+  int last_step = 0;
+  for (const auto& p : planned) last_step = std::max(last_step, static_cast<int>(p.size()) - 1);
+  const int horizon = last_step + static_cast<int>(reach.size());
 
   // Every state is pushed exactly once (g == t never improves), so no relaxation
-  // is needed. Finiteness: after time `frozen` all reservations are parked, so any
+  // is needed. Finiteness: after time `last_step` every earlier agent is at its goal, so any
   // feasible suffix simplifies to a simple static path of length <= |reachable| —
   // states past the horizon cannot matter, and A* pops by f before ever reaching it
   // on the success path.

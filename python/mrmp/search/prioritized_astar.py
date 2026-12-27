@@ -17,8 +17,8 @@ never finish on a cell an earlier path will still occupy later (the goal test).
 Not optimal (each agent is individually optimal against fixed reservations; the
 joint plan need not be), not complete (an early path can box a later agent in —
 that returns ``success=False``). The time axis is made finite exactly:
-after every reservation has frozen, only simple static paths matter, so states
-beyond ``frozen + |reachable cells|`` cannot belong to any minimal feasible plan.
+once every earlier agent has reached its goal, only simple static paths matter, so states
+beyond ``last_step + |reachable cells|`` cannot belong to any minimal feasible plan.
 
 Determinism contract: neighbor order is the map's fixed up/down/left/right/wait
 order and equal-f ties pop in push order, so C++/Python/TS runs produce identical
@@ -125,7 +125,7 @@ class PrioritizedAStar(MultiAgentPlanner):
 
         Finiteness: a plain flood fill decides static unreachability up front; for
         reachable goals every feasible plan has an equivalent one of length <=
-        frozen + |reachable| (after time `frozen` all reservations are parked, so
+        last_step + |reachable| (after time `last_step` every earlier agent is at its goal, so
         any feasible suffix simplifies to a simple static path), and states past
         that horizon cannot matter — A* pops by f before ever reaching it on the
         success path.
@@ -139,8 +139,8 @@ class PrioritizedAStar(MultiAgentPlanner):
         reachable = _reachable(space, start)
         if goal not in reachable:
             return None, 0
-        frozen = max((len(p) - 1 for p in planned), default=0)
-        horizon = frozen + len(reachable)
+        last_step = max((len(p) - 1 for p in planned), default=0)
+        horizon = last_step + len(reachable)
 
         counter = itertools.count()  # stable FIFO tie-break among equal f
         h0 = space.heuristic(start, goal)

@@ -82,14 +82,14 @@ bool Winpibt::winpibt(Sim& sim, int i, int alpha) const {
   while (t <= alpha) {
     const Cell v = sim.paths[iu][static_cast<size_t>(t)];
     sim.ell[iu] = t;  // the secured step becomes visible right now, not before
-    // lines 12-14 (retroactive): anyone parked on v with ℓ_j < t-1 extends one step at
+    // lines 12-14 (retroactive): anyone located on v with ℓ_j < t-1 extends one step at
     // a time until their path ends past t-1 or off v — return ignored.
     std::optional<int> j = target(sim, v, t - 1);
     while (j.has_value()) {
       winpibt(sim, *j, static_cast<int>(sim.ell[static_cast<size_t>(*j)]) + 1);
       j = target(sim, v, t - 1);
     }
-    // lines 15-26 (the PIBT core): the occupant parked exactly at step t-1 inherits and
+    // lines 15-26 (the PIBT core): the occupant that is exactly at step t-1 inherits and
     // must vacate by t; failure backtracks this call's extension.
     j = target(sim, v, t);
     if (j.has_value()) {
@@ -114,7 +114,7 @@ bool Winpibt::winpibt(Sim& sim, int i, int alpha) const {
     if (v == sim.goals[iu] && t < alpha) {
       // Hard mode with a fixed goal (the paper's classical-MAPF framing: leaving g_i
       // re-issues task {g_i}): from the secured arrival onward the tail is re-planned
-      // FROM the goal, so the agent parks there as soon as waiting is disentangled
+      // FROM the goal, so the agent stays there as soon as waiting is disentangled
       // instead of wandering on to β. This replan can never fail (the docstring argues
       // why; the assert checks the argument).
       std::optional<std::vector<Cell>> replan = ideal_path(sim, i, t, beta);
@@ -346,7 +346,7 @@ core::MultiPlanResult Winpibt::plan(const DiscreteSpace& space,
       const size_t iu = static_cast<size_t>(i);
       if (sim.ell[iu] <= t) {  // path not yet registered beyond the current step (line 7)
         const int alpha = j == 0 ? t + w : std::min(t + w, kappa);
-        winpibt(sim, i, alpha);  // top-level call — its verdict ends here
+        winpibt(sim, i, alpha);  // top-level call — its result is not used
       }
       kappa = j == 0 ? static_cast<int>(sim.ell[iu]) : std::min(kappa, static_cast<int>(sim.ell[iu]));
     }

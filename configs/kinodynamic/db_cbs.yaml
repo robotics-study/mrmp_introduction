@@ -20,10 +20,10 @@ params:
     min: 0.5
     max: 1.5
     description: >-
-      Loose end of the discontinuity-bound ladder: a transition may land up to
+      First and largest discontinuity bound delta: a transition may land up to
       floor(delta) cells (Manhattan) away from the ideal next cell and miss the commanded
-      velocity by up to floor(delta) per axis. The ladder only tightens; each rung is
-      an independent fresh constraint-tree run, and the last rung that succeeds is the
+      velocity by up to floor(delta) per axis. Delta only decreases; each iteration is
+      an independent fresh constraint-tree run, and the last iteration that succeeds is the
       answer (anytime). Values in [0.5, 1) share one lattice (floor = 0: exact double
       integrator); values in [1, 1.5] share the next (floor = 1).
   - name: delta_end
@@ -32,14 +32,14 @@ params:
     min: 0.5
     max: 1.5
     description: >-
-      Tight end of the ladder (below 1 both discontinuities vanish and motion is the exact
-      double integrator). Must not exceed delta_start; equal values run a single rung.
+      Last and smallest delta (below 1 both discontinuities vanish and motion is the exact
+      double integrator). Must not exceed delta_start; equal values run a single iteration.
   - name: max_ct_expansions
     type: int
     default: 256
     min: 1
     description: >-
-      Budget on constraint-tree node expansions per rung (the root counts as the
+      Budget on constraint-tree node expansions per iteration (the root counts as the
       first) — inherited verbatim from CBS: an unsolvable instance still branches
-      forever, and hitting this budget is "no solution found within budget", never a
-      verdict.
+      forever, and hitting this budget is "no solution found within budget", not a
+      proof of unsolvability.

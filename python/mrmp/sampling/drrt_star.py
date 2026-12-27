@@ -2,7 +2,7 @@
 443–467, 2020; conference version Dobson, Solovey, Shome, Halperin & Bekris,
 IEEE Intl. Symposium on Multi-Robot and Multi-Agent Systems (MRS), 2017).
 
-The asymptotically-optimal chapter of the implicit-roadmap genealogy. The same
+The asymptotically optimal version of dRRT. The same
 tensor-product roadmap as dRRT — each robot keeps its OWN PRM over the continuous
 free space — but both halves change:
 
@@ -31,7 +31,7 @@ iteration growing and rewiring while branch-and-bound prunes what cannot beat th
 incumbent, so the returned chain is the best found within the budget (the paper's
 outer/inner loop split degenerates at n_it = 1 — the solution check runs every
 iteration). Budget exhaustion without ever reaching the goal tuple is "no
-solution found", never "unsolvable". The instance verdicts are final and
+solution found", never "unsolvable". The unsolvable cases are final and
 identical to dRRT's: a start or goal disc overlapping an obstacle cell, two START
 discs overlapping (no valid initial configuration), or two GOAL discs overlapping
 (no valid FINAL one).
@@ -153,10 +153,10 @@ class DrrtStar(ContinuousMultiAgentPlanner):
             return ContinuousPlanResult(False, [], 0.0, makespan=0.0,
                                        stats=PlanStats(expanded_nodes=expanded))
 
-        # Instance verdicts (not budget) — identical to dRRT: a disc overlapping an
+        # Unsolvable instances (not budget exhaustion), as in dRRT: a disc overlapping an
         # obstacle cell at its start or goal; two starts overlapping (no valid
         # initial configuration); two goals overlapping (no valid FINAL one). A
-        # start overlapping ANOTHER robot's goal is NOT a verdict — i can vacate.
+        # start overlapping ANOTHER robot's goal does NOT prove unsolvability — i can vacate.
         for i in range(m):
             start_free = space.free_point(starts[i], radii[i])
             goal_free = space.free_point(goals[i], radii[i])

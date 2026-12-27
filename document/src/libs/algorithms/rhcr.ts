@@ -57,14 +57,14 @@ export function runRhcr(
     emit({event: "planning_started", algorithm: "rhcr", params});
 
     const window = params.window as number;
-    const period = params.replan_period as number;
+    const period = params.replanning_period as number;
     const maxSteps = params.max_steps as number;
     // 파라미터 스키마가 표현할 수 없는 교차 제약: h > w는 어떤 window도 결코 덮지 않는
     // 스텝을 실행한다는 뜻 — 더 어려운 문제가 아니라 안전하지 않은 입력이다.
     // Python은 여기서 ParamError를 던지고(아직 이벤트 없음), 라이브 데모의 칩은
     // period=1 고정이라 이 가드가 발동할 수 없다. 그래도 미러는 던진다.
     if (period > window) {
-        throw new Error(`param error: replan_period ${period} exceeds window ${window} `
+        throw new Error(`param error: replanning_period ${period} exceeds window ${window} `
             + "(every executed step must fall inside some resolved window)");
     }
 

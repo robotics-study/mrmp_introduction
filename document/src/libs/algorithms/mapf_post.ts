@@ -84,7 +84,7 @@ export function runMapfPost(
         const ids = eventIds[j];
         const m1j: number[] = [];
         const m2j: number[] = [];
-        // type-1: 단위 edge마다 safety marker와 함께 세 조각. parked agent(단일 셀)는
+        // type-1: 단위 edge마다 safety marker와 함께 세 조각. 움직이지 않는 agent(단일 셀)는
         // 이벤트 하나만 내고 나가는 edge가 없으니 marker도 없다.
         for (let i = 0; i < ids.length - 1; i++) {
             const m1 = nextId, m2 = nextId + 1;
@@ -100,7 +100,7 @@ export function runMapfPost(
     }
     // type-2 precedence: agent j의 각 이벤트마다 다른 agent의 RAW 경로를 그 스텝보다
     // 나중에 스캔 — 첫 번째 나중 방문이 이긴다(나중에 것은 전이성으로 함의된다). 마지막
-    // 이벤트는 parked이므로 나가는 edge가 없어 type-2의 출발지가 될 수 없다.
+    // 이벤트는 goal에서의 마지막 이벤트이므로 나가는 edge가 없어 type-2의 출발지가 될 수 없다.
     for (let j = 0; j < n; j++) {
         for (let i = 0; i < eventIds[j].length - 1; i++) {
             const cell = routes[j][i];

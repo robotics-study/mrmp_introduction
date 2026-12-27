@@ -10,9 +10,9 @@
 // co-presence at a sampled step is a conflict (kind "vertex" always; there is no edge
 // kind here because point robots sampled at integer steps pass through each other —
 // the corridor swap that CBS fails IS SOLVABLE here and pinned so below).
-// The ladder [1.5, 0.5] runs two independent fresh trees and keeps the last rung that
-// solved; expanded_nodes accumulates across rungs, which is why the default-config
-// pins are larger than single-rung pins on the same scenario. Mirrors
+// Delta = [1.5, 0.5] runs two independent fresh trees and keeps the last iteration that
+// solved; expanded_nodes accumulates across iterations, which is why the default-config
+// pins are larger than single-iteration pins on the same scenario. Mirrors
 // python/tests/test_db_cbs.py case for case.
 
 #include <gtest/gtest.h>
@@ -42,7 +42,7 @@ core::Cell occ(const std::vector<core::Cell>& path, int t) {
 
 // Every step's displacement is within that agent's integer velocity bound and changed
 // by at most 1 per axis since the previous step (the EXACT double integrator — these
-// pins are all read out of delta < 1 rungs), and no two agents ever co-occupy a cell
+// pins are all read out of delta < 1 iterations), and no two agents ever co-occupy a cell
 // at the same step. Swaps across a step are NOT checked: this branch has no edge
 // conflicts by design.
 void assert_joint_valid(const std::vector<std::vector<core::Cell>>& paths,
@@ -127,18 +127,18 @@ core::ParamSet config() {
   return core::ParamSet::from_yaml(test::repo_path("configs/kinodynamic/db_cbs.yaml"));
 }
 
-// A three-param config decl so tests can pin a rung/budget without editing the shipped
+// A three-param config decl so tests can fix delta and the budget without editing the shipped
 // configs/kinodynamic/db_cbs.yaml.
-core::ParamSet ladder_config(double delta_start, double delta_end, int max_ct = 256) {
+core::ParamSet delta_config(double delta_start, double delta_end, int max_ct = 256) {
   return core::ParamSet::from_yaml(test::write_temp(
       "db_cbs.yaml",
       "algorithm: db_cbs\nsection: kinodynamic\nscenarios: []\nparams:\n"
       "  - name: delta_start\n    type: float\n    default: " +
           std::to_string(delta_start) +
-          "\n    min: 0.5\n    max: 1.5\n    description: test ladder start\n"
+          "\n    min: 0.5\n    max: 1.5\n    description: test delta start\n"
       "  - name: delta_end\n    type: float\n    default: " +
           std::to_string(delta_end) +
-          "\n    min: 0.5\n    max: 1.5\n    description: test ladder end\n"
+          "\n    min: 0.5\n    max: 1.5\n    description: test delta end\n"
       "  - name: max_ct_expansions\n    type: int\n    default: " +
           std::to_string(max_ct) +
           "\n    min: 1\n    description: test budget\n"));
@@ -151,16 +151,16 @@ TEST(DbCbs, ContractMatchesConfig) {
   EXPECT_EQ(planner.name(), config().algorithm());
   EXPECT_TRUE(planner.required_capabilities().count(core::Capability::DISCRETE_SPACE) > 0);
   EXPECT_EQ(planner.required_capabilities().size(), 1u);
-  // The ladder is the axis (loose -> exact) and the budget is the stop.
+  // Delta goes from 1.5 to 0.5 and the budget stops the search.
   EXPECT_DOUBLE_EQ(config().get_float("delta_start"), 1.5);
   EXPECT_DOUBLE_EQ(config().get_float("delta_end"), 0.5);
   EXPECT_EQ(config().get_int("max_ct_expansions"), 256);
 }
 
-TEST(DbCbs, LadderOnlyTightensThrows) {
+TEST(DbCbs, IncreasingDeltaThrows) {
   // A widening bound is not what the paper's loop does. Each parameter alone validates
   // fine (both are floats in [0.5, 1.5]); only plan() can see the pair.
-  kinodynamic::DbCbs planner(ladder_config(0.5, 1.5));
+  kinodynamic::DbCbs planner(delta_config(0.5, 1.5));
   auto grid = test::make_grid({"..", ".."});
   std::vector<core::AgentTask> tasks{{core::Cell{0, 0}, core::Cell{1, 1}, 1.0}};
   EXPECT_THROW(planner.plan(grid, tasks, nullptr), std::runtime_error);
@@ -175,13 +175,13 @@ TEST(DbCbs, NonIntegerVmaxRaises) {
   EXPECT_THROW(planner.plan(grid, tasks, nullptr), std::runtime_error);
 }
 
-TEST(DbCbs, SingleAgentExactRungIsTheDoubleIntegrator) {
+TEST(DbCbs, SingleAgentSmallDeltaIsTheDoubleIntegrator) {
   // One agent, no conflicts: the root's state-space A* IS the answer. At delta < 1 a
   // move is exactly x' = x + v' with |v' - v| <= 1 per axis — at vmax=1 every
-  // 8-neighbor move plus wait is legal (acceleration vacuous), and the pinned path is
+  // 8-neighbor move plus wait is legal (the acceleration limit never binds), and the pinned path is
   // the pure diagonal. expanded_nodes counts every state-space pop (no CT branching
   // here — the root's sub-search IS the whole run).
-  kinodynamic::DbCbs planner(ladder_config(0.5, 0.5));
+  kinodynamic::DbCbs planner(delta_config(0.5, 0.5));
   auto grid = test::make_grid({".....", ".....", ".....", ".....", "....."});
   std::vector<core::AgentTask> tasks{{core::Cell{4, 0}, core::Cell{0, 4}, 1.0}};
   core::MultiPlanResult r = planner.plan(grid, tasks, nullptr);
@@ -198,7 +198,7 @@ TEST(DbCbs, SingleAgentVmax2RampsFromRest) {
   // vmax=2 on the same straight shot: acceleration is still 1 per axis, so the first
   // step off rest covers ONE cell and only later steps may cover two — velocity ramps,
   // it never jumps. Cruise speed 2 still wins the trip (cost 3).
-  kinodynamic::DbCbs planner(ladder_config(0.5, 0.5));
+  kinodynamic::DbCbs planner(delta_config(0.5, 0.5));
   auto grid = test::make_grid({".....", ".....", ".....", ".....", "....."});
   std::vector<core::AgentTask> tasks{{core::Cell{4, 0}, core::Cell{0, 4}, 2.0}};
   core::MultiPlanResult r = planner.plan(grid, tasks, nullptr);
@@ -212,12 +212,12 @@ TEST(DbCbs, SingleAgentVmax2RampsFromRest) {
   EXPECT_EQ(r.stats.expanded_nodes, 10);
 }
 
-TEST(DbCbs, LooseRungMakesPhysicsNegotiable) {
+TEST(DbCbs, LargeDeltaPermitsStateDiscontinuity) {
   // Same instance at delta >= 1: the chaining gap covers one extra cell per axis, so
-  // the very first step already covers two cells and the trip costs one step less. The
-  // ladder is not a refinement of the exact model — it is a DIFFERENT (negotiable)
-  // physics, which is why rungs are independent attempts.
-  kinodynamic::DbCbs planner(ladder_config(1.5, 1.5));
+  // the very first step already covers two cells and the trip costs one step less. A
+  // large delta is a different motion model, not a coarser version of the exact
+  // one, which is why the iterations are independent.
+  kinodynamic::DbCbs planner(delta_config(1.5, 1.5));
   auto grid = test::make_grid({".....", ".....", ".....", ".....", "....."});
   std::vector<core::AgentTask> tasks{{core::Cell{4, 0}, core::Cell{0, 4}, 1.0}};
   core::MultiPlanResult r = planner.plan(grid, tasks, nullptr);
@@ -230,9 +230,9 @@ TEST(DbCbs, LooseRungMakesPhysicsNegotiable) {
   EXPECT_EQ(r.stats.expanded_nodes, 94);
 }
 
-TEST(DbCbs, Open01CrossMomentumTimesTheCrossing) {
-  // The textbook cross on the timed scenario: at vmax=1/vmax=2 with exact physics (the
-  // ladder's last rung) the two individually-optimal state-paths already miss each
+TEST(DbCbs, Open01CrossIsSolvedByTiming) {
+  // The textbook cross on the timed scenario: at vmax=1/vmax=2 with exact dynamics (the
+  // last iteration) the two individually-optimal state-paths already miss each
   // other in time-space — NO conflict fires, and agent 1's vmax=2 ramp is visible in
   // its pinned path (one cell out of rest, then two). The constraint tree never
   // branches here; this scenario pins the motion model itself.
@@ -255,7 +255,7 @@ TEST(DbCbs, Open01CrossMomentumTimesTheCrossing) {
   EXPECT_TRUE(r.paths[1] == pinned_1);
   EXPECT_DOUBLE_EQ(r.cost, 25.0);
   EXPECT_EQ(makespan_of(r.paths), 16);
-  // Both rungs' expansions accumulate; the exact rung's answer stands alone too.
+  // The expansions of both iterations accumulate; the delta = 0.5 answer stands alone too.
   EXPECT_EQ(r.stats.expanded_nodes, 604);
 }
 
@@ -274,7 +274,7 @@ TEST(DbCbs, Open01SwapPassesThroughInsteadOfDetouring) {
 }
 
 TEST(DbCbs, PocketSwapPinsBothPaths) {
-  // The pocket scenario under velocity: agent 1 ducks through the pocket cells —
+  // The pocket scenario under velocity: agent 1 moves through the pocket cells —
   // pinned field-for-field so every language replays the same choice.
   ScenarioSetup s = scenario("pocket01_swap_timed");
   core::MultiPlanResult r = kinodynamic::DbCbs(config()).plan(s.grid, s.tasks, nullptr);
@@ -304,26 +304,26 @@ TEST(DbCbs, CorridorSwapIsSolvableHere) {
   EXPECT_EQ(makespan_of(r.paths), 5);
 }
 
-TEST(DbCbs, LadderRungsAreIndependentFreshTrees) {
-  // The ladder runs one fresh CT per rung and keeps the LAST rung that solved — on the
-  // cross scenario both rungs solve to the SAME paths (the exact rung's answer is what
+TEST(DbCbs, EachDeltaStartsANewConstraintTree) {
+  // Delta is lowered with a new CT each time, and the LAST solution is kept — on the
+  // cross scenario both iterations solve to the SAME paths (the delta = 0.5 answer is what
   // the default config reports), while expanded_nodes accumulates across both
   // trees.
   ScenarioSetup s = scenario("open01_cross_timed");
-  core::MultiPlanResult ladder = kinodynamic::DbCbs(config()).plan(s.grid, s.tasks, nullptr);
+  core::MultiPlanResult result = kinodynamic::DbCbs(config()).plan(s.grid, s.tasks, nullptr);
   core::MultiPlanResult exact_only =
-      kinodynamic::DbCbs(ladder_config(0.5, 0.5)).plan(s.grid, s.tasks, nullptr);
-  ASSERT_TRUE(ladder.success);
+      kinodynamic::DbCbs(delta_config(0.5, 0.5)).plan(s.grid, s.tasks, nullptr);
+  ASSERT_TRUE(result.success);
   ASSERT_TRUE(exact_only.success);
-  EXPECT_TRUE(ladder.paths == exact_only.paths);
-  EXPECT_GT(ladder.stats.expanded_nodes, exact_only.stats.expanded_nodes);
+  EXPECT_TRUE(result.paths == exact_only.paths);
+  EXPECT_GT(result.stats.expanded_nodes, exact_only.stats.expanded_nodes);
 }
 
 TEST(DbCbs, DuplicateStartFailsByBranchingToDeadEnds) {
   // Two agents on one cell at t=0 is unsolvable — and the tree really does die: both
   // children constrain an agent off its own start cell (instantly dead sub-searches)
-  // and the queue empties. A verdict, not a budget stop; expanded 8 = the two
-  // root sub-searches across both rungs, nothing more.
+  // and the queue empties. This proves unsolvability and is not budget exhaustion; expanded 8 =
+  // the two root sub-searches across both iterations, nothing more.
   kinodynamic::DbCbs planner(config());
   auto grid = test::make_grid({"..", ".."});
   std::vector<core::AgentTask> tasks{{core::Cell{0, 0}, core::Cell{1, 1}, 1.0},
@@ -334,18 +334,18 @@ TEST(DbCbs, DuplicateStartFailsByBranchingToDeadEnds) {
   EXPECT_EQ(r.stats.expanded_nodes, 8);
 }
 
-TEST(DbCbs, BudgetExhaustionIsNotAVerdict) {
+TEST(DbCbs, BudgetExhaustionDoesNotProveUnsolvability) {
   // The SAME solvable swap with a budget of 1 fails after the root alone (the CT loop
   // never pops): "no solution found within budget", pinned exactly because every
   // language replays identically.
   ScenarioSetup s = scenario("open01_swap_timed");
-  core::MultiPlanResult r = kinodynamic::DbCbs(ladder_config(1.5, 0.5, 1)).plan(s.grid, s.tasks, nullptr);
+  core::MultiPlanResult r = kinodynamic::DbCbs(delta_config(1.5, 0.5, 1)).plan(s.grid, s.tasks, nullptr);
   EXPECT_FALSE(r.success);
   EXPECT_EQ(r.stats.expanded_nodes, 498);
 }
 
 TEST(DbCbs, TraceShowsTheConstraintTreeLifecycle) {
-  // A swapping pair forces branching on the exact rung: the trace must show per-agent
+  // A swapping pair forces branching at delta = 0.5: the trace must show per-agent
   // space-time expansions (state = cell pair, cost = t), conflict_found with kind
   // VERTEX only (this branch has no edge kind at any delta), a constraint_added for
   // BOTH agents of the conflicting pair, path_found only for the final solution paths,
@@ -413,14 +413,14 @@ TEST(DbCbs, TraceShowsTheConstraintTreeLifecycle) {
   EXPECT_GT(constraints, 1);
 
   // path_found comes after every conflict/constraint event — the answer is emitted once,
-  // when the ladder has answered.
+  // when a solution is found.
   ASSERT_LT(first_path_found, lines.size());
   EXPECT_GT(first_path_found, last_tree);
 
   const std::string& last = lines.back();
   EXPECT_NE(last.find("\"event\":\"planning_finished\""), std::string::npos);
   EXPECT_NE(last.find("\"success\":true"), std::string::npos);
-  // The default ladder answers on its exact rung.
+  // The default config returns the delta = 0.5 solution.
   EXPECT_NE(last.find("\"delta\":0.5"), std::string::npos);
   EXPECT_NE(last.find("\"expanded_nodes\":"), std::string::npos);
   EXPECT_NE(last.find("\"makespan\":"), std::string::npos);

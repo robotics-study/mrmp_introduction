@@ -73,11 +73,11 @@ bool Pibt::decide(Sim& sim, int i, std::optional<int> from_agent) {
                    [&](const Cell& a, const Cell& b) { return rank(a) < rank(b); });
 
   for (const Cell& v : candidates) {
-    bool claimed = false;
+    bool reserved = false;
     for (const auto& nxt : sim.nxt) {
-      if (nxt.has_value() && *nxt == v) claimed = true;
+      if (nxt.has_value() && *nxt == v) reserved = true;
     }
-    if (claimed) continue;  // already reserved this step — vertex conflict by definition
+    if (reserved) continue;  // already reserved this step — vertex conflict by definition
     if (from_agent.has_value() && v == sim.pos[static_cast<size_t>(*from_agent)]) {
       continue;  // the reserving agent's own cell: taking it would be a swap
     }

@@ -46,4 +46,4 @@ params:
       what turns an unproven guarantee into a run that ends. Generous on purpose:
       sparse scenarios converge in tens of expansions, and the headroom is what
       dense sandbox play (more agents, dragged endpoints) gets to spend before
-      the "no solution found within budget" verdict.
+      the "no solution found within budget" result.

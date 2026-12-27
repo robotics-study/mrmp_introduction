@@ -86,7 +86,7 @@ std::optional<std::vector<Cell>> PushAndSwap::path_to(Sim& sim, const Cell& star
 }
 
 bool PushAndSwap::push(Sim& sim, int r) const {
-  if (sim.A[static_cast<size_t>(r)] == sim.T[static_cast<size_t>(r)]) return true;  // vacuous
+  if (sim.A[static_cast<size_t>(r)] == sim.T[static_cast<size_t>(r)]) return true;  // already at the goal
   auto p_star = path_to(sim, sim.A[static_cast<size_t>(r)], sim.T[static_cast<size_t>(r)]);
   if (!p_star) return false;
   size_t idx = 1;
@@ -98,8 +98,8 @@ bool PushAndSwap::push(Sim& sim, int r) const {
       ++idx;
       continue;
     }
-    // Blocked at v. A parked (U) blocker marks itself -> BFS cannot even start
-    // there; otherwise the first empty cell in enqueue order is the hole and the
+    // Blocked at v. A finished (U) blocker marks itself -> BFS cannot even start
+    // there; otherwise the first empty cell in enqueue order is the target and the
     // chain shifts toward it farthest-from-r occupant first.
     std::set<Cell> blocked = sim.U;
     blocked.insert(sim.A[static_cast<size_t>(r)]);
@@ -126,7 +126,7 @@ bool PushAndSwap::chain_push(Sim& sim, std::vector<Move>* segment, const Cell& b
     cur = res.parent.at(cur);
     chain.push_back(cur);
   }
-  std::reverse(chain.begin(), chain.end());  // blocker cell first, hole last
+  std::reverse(chain.begin(), chain.end());  // blocker cell first, empty cell last
   // Farthest-from-r occupant moves first so each target cell is already empty.
   for (int k = static_cast<int>(chain.size()) - 2; k >= 0; --k) {
     auto a = occupant(sim, chain[static_cast<size_t>(k)]);
@@ -136,7 +136,7 @@ bool PushAndSwap::chain_push(Sim& sim, std::vector<Move>* segment, const Cell& b
 }
 
 bool PushAndSwap::swap(Sim& sim, int r) const {
-  if (sim.A[static_cast<size_t>(r)] == sim.T[static_cast<size_t>(r)]) return true;  // vacuous
+  if (sim.A[static_cast<size_t>(r)] == sim.T[static_cast<size_t>(r)]) return true;  // already at the goal
   auto p_star = path_to(sim, sim.A[static_cast<size_t>(r)], sim.T[static_cast<size_t>(r)]);
   if (!p_star || p_star->size() < 2) return false;
   auto s_opt = occupant(sim, (*p_star)[1]);

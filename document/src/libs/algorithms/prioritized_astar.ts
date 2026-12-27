@@ -70,9 +70,9 @@ export function runPrioritizedAStar(
         const reach = reachable(start);
         if (!reach.has(`${goal[0]},${goal[1]}`)) return {path: null, expanded: 0};
 
-        let frozen = 0;
-        for (const p of planned) frozen = Math.max(frozen, pathLen(p) - 1);
-        const horizon = frozen + reach.size;
+        let lastStep = 0;
+        for (const p of planned) lastStep = Math.max(lastStep, pathLen(p) - 1);
+        const horizon = lastStep + reach.size;
 
         const frontier = new MinHeap<HeapNode>(byFThenSeq);
         let counter = 0;

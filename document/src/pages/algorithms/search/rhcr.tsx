@@ -16,7 +16,7 @@ import cppImpl from "../../../../../cpp/src/search/rhcr.cpp?raw";
 // 변경에만 재실행한다. 파라미터는 저장소의 configs/search/rhcr.yaml과 같은 값: window w(칩으로
 // 1→2→3 순환)와 h = 1 고정, 그리고 budget max_steps = 64 스텝.
 const runLive = (map: GridMap, tasks: Array<[Cell, Cell]>, _vmax: number[], win: number): TraceEvent[] =>
-    runRhcr(map, tasks, {window: win, replan_period: 1, max_steps: 64})
+    runRhcr(map, tasks, {window: win, replanning_period: 1, max_steps: 64})
 
 // 시나리오 preset — cell 좌표는 데모/parity와 동일한 좌표계다. corridor01_head_on은 목록에
 // 없다: 어떤 window에서도 실패하지만(테스트로 고정), 스텝마다 전체 replanning이라 라이브

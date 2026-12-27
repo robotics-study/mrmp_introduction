@@ -4,7 +4,7 @@ the trace shape of constraint-tree search (conflict_found -> constraint_added ->
 re-plan expansions; path_found only for the final solution).
 
 The two failure modes are DIFFERENT and the tests keep them apart: a duplicate
-start kills every branch by its own constraints (finite tree — an actual verdict),
+start kills every branch by its own constraints (finite tree, a proof of unsolvability),
 while the corridor swap branches forever and is stopped by max_ct_expansions."""
 
 from __future__ import annotations
@@ -105,7 +105,7 @@ def test_open01_cross_both_go_straight() -> None:
     assert max(len(p) - 1 for p in result.paths) == 17
 
 
-def test_open01_swap_detours_around_the_moving_wall() -> None:
+def test_open01_swap_detours_around_the_other_agent() -> None:
     # Head-on swap on row 10: parity rules out cost 15 per agent, so the sum is
     # 30 and one of them detours — CBS finds it by branching on the head-on
     # collision instead of hoping a priority order stumbles into it.
@@ -122,14 +122,14 @@ def test_duplicate_start_fails_by_branching_to_dead_ends() -> None:
     # die on its own constraints: the root's paths conflict at t=0, BOTH children
     # constrain an agent off its own start cell (instantly dead sub-searches), and
     # the queue empties after exactly 3 CT expansions — far under the budget. That
-    # is what a genuine unsolvability verdict looks like for CBS.
+    # is what a proof of unsolvability looks like for CBS.
     planner = Cbs(config("cbs"))
     grid = grid_from(["..", ".."])
     tasks = [AgentTask((0, 0), (1, 1)), AgentTask((0, 0), (1, 0))]
     result = planner.plan(grid, tasks)
     assert not result.success
     assert result.paths == []
-    # Root expansions only: both children died before expanding anything.
+    # Root expansions only: both children failed before expanding anything.
     assert result.stats.expanded_nodes > 0
 
 
@@ -151,7 +151,7 @@ def test_corridor_swap_budget_stop(tmp_path: Path) -> None:
     assert result.stats.expanded_nodes == 132
 
 
-def test_budget_exhaustion_is_not_a_verdict(tmp_path: Path) -> None:
+def test_budget_exhaustion_does_not_prove_unsolvability(tmp_path: Path) -> None:
     # The SAME solvable cross scenario with a budget of 1 fails after the root
     # alone. A budget stop says "no solution found within budget", never
     # "unsolvable" — this is the pair to the default-config test above, where the
@@ -165,7 +165,7 @@ def test_budget_exhaustion_is_not_a_verdict(tmp_path: Path) -> None:
 def test_pocket_yield_makes_the_swap_solvable() -> None:
     # Same head-on swap with one pocket cell at (1,4): solvable, and the joint
     # optimum is what joint-space A* proved — agent 0 keeps its straight path
-    # (cost 6), agent 1 ducks through the pocket (cost 9). CBS must match it.
+    # (cost 6), agent 1 moves through the pocket (cost 9). CBS must match it.
     planner = Cbs(config("cbs"))
     grid = grid_from(["#######", "####.##", ".......", "#######"])
     tasks = [AgentTask((2, 0), (2, 6)), AgentTask((2, 6), (2, 0))]

@@ -347,12 +347,12 @@ bool PushAndRotate::swap(Sim& sim, int r0, int s0,
 
 // --- Algorithm 6: rotate -------------------------------------------------------------------
 
-void PushAndRotate::cascade(Sim& sim, const std::vector<Cell>& c, const Cell& e) const {
-  // Move EVERY rider on cycle c one step forward (cycle order = c's list order, the
-  // wrap edge closing it). The empty slot e is filled by the rider on its
+void PushAndRotate::advance_cycle(Sim& sim, const std::vector<Cell>& c, const Cell& e) const {
+  // Move EVERY agent on cycle c one step forward (cycle order = c's list order, the
+  // wrap edge closing it). The empty slot e is filled by the agent on its
   // predecessor, whose old cell is filled in turn, propagating backwards — exactly
-  // n-1 visits (every cycle cell except e itself), so every rider moves EXACTLY
-  // once; visiting c[j]=e itself would move the first moved rider a second time.
+  // n-1 visits (every cycle cell except e itself), so every agent moves EXACTLY
+  // once; visiting c[j]=e itself would move the first moved agent a second time.
   const int n = static_cast<int>(c.size());
   int j = -1;
   for (int i = 0; i < n; ++i) {
@@ -374,16 +374,16 @@ void PushAndRotate::cascade(Sim& sim, const std::vector<Cell>& c, const Cell& e)
 bool PushAndRotate::rotate(Sim& sim, const std::vector<Cell>& c,
                            const std::vector<std::optional<int>>& f,
                            const std::vector<std::set<Cell>>& s_list) const {
-  // Phase 1 (lines 1-4): an empty cell exists — cascade from it.
+  // Phase 1 (lines 1-4): an empty cell exists — advance the cycle from it.
   for (const Cell& v : c) {
     if (!occupant(sim, v).has_value()) {
-      cascade(sim, c, v);
+      advance_cycle(sim, c, v);
       return true;
     }
   }
-  // Phase 2 (lines 5-16, fully occupied): push the rider at the first clearable
+  // Phase 2 (lines 5-16, fully occupied): push the agent at the first clearable
   // cycle vertex off the cycle, step its predecessor up onto the vacated slot, SWAP
-  // the pair (rotate borrows swap's junction machinery), cascade from the new empty
+  // the pair (rotate borrows swap's junction machinery), advance the cycle from the new empty
   // cell, then replay the push-off reversed with roles exchanged.
   const int n = static_cast<int>(c.size());
   for (int idx = 0; idx < n; ++idx) {
@@ -407,7 +407,7 @@ bool PushAndRotate::rotate(Sim& sim, const std::vector<Cell>& c,
     }
     const bool swapped = swap(sim, r, rp_, cells);
     if (!swapped) return false;  // failure propagates out of solve
-    cascade(sim, c, vp);         // line 14: everyone forward starting at the new empty cell
+    advance_cycle(sim, c, vp);         // line 14: everyone forward starting at the new empty cell
     for (auto it = seg.rbegin(); it != seg.rend(); ++it) {  // line 15: reversed, roles exchanged
       const int who = it->agent == r ? rp_ : (it->agent == rp_ ? r : it->agent);
       assert(sim.A[static_cast<size_t>(who)] == it->to);  // lands exactly by construction
@@ -809,7 +809,7 @@ int PushAndRotate::next_agent(const std::set<int>& unfinished,
 bool PushAndRotate::solve(Sim& sim, const std::vector<std::set<Cell>>& s_list,
                           const std::vector<std::optional<int>>& f,
                           const std::set<std::pair<int, int>>& closure) const {
-  // Alg 8 verbatim. F = finished agents; q = the trail of resolving cells; r = the
+  // Alg 8 verbatim. F = finished agents; q = the path of resolving agents; r = the
   // agent being walked (absent between walks). is_polygon gates whether finished
   // agents' cells block r's path BFS.
   const size_t n_agents = sim.A.size();

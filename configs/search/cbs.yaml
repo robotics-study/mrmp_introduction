@@ -1,10 +1,10 @@
 # CBS (Sharon et al. 2015): best-first constraint-tree search over per-agent space-time
 # A* sub-searches. One declared parameter — and it is not a tuning knob, it is the
 # admission of what CBS is: OPTIMAL and COMPLETE but only SEMI-decidable. On an
-# unsolvable instance its tree never dies (every branch just pushes the conflict to a
-# later step), so no run can ever WAIT for an "unsolvable" verdict; this budget on
+# unsolvable instance the tree never empties (every branch just pushes the conflict to a
+# later step), so no run can ever wait for an "unsolvable" result; this budget on
 # constraint-tree expansions is what stops the search instead. A tree that empties on
-# its own IS a verdict; hitting the budget is only "no solution found within budget".
+# its own proves unsolvability; hitting the budget is only "no solution found within budget".
 algorithm: cbs
 section: search
 # 매트릭스 러너/웹 수출기가 이 알고리즘을 돌리는 시나리오 목록 (spec/param_schema.json).

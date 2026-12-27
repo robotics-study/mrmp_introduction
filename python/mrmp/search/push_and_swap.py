@@ -1,11 +1,11 @@
 """Push and Swap — Luna & Bekris (IJCAI 2011): decentralized plan-and-repair.
 
 The completion of the priority branch: agents are still processed one at a time in
-index order, but earlier agents are NOT frozen in place. The set U records which
+index order, but earlier agents are NOT fixed in place. The set U records which
 agents have already reached their goals; PUSH walks agent r along its static BFS
 shortest path, chain-pushing any occupant blocking that path into the nearest
 reachable empty cell (a BFS from the blocker's cell whose blocked set is exactly
-{A[r]} ∪ U — so a parked agent can never be shoved), and when no push can clear
+{A[r]} ∪ U — so an agent in U is never pushed), and when no push can clear
 the way SWAP exchanges r with the blocker instead, restoring every displaced
 agent to its old cell by replaying the maneuver reversed.
 
@@ -36,13 +36,13 @@ repository only ever hands it a 4-connected grid):
   displaced U agent back onto its goal.
 
 Completeness: the paper claims completeness for n <= |V| - 2 agents on any graph.
-This implementation is not complete. A parked (U) agent standing between r and T[r]
+This implementation is not complete. A finished (U) agent standing between r and T[r]
 can only be moved by a swap, and a tree has no 2x2 block, so a T-junction that the
 paper's swap could use fails here. A width-1 corridor has no vertex of degree >= 3
 either, so there the paper's swap would not apply either and no exchange exists.
 
 Determinism contract: every tie-break is pinned (neighbor order up/down/left/
-right everywhere, BFS enqueue order for hole selection and candidate iteration),
+right everywhere, BFS enqueue order for empty-cell selection and candidate iteration),
 so Python/C++/TS runs produce byte-identical assignments and traces.
 """
 
@@ -77,7 +77,7 @@ class _Sim:
     cell per agent), T the target assignment, U the goal cells of agents already
     finished, Pi the solution path — a list of assignments where every executed
     move appends the new one. expanded_nodes counts BFS node expansions (dequeues)
-    across every shortest-path/hole-finding call: this algorithm has no search
+    across every shortest-path/empty-cell call: this algorithm has no search
     frontier of its own, so this is what the expanded_nodes metric reports."""
 
     free: frozenset[Cell]
@@ -182,7 +182,7 @@ class PushAndSwap(MultiAgentPlanner):
             )
         return MultiPlanResult(False, [], 0.0, PlanStats(expanded_nodes=expanded))
 
-    # --- BFS (the paper's SHORTEST_PATH and hole-finding) ---------------------
+    # --- BFS (the paper's SHORTEST_PATH and empty-cell search) ---------------
     def _bfs_parent(
         self, sim: _Sim, start: Cell, blocked: frozenset[Cell] = frozenset()
     ) -> dict[Cell, Cell | None]:
@@ -224,10 +224,10 @@ class PushAndSwap(MultiAgentPlanner):
         """Walk r along the static shortest path p* from A[r] to T[r], moving it
         through empty cells; when the next cell v is occupied, chain-push that
         occupant (and whoever else stands between it and the nearest reachable
-        hole) one step toward the hole. The hole-finding BFS treats {A[r]} ∪ U as
-        walls: r's own cell can never be a hole, and parked agents are untouchable."""
+        empty cell) one step toward it. The empty-cell BFS treats {A[r]} ∪ U as
+        walls: r's own cell can never be the empty cell, and agents in U are not moved."""
         if sim.A[r] == sim.T[r]:
-            return True  # vacuously done (defensive — callers loop on A[r] != T[r])
+            return True  # already at the goal (defensive — callers loop on A[r] != T[r])
         p_star = self._path(sim, sim.A[r], sim.T[r])
         if p_star is None:
             return False  # statically unreachable goal -> failure upstream
@@ -239,9 +239,9 @@ class PushAndSwap(MultiAgentPlanner):
                 _move(sim, None, r, v)
                 idx += 1
                 continue
-            # Blocked at v. A parked (U) blocker marks itself -> BFS cannot even
+            # Blocked at v. A finished (U) blocker marks itself -> BFS cannot even
             # start there; otherwise the first empty cell in enqueue order is the
-            # hole and the chain shifts toward it farthest-from-r occupant first.
+            # target and the chain shifts toward it farthest-from-r occupant first.
             if not self._chain_push(sim, None, v, frozenset({sim.A[r]} | sim.U)):
                 return False
         return True
@@ -255,8 +255,8 @@ class PushAndSwap(MultiAgentPlanner):
     ) -> bool:
         """Shared by PUSH and MULTIPUSH (paper Algorithm 2 lines 9-22): BFS from the
         blocker cell avoiding `blocked`; the first EMPTY cell in enqueue/dequeue
-        order is the hole; occupants along the blocker->hole parent chain shift one
-        step toward the hole, farthest-from-r occupant first."""
+        order is the target; occupants along the blocker->empty-cell parent chain shift one
+        step toward the empty cell, farthest-from-r occupant first."""
         par = self._bfs_parent(sim, blocker, blocked)
         v_empty: Cell | None = None
         for c in par:  # dict order == BFS enqueue order == dequeue order
@@ -270,7 +270,7 @@ class PushAndSwap(MultiAgentPlanner):
         while cur is not None:
             chain.append(cur)
             cur = par[cur]
-        chain.reverse()  # blocker cell first, hole last
+        chain.reverse()  # blocker cell first, empty cell last
         # Farthest-from-r occupant moves first so each target cell is already empty.
         for k in range(len(chain) - 2, -1, -1):
             a = _occupant(sim, chain[k])
@@ -286,7 +286,7 @@ class PushAndSwap(MultiAgentPlanner):
         implementation swaps only on a free 2x2 block, which the CLEAR check below
         decides."""
         if sim.A[r] == sim.T[r]:
-            return True  # vacuously done (defensive)
+            return True  # already at the goal (defensive)
         p_star = self._path(sim, sim.A[r], sim.T[r])
         if p_star is None or len(p_star) < 2:
             return False
@@ -324,7 +324,7 @@ class PushAndSwap(MultiAgentPlanner):
         """Composite pair walk (the paper's MULTIPUSH): r leads along p =
         SHORTEST_PATH(A[r], v), s follows into each vacated cell, third-party
         occupants of the path are chain-pushed away — U is IGNORED here (the swap
-        may disturb parked agents; the replay restores them) and both pair cells
+        may move agents in U; the replay restores them) and both pair cells
         count as blocked in that BFS."""
         p = self._path(sim, sim.A[r], v)  # p starts at A[lead], so r always leads
         if p is None or len(p) < 2:

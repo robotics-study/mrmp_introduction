@@ -99,7 +99,7 @@ export function runDbCbs(
     // 카드를 보이니 관찰 가능한 차이는 없다.
     if (deltaEnd > deltaStart) {
         throw new Error(`param error: db_cbs: delta_end (${deltaEnd}) must not exceed `
-            + `delta_start (${deltaStart}) — the ladder tightens, never loosens`);
+            + `delta_start (${deltaStart}) because delta never increases`);
     }
     for (const v of vmax) {
         if (!Number.isInteger(v) || v < 1) {
@@ -283,8 +283,8 @@ export function runDbCbs(
     };
 
     // 한 칸 = delta 하나의 새 constraint tree 전체. root 확장은 모든 agent를 제약 없이
-    // index 순서로 — 서브 탐색이 실패하면 이 rung은 죽는다(확장 수는 누적).
-    const rung = (delta: number): { paths: Cell[][] | null; expanded: number } => {
+    // index 순서로 — 서브 탐색이 실패하면 이 δ에서는 해가 없다(확장 수는 누적).
+    const runIteration = (delta: number): { paths: Cell[][] | null; expanded: number } => {
         const f = Math.floor(delta); // 격자 여유: <1이면 정확, >=1이면 그만큼 칸
         let expanded = 0;
         const rootPaths: Cell[][] = [];
@@ -347,12 +347,12 @@ export function runDbCbs(
     // δ는 줄어들기만 하고 δ마다 새 트리로 푼다. δ가 크면 제약이 막는 범위도 넓어지므로
     // 해가 단조롭게 좋아지지는 않는다. 마지막으로 성공한 해가 답이고 expanded_nodes는
     // 전체를 합산한다. 모두 실패하면 마지막에 시도한 δ를 metric에 적는다.
-    const ladder = deltaStart === deltaEnd ? [deltaStart] : [deltaStart, deltaEnd];
+    const deltas = deltaStart === deltaEnd ? [deltaStart] : [deltaStart, deltaEnd];
     let expanded = 0;
     let solved: Cell[][] | null = null;
     let answeredDelta = 0.0;
-    for (const delta of ladder) {
-        const r = rung(delta);
+    for (const delta of deltas) {
+        const r = runIteration(delta);
         expanded += r.expanded;
         if (r.paths === null) continue;
         solved = r.paths;
@@ -362,7 +362,7 @@ export function runDbCbs(
     if (solved === null) {
         emit({
             event: "planning_finished", success: false,
-            metrics: {delta: ladder[ladder.length - 1], expanded_nodes: expanded, makespan: 0, sum_of_costs: 0},
+            metrics: {delta: deltas[deltas.length - 1], expanded_nodes: expanded, makespan: 0, sum_of_costs: 0},
         });
         return events;
     }

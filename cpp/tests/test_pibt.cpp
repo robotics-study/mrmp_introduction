@@ -114,8 +114,8 @@ TEST(Pibt, ContractMatchesConfig) {
   EXPECT_EQ(planner.required_capabilities().size(), 1u);
 }
 
-TEST(Pibt, SingleAgentWalksTheGradientPinnedByTieBreaks) {
-  // One agent, nobody to inherit from: pure gradient descent. The path itself pins the
+TEST(Pibt, SingleAgentFollowsAShortestPathFixedByTieBreaks) {
+  // One agent, nobody to inherit from: shortest-path steps only. The path itself pins the
   // tie-break — distance-to-goal alone admits any monotone 8-move route, and row-major
   // order on equal distances picks straight up column 0 first, then along row 0 (a cell
   // at row 0 always sorts before a same-distance cell at row > 0).
@@ -134,7 +134,7 @@ TEST(Pibt, SingleAgentWalksTheGradientPinnedByTieBreaks) {
   EXPECT_EQ(r.stats.expanded_nodes, 8);
 }
 
-TEST(Pibt, AlreadyAtGoalIsVacuouslyDone) {
+TEST(Pibt, AlreadyAtGoalNeedsNoMoves) {
   // start == goal: the timestep loop never runs; one-step path, zero cost, and zero
   // decision invocations (the loop body is where every call lives).
   decentralized::Pibt planner(config());
@@ -162,8 +162,8 @@ TEST(Pibt, DuplicateAssignmentIsNotAnInstance) {
   EXPECT_TRUE(r.paths.empty());
 }
 
-TEST(Pibt, Open01CrossPureGradientWithYielding) {
-  // Crossing paths: both agents just descend their distance gradient; the pinned ε
+TEST(Pibt, Open01CrossFollowsShortestPathsWithYielding) {
+  // Crossing paths: both agents just follow their shortest paths; the pinned ε
   // order (agent 0 highest) makes agent 1 yield at the crossing instead of waiting for
   // a planned push. The TOTAL equals the offline planners' unconstrained cost
   // (16 + 17 = 33), but nobody was ever pushed — every move was self-chosen.
@@ -189,7 +189,7 @@ TEST(Pibt, Open01SwapYieldingHitsTheJointOptimum) {
 }
 
 TEST(Pibt, PocketYieldMakesTheSwapExecutable) {
-  // The same head-on swap on a map WITH a pocket: agent 1 inherits the priority and ducks
+  // The same head-on swap on a map WITH a pocket: agent 1 inherits the priority and moves
   // into (0,4), lets agent 0 pass, then walks out the far side — 4 + 6 = 10 moves.
   // The pocket edge lies on a cycle; that is all completeness ever asks for.
   decentralized::Pibt planner(config());
@@ -203,7 +203,7 @@ TEST(Pibt, PocketYieldMakesTheSwapExecutable) {
   EXPECT_DOUBLE_EQ(r.cost, 10.0);
 }
 
-TEST(Pibt, TeeJunctionHeadOnDeadlocksHonestly) {
+TEST(Pibt, TeeJunctionHeadOnDeadlocks) {
   // The SAME coordinates where Push and Rotate's rotate primitive paid 8 + 8 = 16: a
   // single dead-end stub at (0,3). A retreating agent can only vacate into a cell
   // adjacent to the one it holds — when its back is the corridor end, the stub is not
@@ -219,7 +219,7 @@ TEST(Pibt, TeeJunctionHeadOnDeadlocksHonestly) {
   EXPECT_TRUE(r.paths.empty());
 }
 
-TEST(Pibt, HeadOnCorridorSwapIsHonestlyUnsolvable) {
+TEST(Pibt, HeadOnCorridorSwapFails) {
   // One-wide corridor, agents swapping ends: no cell has two free neighbors at all, so
   // the retreating agent is always cornered against the wall and every reservation on its
   // cell backtracks. Failure — a budget exhaustion, never a proof of
@@ -233,7 +233,7 @@ TEST(Pibt, HeadOnCorridorSwapIsHonestlyUnsolvable) {
   EXPECT_TRUE(r.paths.empty());
 }
 
-TEST(Pibt, BudgetExhaustionIsHonestAndCounted) {
+TEST(Pibt, BudgetExhaustionFailsAndReportsExpansions) {
   // Same deadlock as the corridor scenario at a tiny budget: failure after exactly
   // max_steps timesteps × 2 agents = 10 decision invocations, reported.
   decentralized::Pibt planner(budget_config(5));

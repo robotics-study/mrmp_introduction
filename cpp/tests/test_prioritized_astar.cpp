@@ -117,7 +117,7 @@ TEST(PrioritizedAStar, Open01CrossBothGoStraight) {
   EXPECT_EQ(makespan, 17);
 }
 
-TEST(PrioritizedAStar, Open01SwapDetoursAroundTheMovingWall) {
+TEST(PrioritizedAStar, Open01SwapDetoursAroundTheOtherAgent) {
   // Head-on swap on row 10: agent 0's straight path is a moving wall; agent 1
   // cannot pass it head-on (parity rules out cost 15) and must detour via an
   // adjacent row — 14 + 16 = 30, which here equals the joint optimum.
@@ -144,7 +144,7 @@ TEST(PrioritizedAStar, HeadOnCorridorSwapIsUnsolvable) {
 
 TEST(PrioritizedAStar, PocketYieldMakesTheSwapSolvable) {
   // Same head-on swap, but one pocket cell at (1,4) beside the corridor: agent 1
-  // ducks into it while agent 0 sweeps past, then continues. Agent 0 keeps its
+  // moves into it while agent 0 sweeps past, then continues. Agent 0 keeps its
   // straight path (cost 6); agent 1's detour is forced to cost exactly 9.
   auto grid = test::make_grid({"#######", "####.##", ".......", "#######"});
   std::vector<core::AgentTask> tasks{{core::Cell{2, 0}, core::Cell{2, 6}},
@@ -158,7 +158,7 @@ TEST(PrioritizedAStar, PocketYieldMakesTheSwapSolvable) {
 }
 
 TEST(PrioritizedAStar, GoalStaysOccupiedUntilArrival) {
-  // Agent 0 passes through (0,2) at step 2 and parks at (0,4). Agent 1's goal IS
+  // Agent 0 passes through (0,2) at step 2 and stops at (0,4). Agent 1's goal IS
   // (0,2): arriving before step 2 would park it on top of agent 0's pass-through,
   // so the goal test must force arrival after it (cost 3, not 1).
   auto grid = test::make_grid({".....", "##.##"});

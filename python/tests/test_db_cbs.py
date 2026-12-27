@@ -10,9 +10,9 @@ The branch's conflict semantics differ from the search branch on purpose: only
 co-presence at a sampled step is a conflict (kind "vertex" always; there is no edge
 kind here because point robots sampled at integer steps pass through each other —
 the corridor swap that CBS fails IS SOLVABLE here and pinned so below).
-The ladder [1.5, 0.5] runs two independent fresh trees and keeps the last rung that
-solved; expanded_nodes accumulates across rungs, which is why the default-config
-pins are larger than single-rung pins on the same scenario."""
+Delta = [1.5, 0.5] runs two independent fresh trees and keeps the last iteration that
+solved; expanded_nodes accumulates across iterations, which is why the default-config
+pins are larger than single-iteration pins on the same scenario."""
 
 from __future__ import annotations
 
@@ -41,7 +41,7 @@ def _occ(path: list[Cell], t: int) -> Cell:
 def assert_joint_valid(paths: list[list[Cell]], vmaxes: list[int]) -> None:
     """Every step's displacement is within that agent's integer velocity bound and
     changed by at most 1 per axis since the previous step (the EXACT double
-    integrator — these pins are all read out of delta < 1 rungs), and no two agents
+    integrator — these pins are all read out of delta < 1 iterations), and no two agents
     ever co-occupy a cell at the same step. Swaps across a step are NOT checked:
     this branch has no edge conflicts by design."""
     horizon = max(len(p) - 1 for p in paths)
@@ -85,16 +85,16 @@ def _scenario(name: str) -> tuple[OccupancyGrid2D, list[AgentTask]]:
 
 
 def _params(tmp_path: Path, delta_start: float, delta_end: float, max_ct: int = 256) -> ParamSet:
-    """A three-param config decl so tests can pin a rung/budget without editing the
+    """A three-param config decl so tests can fix delta and the budget without editing the
     shipped configs/kinodynamic/db_cbs.yaml."""
     path = write_config(
         tmp_path / "db_cbs.yaml",
         "db_cbs",
         [
             {"name": "delta_start", "type": "float", "default": delta_start, "min": 0.5,
-             "max": 1.5, "description": "test ladder start"},
+             "max": 1.5, "description": "test delta start"},
             {"name": "delta_end", "type": "float", "default": delta_end, "min": 0.5,
-             "max": 1.5, "description": "test ladder end"},
+             "max": 1.5, "description": "test delta end"},
             {"name": "max_ct_expansions", "type": "int", "default": max_ct, "min": 1,
              "description": "test budget"},
         ],
@@ -107,13 +107,13 @@ def test_contract_matches_config() -> None:
     planner = DbCbs(config("db_cbs"))
     assert planner.name == config("db_cbs").algorithm == "db_cbs"
     assert planner.required_capabilities() == {Capability.DISCRETE_SPACE}
-    # The ladder is the axis (loose -> exact) and the budget is the stop.
+    # Delta goes from 1.5 to 0.5 and the budget stops the search.
     assert config("db_cbs").get_float("delta_start") == 1.5
     assert config("db_cbs").get_float("delta_end") == 0.5
     assert config("db_cbs").get_int("max_ct_expansions") == 256
 
 
-def test_ladder_only_tightens_raises(tmp_path: Path) -> None:
+def test_increasing_delta_raises(tmp_path: Path) -> None:
     # A widening bound is not what the paper's loop does. Each parameter alone
     # validates fine (both are floats in [0.5, 1.5]); only plan() can see the pair.
     planner = DbCbs(_params(tmp_path, delta_start=0.5, delta_end=1.5))
@@ -132,15 +132,15 @@ def test_non_integer_vmax_raises() -> None:
 
 
 def _params_of(delta_start: float, delta_end: float, max_ct: int = 256) -> ParamSet:
-    """The shipped config's shape with the ladder overridden — for tests that pin a
-    single rung without claiming a tmp_path fixture argument."""
+    """The shipped config's shape with delta overridden — for tests that run a
+    single delta without requesting a tmp_path fixture argument."""
     return _params(Path(tempfile.mkdtemp()), delta_start, delta_end, max_ct)
 
 
-def test_single_agent_exact_rung_is_the_double_integrator() -> None:
+def test_single_agent_small_delta_is_the_double_integrator() -> None:
     # One agent, no conflicts: the root's state-space A* IS the answer. At delta < 1
     # a move is exactly x' = x + v' with |v' - v| <= 1 per axis — at vmax=1 every
-    # 8-neighbor move plus wait is legal (acceleration vacuous), and the pinned path
+    # 8-neighbor move plus wait is legal (the acceleration limit never binds), and the pinned path
     # is the pure diagonal. expanded_nodes counts every state-space pop (no CT
     # branching here — the root's sub-search IS the whole run).
     planner = DbCbs(_params_of(0.5, 0.5))
@@ -164,11 +164,11 @@ def test_single_agent_vmax_2_ramps_from_rest() -> None:
     assert result.stats.expanded_nodes == 10
 
 
-def test_loose_rung_makes_physics_negotiable() -> None:
+def test_large_delta_permits_state_discontinuity() -> None:
     # Same instance at delta >= 1: the chaining gap covers one extra cell per axis,
     # so the very first step already covers two cells and the trip costs one step
-    # less. The ladder is not a refinement of the exact model — it is a DIFFERENT
-    # (negotiable) physics, which is why rungs are independent attempts.
+    # less. A large delta is a different motion model, not a coarser version of the
+    # exact one, which is why the iterations are independent.
     planner = DbCbs(_params_of(1.5, 1.5))
     result = planner.plan(grid_from(["....."] * 5), [AgentTask((4, 0), (0, 4), vmax=1.0)])
     assert result.success
@@ -177,9 +177,9 @@ def test_loose_rung_makes_physics_negotiable() -> None:
     assert result.stats.expanded_nodes == 94
 
 
-def test_open01_cross_momentum_times_the_crossing() -> None:
-    # The textbook cross on the timed scenario: at vmax=1/vmax=2 with exact physics
-    # (the ladder's last rung) the two individually-optimal state-paths already miss
+def test_open01_cross_is_solved_by_timing() -> None:
+    # The textbook cross on the timed scenario: at vmax=1/vmax=2 with exact dynamics
+    # (the last iteration) the two individually-optimal state-paths already miss
     # each other in time-space — NO conflict fires, and agent 1's vmax=2 ramp is
     # visible in its pinned path (one cell out of rest, then two). The constraint
     # tree never branches here; this scenario pins the motion model itself.
@@ -194,7 +194,7 @@ def test_open01_cross_momentum_times_the_crossing() -> None:
                                (12, 7), (14, 7), (16, 8), (18, 9)]
     assert result.cost == pytest.approx(25.0)
     assert max(len(p) - 1 for p in result.paths) == 16
-    # Both rungs' expansions accumulate; the exact rung's answer stands alone too.
+    # The expansions of both iterations accumulate; the delta = 0.5 answer stands alone too.
     assert result.stats.expanded_nodes == 604
 
 
@@ -213,7 +213,7 @@ def test_open01_swap_passes_through_instead_of_detouring() -> None:
 
 
 def test_pocket_swap_pins_both_paths() -> None:
-    # The pocket scenario under velocity: agent 1 ducks through the pocket cells —
+    # The pocket scenario under velocity: agent 1 moves through the pocket cells —
     # pinned field-for-field so every language replays the same choice.
     grid, tasks = _scenario("pocket01_swap_timed")
     result = DbCbs(config("db_cbs")).plan(grid, tasks)
@@ -238,23 +238,23 @@ def test_corridor_swap_is_solvable_here() -> None:
     assert max(len(p) - 1 for p in result.paths) == 5
 
 
-def test_ladder_rungs_are_independent_fresh_trees(tmp_path: Path) -> None:
-    # The ladder runs one fresh CT per rung and keeps the LAST rung that solved —
-    # on the cross scenario both rungs solve to the SAME paths (the exact rung's
+def test_each_delta_starts_a_new_constraint_tree(tmp_path: Path) -> None:
+    # Delta is lowered with a new CT each time, and the LAST solution is kept —
+    # on the cross scenario both iterations solve to the SAME paths (the delta = 0.5
     # answer is what the default config reports), while expanded_nodes
     # accumulates across both trees.
     grid, tasks = _scenario("open01_cross_timed")
-    ladder = DbCbs(config("db_cbs")).plan(grid, tasks)
+    result = DbCbs(config("db_cbs")).plan(grid, tasks)
     exact_only = DbCbs(_params(tmp_path, 0.5, 0.5)).plan(grid, tasks)
-    assert ladder.paths == exact_only.paths
-    assert ladder.stats.expanded_nodes > exact_only.stats.expanded_nodes
+    assert result.paths == exact_only.paths
+    assert result.stats.expanded_nodes > exact_only.stats.expanded_nodes
 
 
 def test_duplicate_start_fails_by_branching_to_dead_ends() -> None:
     # Two agents on one cell at t=0 is unsolvable — and the tree really does die:
     # both children constrain an agent off its own start cell (instantly dead
-    # sub-searches) and the queue empties. A verdict, not a budget stop;
-    # expanded 8 = the two root sub-searches across both rungs, nothing more.
+    # sub-searches) and the queue empties. This proves unsolvability and is not budget exhaustion;
+    # expanded 8 = the two root sub-searches across both iterations, nothing more.
     planner = DbCbs(config("db_cbs"))
     grid = grid_from(["..", ".."])
     tasks = [AgentTask((0, 0), (1, 1), vmax=1.0), AgentTask((0, 0), (0, 1), vmax=1.0)]
@@ -264,7 +264,7 @@ def test_duplicate_start_fails_by_branching_to_dead_ends() -> None:
     assert result.stats.expanded_nodes == 8
 
 
-def test_budget_exhaustion_is_not_a_verdict(tmp_path: Path) -> None:
+def test_budget_exhaustion_does_not_prove_unsolvability(tmp_path: Path) -> None:
     # The SAME solvable swap with a budget of 1 fails after the root alone (the CT
     # loop never pops): "no solution found within budget", pinned exactly because
     # every language replays identically.
@@ -275,7 +275,7 @@ def test_budget_exhaustion_is_not_a_verdict(tmp_path: Path) -> None:
 
 
 def test_trace_shows_the_constraint_tree_lifecycle() -> None:
-    # A swapping pair forces branching on the exact rung: the trace must show
+    # A swapping pair forces branching at delta = 0.5: the trace must show
     # per-agent space-time expansions (state = cell pair, cost = t), conflict_found
     # with kind VERTEX only (this branch has no edge kind at any delta), a
     # constraint_added for BOTH agents of the conflicting pair, path_found only for
@@ -290,7 +290,7 @@ def test_trace_shows_the_constraint_tree_lifecycle() -> None:
     expansions = [e for e in events if e["event"] == "node_expanded"]
     assert all("agent" in e and "t" in e and len(e["state"]) == 2 for e in expansions)
     conflicts = [e for e in events if e["event"] == "conflict_found"]
-    assert conflicts, "a swapping pair must conflict on the exact rung"
+    assert conflicts, "a swapping pair must conflict at delta = 0.5"
     assert all(e["kind"] == "vertex" and "to" not in e for e in conflicts)
     constraints = [e for e in events if e["event"] == "constraint_added"]
     assert {e["agent"] for e in constraints} == set(conflicts[0]["agents"])
@@ -303,5 +303,5 @@ def test_trace_shows_the_constraint_tree_lifecycle() -> None:
     finished = events[-1]
     assert finished["event"] == "planning_finished" and finished["success"] is True
     assert set(finished["metrics"]) == {"delta", "expanded_nodes", "makespan", "sum_of_costs"}
-    # The default ladder answers on its exact rung.
+    # The default config returns the delta = 0.5 solution.
     assert finished["metrics"]["delta"] == 0.5

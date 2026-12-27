@@ -6,8 +6,9 @@ biconnected components plus singleton junctions, merged while join vertices sit 
 m−2 of each other (the paper's Kornhauser-style feasibility condition) — agents are assigned to
 subgraphs by start AND goal (a mismatch means the instance is not solvable at all), and priority
 relations between subgraphs come from the subgraph tree. Then solve() walks each agent along a
-static BFS path with generalized push/swap primitives, and ROTATE rotates every rider on a cycle
-of the walker's still-open trail one step forward when the walker's next step lands on it.
+static BFS path with generalized push/swap primitives, and ROTATE moves every agent on a cycle
+of the moving agent's still-open path q one step forward when the moving agent's next step lands on
+it.
 
 Completeness here means DECISION procedure (the paper's Theorem 1): with at least two empty
 vertices the algorithm finds a move sequence whenever one exists and reports failure otherwise —
@@ -29,15 +30,15 @@ raw move counts):
   agent belongs to Sj; the relation is transitively closed, and a self-relation means unsolvable.
 - Alg 8 solve: agents are walked one at a time (assigned first by priority closure, lowest index
   among candidates; unassigned agents last). Finished agents' cells block path BFS only on polygon
-  graphs (line 5). Push never moves a finished agent: their cells block its search for a hole. When
-  a finished agent is in the way, swap or rotate displaces it and the unwind phase walks it back.
-  When the walker's next step lands on the still-open trail q of a resolving agent, rotate fires
-  instead of push/swap.
+  graphs (line 5). Push never moves a finished agent: their cells block its search for an empty
+  vertex. When a finished agent is in the way, swap or rotate displaces it and the unwind phase
+  walks it back. When the moving agent's next step lands on the still-open path q of a resolving
+  agent, rotate fires instead of push/swap.
 
 Every tie-break is pinned (neighbor order up/down/left/right everywhere, row-major scans for
-clear_vertex hole candidates and subgraph vertex iteration, BFS enqueue order for path and merge
-BFSes, first clearable cycle vertex in c-order), so Python/C++/TS runs produce byte-identical
-assignments and traces.
+empty-vertex candidates of clear_vertex and subgraph vertex iteration, BFS enqueue order for path
+and merge BFSes, first clearable cycle vertex in c-order), so Python/C++/TS runs produce
+byte-identical assignments and traces.
 """
 
 from __future__ import annotations
@@ -223,7 +224,7 @@ class PushAndRotate(MultiAgentPlanner):
         occupant first so every target cell is already empty when its mover steps."""
         for u in sorted(sim.free):  # row-major over all free cells
             if _occupant(sim, u) is not None:
-                continue  # only unoccupied vertices are scanned as hole candidates
+                continue  # only unoccupied vertices are scanned as candidates
             par = self._bfs_parent(sim, u, frozenset(U))
             if v not in par:
                 continue
@@ -248,7 +249,7 @@ class PushAndRotate(MultiAgentPlanner):
     def _push(self, sim: _Sim, r: int, v: Cell, U: frozenset[Cell]) -> bool:
         """Walk r one step onto v. If v is occupied, clear_vertex first (its blocked set is the
         finished agents' cells plus r's own cell, so finished agents are never pushed); if no
-        hole reaches v, push fails."""
+        empty vertex reaches v, push fails."""
         if _occupant(sim, v) is not None:
             u2 = frozenset(set(U) | {sim.A[r]})
             if not self._clear_vertex(sim, None, v, u2):
@@ -440,12 +441,12 @@ class PushAndRotate(MultiAgentPlanner):
 
     # --- Algorithm 6: rotate -------------------------------------------------------------------
 
-    def _cascade(self, sim: _Sim, c: list[Cell], e: Cell) -> None:
-        """Move EVERY rider on cycle c one step forward (cycle order = c's list order, the wrap edge
-        closing it). The empty slot e is filled by the rider on its predecessor, whose old cell is
+    def _advance_cycle(self, sim: _Sim, c: list[Cell], e: Cell) -> None:
+        """Move EVERY agent on cycle c one step forward (cycle order = c's list order, the wrap edge
+        closing it). The empty slot e is filled by the agent on its predecessor, whose old cell is
         filled in turn, propagating backwards — exactly n-1 visits (every cycle cell except e
-        itself), so every rider moves EXACTLY once; visiting c[j]=e itself would move the first
-        moved rider a second time, which is why the loop stops at n-1."""
+        itself), so every agent moves EXACTLY once; visiting c[j]=e itself would move the first
+        moved agent a second time, which is why the loop stops at n-1."""
         n = len(c)
         j = c.index(e)
         for k in range(1, n):
@@ -462,15 +463,15 @@ class PushAndRotate(MultiAgentPlanner):
         s_list: list[frozenset[Cell]],
     ) -> bool:
         """Move every agent on cycle c one step forward. Phase 1 (lines 1-4): an empty cell exists —
-        cascade from it. Phase 2 (lines 5-16, fully occupied): push the rider at the first clearable
-        cycle vertex off the cycle, step its predecessor up onto the vacated slot, SWAP the pair
-        (the rotate borrows swap's junction machinery), cascade from the new empty cell, then replay
-        the push-off reversed with roles exchanged — walking the pushed-off rider back onto the
-        vacated slot and completing the rotation."""
+        advance the cycle from it. Phase 2 (lines 5-16, fully occupied): push the agent at the
+        first clearable cycle vertex off the cycle, step its predecessor up onto the vacated slot,
+        SWAP the pair (the rotate borrows swap's junction machinery), advance the cycle from the
+        new empty cell, then replay the push-off reversed with roles exchanged — walking the
+        pushed-off agent back onto the vacated slot and completing the rotation."""
         # Phase 1: first empty cycle vertex in c order.
         for v in c:
             if _occupant(sim, v) is None:
-                self._cascade(sim, c, v)
+                self._advance_cycle(sim, c, v)
                 return True
         # Phase 2: first clearable cycle vertex in c order.
         n = len(c)
@@ -496,7 +497,7 @@ class PushAndRotate(MultiAgentPlanner):
                 ok = False
             if not ok:
                 return False  # failure propagates out of solve
-            self._cascade(sim, c, vp)  # line 14: everyone forward starting at the new empty cell
+            self._advance_cycle(sim, c, vp)  # line 14: everyone forward from the new empty cell
             for agent, frm, to in reversed(seg):  # line 15: replay reversed with roles exchanged
                 who = rp_ if agent == r else (r if agent == rp_ else agent)
                 assert sim.A[who] == to, "rotate replay does not land"
@@ -513,7 +514,7 @@ class PushAndRotate(MultiAgentPlanner):
         f: list[int | None],
         closure: set[tuple[int, int]],
     ) -> bool:
-        """Alg 8 verbatim. F = finished agents; q = the trail of resolving cells; r = the agent
+        """Alg 8 verbatim. F = finished agents; q = the path of resolving agents; r = the agent
         being walked (None between walks). is_polygon gates whether finished agents' cells block
         r's path BFS."""
         free = sim.free

@@ -2,9 +2,9 @@
 bias/coordinate/pick draws after — is part of the algorithm's identity), valid
 collision-free joint paths on both disc scenarios, ANYTIME MONOTONICITY (a longer
 budget never costs more: growth + rewiring only improve the incumbent), the same
-instance verdicts as dRRT (a start/goal disc overlapping an obstacle cell, or two
+failure cases as dRRT (a start/goal disc overlapping an obstacle cell, or two
 discs overlapping at BOTH starts or BOTH goals — zero expansions), and a
-budget failure that is NOT a verdict (the roadmap's component never reaches the
+budget failure that does NOT prove unsolvability (the roadmap's component never reaches the
 goal vertex; more samples might change that).
 
 The validity check is the shared joint-edge mirror of the planner's collision
@@ -120,10 +120,10 @@ def test_longer_budget_never_costs_more(tmp_path: Path) -> None:
     assert long_.cost <= short.cost + 1e-9
 
 
-def test_goal_on_obstacle_fails_immediately_as_an_instance_verdict() -> None:
+def test_goal_on_obstacle_fails_before_sampling() -> None:
     # A goal whose disc overlaps an obstacle cell admits no valid configuration —
-    # a verdict on the instance itself at zero expansions (unlike budget
-    # exhaustion, which is never a verdict).
+    # a proof of unsolvability at zero expansions (unlike budget
+    # exhaustion, which never proves unsolvability).
     planner = DrrtStar(config("drrt_star"))
     grid = grid_from(["#."])
     tasks = [ContinuousTask(start=(1.5, 0.5), goal=(0.5, 0.5), radius=0.4)]
@@ -135,7 +135,7 @@ def test_goal_on_obstacle_fails_immediately_as_an_instance_verdict() -> None:
 
 def test_overlapping_start_discs_fail_immediately() -> None:
     # Two start discs overlapping each other: no valid initial configuration
-    # exists at all — the same kind of instance verdict, still zero expansions.
+    # exists at all — the same kind of proof that the instance is unsolvable, still zero expansions.
     planner = DrrtStar(config("drrt_star"))
     grid = grid_from(["#.#"])
     tasks = [
@@ -148,11 +148,11 @@ def test_overlapping_start_discs_fail_immediately() -> None:
 
 
 def test_overlapping_goal_discs_fail_immediately() -> None:
-    # The mirror verdict: two GOAL discs overlapping each other. Every plan must
+    # The symmetric case: two GOAL discs overlapping each other. Every plan must
     # hold both discs at their goals simultaneously, so no valid final
-    # configuration exists — an instance verdict at zero expansions, not a budget
-    # failure that depends on the seed. (A start overlapping the OTHER robot's
-    # goal is deliberately NOT a verdict: i can vacate before j arrives.)
+    # configuration exists — a proof that the instance is unsolvable at zero expansions, not a
+    # budget failure that depends on the seed. (A start overlapping the OTHER robot's
+    # goal deliberately does not count as unsolvable: i can vacate before j arrives.)
     planner = DrrtStar(config("drrt_star"))
     grid = grid_from(["#.", "#.", "#."])
     tasks = [
@@ -164,9 +164,9 @@ def test_overlapping_goal_discs_fail_immediately() -> None:
     assert result.stats.expanded_nodes == 0
 
 
-def test_unreachable_goal_is_a_budget_failure_not_a_verdict(tmp_path: Path) -> None:
+def test_unreachable_goal_exhausts_the_budget(tmp_path: Path) -> None:
     # The wall separates start from goal for the single agent — but free_point
-    # holds at both endpoints, so this is NOT an instance verdict: every roadmap
+    # holds at both endpoints, so this is NOT a proof that the instance is unsolvable: every roadmap
     # edge crossing the wall is segment_blocked, the tree grows on the start's
     # side and the goal vertex never enters T. "No solution found within
     # budget" — with a grown tree (expanded_nodes > 0). The all-inf H argument

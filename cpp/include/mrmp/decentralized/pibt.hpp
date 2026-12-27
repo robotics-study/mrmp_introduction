@@ -18,7 +18,7 @@ namespace mrmp::decentralized {
 // planned the WHOLE plan offline and only then executed it. PIBT has no plan until it
 // exists one timestep at a time. Every timestep t: (1) every agent updates its
 // priority — standing on the goal resets p_i to ε_i, still travelling increments p_i
-// by 1, so any active agent always outranks any parked one and within each group the
+// by 1, so any active agent always outranks any agent at its goal and within each group the
 // pinned index order rules; (2) agents decide in decreasing priority order, each
 // picking its next cell from Neigh(current) ∪ {current} sorted by BFS distance to its
 // own goal (ties: unoccupied first — an occupied candidate would force inheritance
@@ -44,7 +44,7 @@ namespace mrmp::decentralized {
 // here in Python, C++ and TS by construction): ε_i = (k-1-i)/k — distinct values in
 // [0,1) as required, agent 0 highest (the repo's index-order convention); priorities
 // stay distinct forever because every step adds the same +1 to active agents and resets
-// parked ones below all active ones. Candidate order: BFS distance to goal ascending;
+// agents at their goals below all active ones. Candidate order: BFS distance to goal ascending;
 // ties unoccupied-before-occupied; final tie-break row-major cell order. Distance
 // tables are static BFS from each goal over free cells, computed once at setup (the
 // paper's own suggestion against the on-demand-A* bottleneck); cells unreachable from a
@@ -53,7 +53,7 @@ namespace mrmp::decentralized {
 // budget — "no solution found within budget", never a proof of unsolvability.
 //
 // Paths are full-horizon like the priority branch: paths[k][t] is agent k's cell at
-// step t for every agent up to the makespan, because a parked agent CAN be pushed off
+// step t for every agent up to the makespan, because an agent at its goal CAN be pushed off
 // its goal by an active one — that is what the priority reset encodes. sum_of_costs
 // counts actual moves (waits cost nothing); expanded_nodes counts decision-procedure
 // invocations (top-level + inherited) — this algorithm has no search frontier at all.

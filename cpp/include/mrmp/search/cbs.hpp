@@ -13,7 +13,7 @@
 
 namespace mrmp::search {
 
-// CBS — Conflict-Based Search, the hybrid pole of the MAPF genealogy.
+// CBS — Conflict-Based Search, an optimal two-level MAPF algorithm.
 //
 // Sharon, Stern, Felner & Sturtevant (2015), "Conflict-Based Search for Optimal
 // Multi-Agent Pathfinding": stop searching the joint state AND stop hoping a fixed
@@ -27,10 +27,10 @@ namespace mrmp::search {
 //
 // One caveat about termination, which is why this planner has a parameter
 // where its two siblings have none: CBS is OPTIMAL and COMPLETE but only
-// SEMI-decidable. On an unsolvable instance the tree never dies (every branch just
+// SEMI-decidable. On an unsolvable instance the tree never empties (every branch just
 // pushes the conflict to a later step, forever), so no run can ever WAIT for an
-// "unsolvable" verdict; `max_ct_expansions` stops the search instead. A queue that
-// empties on its own IS a verdict; hitting the budget is only "no solution found
+// "unsolvable" result; `max_ct_expansions` stops the search instead. A queue that
+// empties on its own proves unsolvability; hitting the budget is only "no solution found
 // within budget".
 //
 // Semantics fixed here (identical in Python/TS): occupancy is stay-at-target
@@ -44,7 +44,7 @@ namespace mrmp::search {
 // goal pop only when no vertex constraint on the goal cell binds at any t' >= t.
 // High level: best-first over CT nodes keyed by (sum-of-costs, creation seq); the
 // root expands at construction (every agent unconstrained, index order; any
-// sub-search failing fails the instance). A child whose low level fails dies and is
+// sub-search failing fails the instance). A child whose low level fails is discarded and
 // never pushed. expanded_nodes counts every low-level pop across ALL sub-searches.
 //
 // Determinism contract: identical heap tie-breaks ((cost, seq) / (f, seq), counters

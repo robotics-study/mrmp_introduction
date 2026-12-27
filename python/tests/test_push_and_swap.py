@@ -62,7 +62,7 @@ def test_single_agent_walks_its_shortest_path() -> None:
     assert result.cost == pytest.approx(8.0)
 
 
-def test_already_at_goal_is_vacuously_done() -> None:
+def test_already_at_goal_needs_no_moves() -> None:
     # start == goal: the while-loop body never runs; cost 0, one-step path.
     planner = PushAndSwap(config("push_and_swap"))
     result = planner.plan(grid_from(["..", ".."]), [AgentTask((0, 0), (0, 0))])
@@ -97,7 +97,7 @@ def test_open01_cross_push_only_at_unconstrained_cost() -> None:
     assert per_agent == [16, 17]
 
 
-def test_open01_swap_solved_by_a_real_swap() -> None:
+def test_open01_swap_uses_the_swap_operation() -> None:
     # Head-on swap on row 10 — the instance prioritized planning cannot solve at
     # any cost. Here agent 1 is chain-pushed off the row and the pair exchanges at
     # a free 2x2 block; the maneuvers cost more than the joint optimum (30):
@@ -125,7 +125,7 @@ def test_maze01_two_solved_through_one_corridor_gap() -> None:
     assert result.cost == pytest.approx(74.0)
 
 
-def test_head_on_corridor_swap_is_honestly_unsolvable() -> None:
+def test_head_on_corridor_swap_fails() -> None:
     # One-wide corridor, agents swapping ends: this planner swaps only on a free 2x2
     # block, and a width-1 corridor has none (nor any vertex of degree >= 3), so it
     # fails even though n = |V| - 2 holds here.

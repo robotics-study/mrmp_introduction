@@ -66,7 +66,7 @@ def test_single_agent_walks_its_shortest_path() -> None:
     assert result.cost == pytest.approx(8.0)
 
 
-def test_already_at_goal_is_vacuously_done() -> None:
+def test_already_at_goal_needs_no_moves() -> None:
     # start == goal: the solve loop's walk never runs; cost 0, one-step path.
     planner = PushAndRotate(config("push_and_rotate"))
     result = planner.plan(grid_from(["..", ".."]), [AgentTask((0, 0), (0, 0))])
@@ -102,7 +102,7 @@ def test_open01_cross_push_only_at_unconstrained_cost() -> None:
     assert result.cost == pytest.approx(33.0)
 
 
-def test_open01_swap_solved_by_a_real_swap() -> None:
+def test_open01_swap_uses_the_swap_operation() -> None:
     # Head-on swap on row 10 — the instance prioritized planning cannot solve at
     # any cost. Here agent 1 is chain-pushed off the row and the pair exchanges at
     # a junction; the generalized exchange costs LESS than Push and Swap's rigid
@@ -133,11 +133,11 @@ def test_maze01_two_solved_through_one_corridor_gap() -> None:
     assert result.cost == pytest.approx(72.0)
 
 
-def test_head_on_corridor_swap_is_honestly_unsolvable() -> None:
+def test_head_on_corridor_swap_fails() -> None:
     # One-wide corridor, agents swapping ends: no subgraph hosts a junction, so no
     # exchange site exists anywhere and the rotate has no cycle to ride — the
     # decision procedure reports unsolvable (not a search failure), still reporting
-    # the BFS expansions counted up to that verdict.
+    # the BFS expansions counted until that result.
     planner = PushAndRotate(config("push_and_rotate"))
     grid, tasks = _scenario("corridor01_head_on")
     result = planner.plan(grid, tasks)
@@ -146,7 +146,7 @@ def test_head_on_corridor_swap_is_honestly_unsolvable() -> None:
     assert result.stats.expanded_nodes == 14
 
 
-def test_tee01_head_on_is_the_completeness_boundary() -> None:
+def test_tee01_head_on_is_solved() -> None:
     # The SAME head-on swap on the SAME corridor with one junction cell added at
     # (1,3): Push and Swap has no 2x2 block and fails; Push and Rotate's
     # exchange fires on the degree-3 vertex and solves it at 8 + 8 = 16 moves.
@@ -180,8 +180,8 @@ def test_pocket01_swap_beats_the_rigid_block_swap() -> None:
 
 def test_pocket01_rotate_rotation_beats_swap_only() -> None:
     # Three agents on the pocket map: agent 0 walks left through (1,3), and the
-    # resolving agents' still-open trails form a cycle — ROTATE cascades every
-    # rider one step forward instead of swapping pairs. The rotation cuts Push and
+    # resolving agents' still-open paths q form a cycle — ROTATE moves every
+    # agent one step forward instead of swapping pairs. The rotation cuts Push and
     # Swap's 47 moves (21 + 16 + 10) to 15 + 10 + 10 = 35.
     grid, tasks = _scenario("pocket01_rotate")
     result = PushAndRotate(config("push_and_rotate")).plan(grid, tasks)
@@ -216,7 +216,7 @@ def test_trace_events_and_metrics() -> None:
 
 
 @pytest.mark.parametrize(("rows", "starts", "goals"), [
-    # Rooms joined at a crossing, 6 or 8 holes: swaps push parked agents aside and back.
+    # Rooms joined at a crossing, 6 or 8 empty vertices: swaps push finished agents aside and back.
     (["..#..", ".....", "..#.."],
      [(0, 0), (1, 3), (2, 4), (1, 2), (1, 1), (2, 0), (0, 1)],
      [(0, 1), (0, 0), (1, 3), (1, 4), (2, 4), (0, 3), (0, 4)]),
@@ -226,7 +226,7 @@ def test_trace_events_and_metrics() -> None:
     (["..#..", ".....", "..#.."],
      [(2, 0), (1, 3), (1, 0), (0, 0), (2, 1)],
      [(2, 1), (1, 0), (0, 0), (2, 4), (1, 4)]),
-    # Two holes on an open 3x3 block.
+    # Two empty vertices on an open 3x3 block.
     (["...", "...", "..."],
      [(2, 0), (1, 1), (0, 2), (0, 0), (0, 1), (2, 1), (1, 0)],
      [(2, 1), (1, 2), (1, 1), (0, 0), (2, 2), (1, 0), (2, 0)]),
@@ -292,7 +292,7 @@ def test_random_instances_agree_with_exhaustive_search() -> None:
         ["..####", "......", "..####"],
     ]
     rng = random.Random(7)
-    verdicts = {True: 0, False: 0}
+    outcomes = {True: 0, False: 0}
     for _ in range(300):
         rows = rng.choice(maps)
         cells = [(r, c) for r, row in enumerate(rows) for c, ch in enumerate(row) if ch == "."]
@@ -300,9 +300,9 @@ def test_random_instances_agree_with_exhaustive_search() -> None:
         starts, goals = rng.sample(cells, k), rng.sample(cells, k)
         tasks = [AgentTask(s, g) for s, g in zip(starts, goals, strict=True)]
         result = PushAndRotate(config("push_and_rotate")).plan(grid_from(rows), tasks)
-        verdicts[result.success] += 1
+        outcomes[result.success] += 1
         if result.success:
             assert_single_moves(result.paths, starts, goals)
         elif k <= 4:  # the state space grows as |V|^k
             assert not _solvable(rows, tuple(starts), tuple(goals)), (rows, starts, goals)
-    assert min(verdicts.values()) > 0
+    assert min(outcomes.values()) > 0

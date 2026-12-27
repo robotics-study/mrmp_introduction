@@ -87,8 +87,8 @@ const PushAndRotate = () => {
                         goes first. If these relations form a cycle, the implementation reports failure. Second, the
                         swap is more general. It needs two free neighbors of a junction vertex, and Algorithm 12 of
                         the paper clears them in four stages, covering cases that Push and Swap had left out. Third,
-                        there is a new operation. The cells the agents have walked are kept in a trail. If the next
-                        step enters a cell already in the trail, the trail contains a cycle, and{" "}
+                        there is a new operation. The cells the agents have walked are kept in a path q. If the next
+                        step enters a cell already on that path, the path contains a cycle, and{" "}
                         <strong>rotate</strong> moves every agent on it one cell forward.
                     </p>
                     <p>
@@ -114,7 +114,7 @@ const PushAndRotate = () => {
                         subgraph의 agent들을 막게 된다면, 막히는 쪽 subgraph를 먼저 처리한다. 이 관계가 순환하면 구현은
                         실패를 보고한다. 둘째, swap이 더 일반적이다. junction vertex의 빈 이웃 둘만 있으면 되고, 논문의
                         알고리즘 12가 Push and Swap에서 빠졌던 경우까지 포함해 네 단계로 이웃을 비운다. 셋째, 새 연산이
-                        있다. agent들이 지나온 셀을 trail로 기록해 두는데, 다음 스텝이 이미 trail에 있는 셀이면 trail에
+                        있다. agent들이 지나온 셀을 경로 q로 기록해 두는데, 다음 스텝이 이미 q에 있는 셀이면 q에
                         cycle이 생긴 것이다. 이때 <strong>rotate</strong>가 그 cycle 위의 모든 agent를 한 칸씩
                         전진시킨다.
                     </p>
@@ -132,8 +132,8 @@ const PushAndRotate = () => {
                     <ul>
                         <li>
                             <strong>Complete with at least two empty cells.</strong> By Theorem 1 of the paper, the
-                            algorithm finds a solution whenever one exists and returns failure otherwise. The failure
-                            verdict therefore means that the instance is unsolvable. The head-on exchange in the
+                            algorithm finds a solution whenever one exists and returns failure otherwise. A failure
+                            result therefore means that the instance is unsolvable. The head-on exchange in the
                             corridor is an example. On <code>tee01</code>, which has a junction, the same exchange is
                             solved.
                         </li>
@@ -192,7 +192,7 @@ const PushAndRotate = () => {
                         ["A", <>Current assignment, an injective map from agent index to cell. Each move appends the new assignment to the solution path</>],
                         ["T", <>Goal assignment, also injective</>],
                         ["m", <>Number of empty cells. Two subgraphs are merged when their distance is ≤ m − 2</>],
-                        ["q", <>Trail of cells the agents have walked. It is unwound after an agent reaches its goal, and finished agents that were displaced are returned to their goals then</>],
+                        ["q", <>Path of the resolving agents: the cells the agents have walked. It is unwound after an agent reaches its goal, and finished agents that were displaced are returned to their goals then</>],
                     ]}/>
                 </>}
                 ko={<>
@@ -207,7 +207,7 @@ const PushAndRotate = () => {
                         ["A", <>현재 assignment. agent index에서 셀로 가는 injective 함수. 이동할 때마다 새 assignment가 해 경로에 추가된다</>],
                         ["T", <>goal assignment. 역시 injective하다</>],
                         ["m", <>빈 셀의 수. 두 subgraph의 거리가 m − 2 이하이면 합친다</>],
-                        ["q", <>agent들이 지나온 셀을 기록한 trail. agent가 goal에 도착하면 뒤에서부터 풀면서, 밀려나 있던 끝난 agent를 goal로 돌려보낸다</>],
+                        ["q", <>resolving agent의 경로. agent들이 지나온 셀을 기록한다. agent가 goal에 도착하면 뒤에서부터 풀면서, 밀려나 있던 끝난 agent를 goal로 돌려보낸다</>],
                     ]}/>
                 </>}
             />
@@ -226,7 +226,7 @@ for each unfinished r (by subgraph priority, then lowest index):         # Alg 8
         v ← next cell of p
         if v ∈ q: ROTATE(cycle of q)       # every agent on it steps forward     # Alg 6
         else if not PUSH(r, v): SWAP(r, occupant(v))   # exchange at a junction   # Alg 4/5
-        append v to the trail q
+        append v to the path q
     r is finished; unwind q: send displaced finished agents home; if such a
     goal is occupied, its occupant becomes the next r
 PUSH(r, v): if v is occupied, clear_vertex(v) without moving finished agents;
@@ -255,7 +255,7 @@ SWAP(r, s): candidates = degree ≥ 3 vertices of r's subgraph in BFS-dequeue or
                         finished agent. On a graph that is a single cycle (a polygon) the path also avoids the cells of
                         finished agents. On other graphs the path may run through them, and swap or rotate deals with
                         them.</li>
-                    <li>The trail <InlineMath math="q"/> records the walked cells. If the next step lands on a cell in q,
+                    <li>The path <InlineMath math="q"/> records the walked cells. If the next step lands on a cell in q,
                         ROTATE advances the agents on that cycle. If the cycle has an empty cell, the agents
                         shift one after another starting there. If it is full, one agent is pushed off the cycle,
                         swapped with the one behind it, and the push is undone after the shift.</li>
@@ -280,7 +280,7 @@ SWAP(r, s): candidates = degree ≥ 3 vertices of r's subgraph in BFS-dequeue or
                         것들 중 index가 가장 작은 agent를 고른다. 할당되지 않은 agent는 마지막이다. push는 끝난 agent를
                         움직이지 않는다. 그래프가 cycle 하나로만 된 polygon이면 경로도 끝난 agent의 셀을 피한다. 그 밖의
                         그래프에서는 경로가 그 셀을 지날 수 있고, 이때는 swap이나 rotate로 처리한다.</li>
-                    <li>trail <InlineMath math="q"/>에는 지나온 셀이 기록된다. 다음 스텝이 q에 있는 셀이면 ROTATE가 그
+                    <li>경로 <InlineMath math="q"/>에는 지나온 셀이 기록된다. 다음 스텝이 q에 있는 셀이면 ROTATE가 그
                         cycle의 agent들을 전진시킨다. cycle에 빈 셀이 있으면 거기서부터 차례로 한 칸씩 옮긴다. 가득
                         차 있으면 agent 하나를 cycle 밖으로 밀어내고 바로 뒤의 agent와 swap한 다음, 나머지를 옮기고 밀어낸
                         이동을 되돌린다.</li>

@@ -21,7 +21,7 @@ agent on its goal at once):
   some other agent's path occupies v at any step in [τ, min(β, ℓ_j)] (a secured cell
   stays poison until its reservation visibly ends) or swaps with a fully-secured move.
   No valid walk → copeStuck: pin waits to α and report invalid. Register the whole
-  extension at once but SECURE it step by step; securing step t forces anyone parked
+  extension at once but SECURE it step by step; securing step t forces anyone
   on that cell (retroactively, one step per inheritance call) out of it first. A failed
   inheritance retracts the unsecured suffix and replans from the last secured step.
 * Visibility is by secured length ℓ_j, not registration: a candidate step at τ only
@@ -151,7 +151,7 @@ class Winpibt(MultiAgentPlanner):
             for j, i in enumerate(order):
                 if sim.ell[i] <= t:  # path not yet registered beyond the current step (line 7)
                     alpha = t + w if j == 0 else min(t + w, kappa)
-                    self._winpibt(sim, i, alpha)  # top-level call — its verdict ends here
+                    self._winpibt(sim, i, alpha)  # top-level call — its result is not used
                 kappa = sim.ell[i] if j == 0 else min(kappa, sim.ell[i])
             t += 1
 
@@ -200,7 +200,7 @@ class Winpibt(MultiAgentPlanner):
 
     def _winpibt(self, sim: _Sim, i: int, alpha: int) -> bool:
         """The paper's Algorithm 1. Extend agent i's provisional path to step alpha;
-        secure the new steps one at a time, forcing anyone parked on a secured cell
+        secure the new steps one at a time, forcing anyone located on a secured cell
         out of it (retroactive inheritance). Invalid → copeStuck (pin waits to alpha)
         and report invalid so the reserving agent backtracks."""
         sim.calls += 1
@@ -227,13 +227,13 @@ class Winpibt(MultiAgentPlanner):
         while t <= alpha:
             v = sim.paths[i][t]
             sim.ell[i] = t  # the secured step becomes visible right now, not before
-            # lines 12-14 (retroactive): anyone parked on v with ℓ_j < t-1 extends one
+            # lines 12-14 (retroactive): anyone located on v with ℓ_j < t-1 extends one
             # step at a time until their path ends past t-1 or off v — return ignored.
             j = self._target(sim, v, t - 1)
             while j is not None:
                 self._winpibt(sim, j, sim.ell[j] + 1)
                 j = self._target(sim, v, t - 1)
-            # lines 15-26 (the PIBT core): the occupant parked exactly at step t-1
+            # lines 15-26 (the PIBT core): the occupant that is exactly at step t-1
             # inherits and must vacate by t; failure backtracks this call's extension.
             j = self._target(sim, v, t)
             if j is not None:
@@ -254,7 +254,7 @@ class Winpibt(MultiAgentPlanner):
             if v == sim.goals[i] and t < alpha:
                 # Hard mode with a fixed goal (the paper's classical-MAPF framing: leaving
                 # g_i re-issues task {g_i}): from the secured arrival onward the tail is
-                # re-planned FROM the goal, so the agent parks there as soon as waiting
+                # re-planned FROM the goal, so the agent stays there as soon as waiting
                 # is disentangled instead of wandering on to β. This replan can never fail:
                 # every reservation still visible at step t ends by step t, so plain waits
                 # on the goal from t + 1 onward are disentangled by construction.

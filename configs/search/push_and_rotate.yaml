@@ -3,8 +3,8 @@
 # vertices sit within distance m−2), agents are assigned to subgraphs by start AND goal (a mismatch is
 # an infeasible instance, reported), priority relations come from the subgraph tree, and solve
 # walks each agent along a static BFS path with generalized push/swap primitives — rotating (cycling
-# every rider on a trail cycle one step forward) when the walker's next step lands on a resolving
-# agent's still-open trail. No tunable parameters by design: parameter-free IS the algorithm, and every
+# every agent on a cycle of the path q one step forward) when the moving agent's next step lands on a resolving
+# agent's still-open path q. No tunable parameters by design: parameter-free IS the algorithm, and every
 # choice it must still make (neighbor order, row-major vertex scans, BFS enqueue-order tie-breaks,
 # first-clearable-vertex selection) is pinned deterministically in code for cross-language parity.
 algorithm: push_and_rotate

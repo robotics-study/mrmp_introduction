@@ -1,4 +1,4 @@
-# dRRT (Solovey, Salzman & Halperin 2016): the implicit-roadmap pole. Each robot gets
+# dRRT (Solovey, Salzman & Halperin 2016): RRT on an implicitly represented roadmap. Each robot gets
 # its OWN PRM over the continuous free space of the same raster — start and goal are
 # always vertices, then n rejection samples per robot, k-nearest edges — and the
 # composite roadmap is their TENSOR product (every joint edge moves EVERY robot). The
