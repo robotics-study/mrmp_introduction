@@ -13,12 +13,12 @@ import cppHeader from "../../../../../cpp/include/mrmp/decentralized/winpibt.hpp
 import cppImpl from "../../../../../cpp/src/decentralized/winpibt.cpp?raw";
 
 // 라이브 sandbox의 엔진 — 모듈 상수여야 identity가 안정적이라 SandboxScene이 map/agents/window
-// 변경에만 재실행한다. 파라미터는 창 w(칩으로 1→2→3 순환)과 정직한 budget max_steps 둘.
+// 변경에만 재실행한다. 파라미터는 window w(칩으로 1→2→3 순환)과 budget max_steps 둘.
 const runLive = (map: GridMap, tasks: Array<[Cell, Cell]>, _vmax: number[], win: number): TraceEvent[] =>
     runWinpibt(map, tasks, {window: win, max_steps: 500})
 
-// 시나리오 preset — cell 좌표는 데모/parity와 동일한 좌표계다. 창 칩 기본값은 2 (저장소 config의
-// 기본값과 동일): pocket01_swap에서 이 값이 칼날이다 (w ≤ 2 성공, w ≥ 3 정직한 교착).
+// 시나리오 preset — cell 좌표는 데모/parity와 동일한 좌표계다. window 칩 기본값은 2 (저장소 config의
+// 기본값과 동일): pocket01_swap에서 이 값이 칼날이다 (w ≤ 2 성공, w ≥ 3 교착).
 const PRESETS: ScenarioPreset[] = [
     {name: "open01_cross", map: "open01", window: 2, agents: [[[10, 1], [10, 17]], [[1, 9], [18, 9]]]},
     {name: "open01_swap", map: "open01", window: 2, agents: [[[10, 2], [10, 16]], [[10, 16], [10, 2]]]},
@@ -45,7 +45,7 @@ const Winpibt = () => {
             <T
                 en={<p>
                     PIBT looks one step ahead. An agent reacts only when another agent already wants its cell, so it may wait or
-                    detour where a little foresight would have avoided it. winPIBT (Okumura, Tamura and Défago, IJCAI-20 MAPF
+                    detour that planning a few steps ahead would have avoided. winPIBT (Okumura, Tamura and Défago, IJCAI-20 MAPF
                     workshop) extends PIBT with a time window. Each agent keeps a provisional path{" "}
                     <InlineMath math="\Pi_i"/> and extends it up to{" "}
                     <InlineMath math="w"/> steps ahead. The new steps are secured one by one in priority order, and an agent may
@@ -56,17 +56,17 @@ const Winpibt = () => {
                 </p>}
                 ko={<p>
                     PIBT는 한 스텝 앞만 본다. 다른 agent가 자기 셀을 요구할 때에야 반응하므로, 조금만 미리 알았다면 피할 수 있었던
-                    대기나 우회가 생긴다. winPIBT(Okumura, Tamura, Défago, IJCAI-20 MAPF workshop)는 PIBT에 시간 창을 더한
-                    알고리즘이다. 각 agent는 잠정 경로 <InlineMath math="\Pi_i"/>를 두고 최대{" "}
+                    대기나 우회가 생긴다. winPIBT(Okumura, Tamura, Défago, IJCAI-20 MAPF workshop)는 PIBT에 time window를 더한
+                    알고리즘이다. 각 agent는 provisional path <InlineMath math="\Pi_i"/>를 두고 최대{" "}
                     <InlineMath math="w"/>스텝 앞까지 연장한다. 새 스텝은 우선순위 순서로 하나씩 확보하며, 우선순위가 높은
-                    agent보다 더 먼 시각까지 예약할 수는 없다. <InlineMath math="w = 1"/>이면 사실상 PIBT와 같다. 창이 커질수록
-                    경로를 더 멀리까지 미리 고정하므로 prioritized planning에 가까워진다. 창이 크다고 항상 좋은 것은 아니다.{" "}
+                    agent보다 더 먼 시각까지 예약할 수는 없다. <InlineMath math="w = 1"/>이면 사실상 PIBT와 같다. window가 커질수록
+                    경로를 더 멀리까지 미리 고정하므로 prioritized planning에 가까워진다. window가 크다고 항상 좋은 것은 아니다.{" "}
                     <code>pocket01</code>의 맞교환은 <InlineMath math="w \le 2"/>에서 성공하고{" "}
                     <InlineMath math="w \ge 3"/>에서 실패한다.
                 </p>}
             />
 
-            <h2>{t("From Per-Step Negotiation to the Time Window", "스텝별 협상에서 시간 창으로")}</h2>
+            <h2>{t("Priority Inheritance over a Time Window", "Time window로 확장한 priority inheritance")}</h2>
             <T
                 en={<>
                     <p>
@@ -93,10 +93,10 @@ const Winpibt = () => {
                 ko={<>
                     <p>
                         PIBT의 선택은 한 스텝만 유효하다. winPIBT에서 각 agent는 마지막으로 확보한 셀에서 goal까지 경로를 세우고, 그중
-                        새 스텝을 최대 <InlineMath math="w"/>개 등록한다. 등록한 스텝은 하나씩 <em>확보</em>한다. 다른 agent를 제약하는
+                        새 스텝을 최대 <InlineMath math="w"/>개 등록한다. 등록한 스텝은 하나씩 <em>확보(secure)</em>한다. 다른 agent를 제약하는
                         것은 스텝 <InlineMath math="\ell_i"/>까지의 확보된 부분뿐이다. 스텝{" "}
                         <InlineMath math="t"/>를 확보하기 전에는 그 셀에 있는 agent를 먼저 비키게 한다. 방법은 PIBT와 같은
-                        우선순위 상속이다. 점유자의 경로가 더 이른 스텝에서 끝나 있으면 먼저 한 스텝씩 연장시킨다. 스텝{" "}
+                        priority inheritance다. 점유자의 경로가 더 이른 스텝에서 끝나 있으면 먼저 한 스텝씩 연장시킨다. 스텝{" "}
                         <InlineMath math="\tau"/>에 셀 <InlineMath math="v"/>로 들어가는 이동은, 다른 agent{" "}
                         <InlineMath math="j"/>의 확보된 경로가 <InlineMath math="[\tau, \min(\beta, \ell_j)]"/> 중 어느 스텝에서든{" "}
                         <InlineMath math="v"/>를 점유하거나 두 agent가 셀을 맞바꾸게 되면 허용되지 않는다.
@@ -105,7 +105,7 @@ const Winpibt = () => {
                         우선순위가 가장 높은 agent는 경로를 <InlineMath math="t + w"/>까지 연장한다. 나머지는{" "}
                         <InlineMath math="\kappa"/>까지만 연장할 수 있다. <InlineMath math="\kappa"/>는 우선순위가 더 높은 agent들이
                         확보한 길이 중 최솟값이다. 이 제한 덕분에 우선순위가 낮은 agent가 높은 agent의 미래 셀을 미리 막지 못한다.
-                        창이 크면 우선순위가 가장 높은 agent가 다른 agent보다 먼저 경로의 상당 부분을 고정하므로 prioritized
+                        window가 크면 우선순위가 가장 높은 agent가 다른 agent보다 먼저 경로의 상당 부분을 고정하므로 prioritized
                         planning과 비슷해진다. 나머지 agent는 그 경로를 피해야 하고, prioritized planning에서 보던 실패가 다시
                         나타날 수 있다.
                     </p>
@@ -147,28 +147,28 @@ const Winpibt = () => {
                 ko={<>
                     <ul>
                         <li>
-                            <strong>창 크기의 영향.</strong> <code>open01_cross</code>는 conflict가 없어 어떤 창에서도 비용이 33이다.{" "}
+                            <strong>window 크기의 영향.</strong> <code>open01_cross</code>는 conflict가 없어 어떤 window에서도 비용이 33이다.{" "}
                             <code>open01_swap</code>의 비용은 <InlineMath math="w = 1, 2, 3"/>에서 모두 30이지만 makespan은{" "}
                             <InlineMath math="w = 2"/>에서 17에서 16으로 줄어든다. agent 1이 마주 오는 agent를 한 스텝 일찍 알아채고
                             기다리지 않고 비키기 때문이다. <code>pocket01_swap</code>은 <InlineMath math="w \le 2"/>에서 비용 10으로
-                            풀리고, 그보다 큰 창에서는 교착한다. <code>maze01_two</code>의 비용은{" "}
+                            풀리고, 그보다 큰 window에서는 deadlock에 빠진다. <code>maze01_two</code>의 비용은{" "}
                             <InlineMath math="w \le 2"/>에서 66이고 <InlineMath math="w = 3"/>에서 70으로 늘어난다.
                         </li>
                         <li>
                             <strong>호출 수는 줄지만 호출 하나가 무거워진다.</strong> 한 번의 호출로 경로를 여러 스텝 연장할 수 있다.{" "}
                             <InlineMath math="w = 2"/>일 때 <code>pocket01_swap</code>에서 호출은 9번이고, PIBT의 결정은 14번이다.
-                            대신 호출 안에서 시공간 A*를 돌릴 수 있어 한 번에 하는 일이 더 많다. <code>expanded_nodes</code>는 호출
+                            대신 호출 안에서 space-time A*를 돌릴 수 있어 한 번에 하는 일이 더 많다. <code>expanded_nodes</code>는 호출
                             횟수만 세고 이 탐색은 포함하지 않는다.
                         </li>
                         <li>
-                            <strong>완전성이 아니라 reachability를 보장한다.</strong> 논문의 정리 4.3에 따르면, 인접한 빈 셀의 모든
-                            쌍이 길이 3 이상의 simple cycle에 속하고 창이 유한하면 모든 agent가 유한한 시간 안에 goal에 도달한다.
+                            <strong>completeness가 아니라 reachability를 보장한다.</strong> 논문의 정리 4.3에 따르면, 인접한 빈 셀의 모든
+                            쌍이 길이 3 이상의 simple cycle에 속하고 window가 유한하면 모든 agent가 유한한 시간 안에 goal에 도달한다.
                             PIBT와 마찬가지로 모두가 동시에 goal에 있게 된다는 뜻은 아니다. <code>tee01</code>과{" "}
-                            <code>corridor01</code>은 이 조건을 만족하지 않으며, 시험한 모든 창에서 정면 맞교환에 실패한다. budget
+                            <code>corridor01</code>은 이 조건을 만족하지 않으며, 시험한 모든 window에서 정면 맞교환에 실패한다. budget
                             소진이 해가 없다는 증명은 아니다.
                         </li>
                         <li>
-                            <strong>파라미터.</strong> 창 <InlineMath math="w"/>와 step budget 두 개다. 논문이 정하지 않은{" "}
+                            <strong>파라미터.</strong> window <InlineMath math="w"/>와 step budget 두 개다. 논문이 정하지 않은{" "}
                             <InlineMath math="\varepsilon_i"/> 값과 이상 경로(ideal path)의 계산 방법은 코드에서 고정했다.
                         </li>
                     </ul>
@@ -198,19 +198,19 @@ const Winpibt = () => {
                 ko={<>
                     <p>
                         절차는 논문의 알고리즘 1과 2를 따른다. 우선순위는 PIBT와 같은 방식으로 갱신한다. 각 라운드에서 agent들은
-                        우선순위가 높은 순서로 잠정 경로를 연장한다.
+                        우선순위가 높은 순서로 provisional path를 연장한다.
                     </p>
                     <BlockMath math="\varepsilon_i = \frac{k - 1 - i}{k}, \qquad p_i[t] = \begin{cases} \varepsilon_i & \pi_i[t] = g_i \\ p_i[t-1] + 1 & \text{그 외} \end{cases}"/>
                     <Terms items={[
                         ["\\varepsilon_i,\\ k", <>agent i의 기본 우선순위와 agent 수</>],
                         ["p_i[t],\\ \\pi_i[t],\\ g_i", <>스텝 t에서 agent i의 우선순위와 셀, 그리고 그 goal</>],
-                        ["\\Pi_i,\\ \\ell_i", <>agent i의 잠정 경로와, 그중 마지막으로 확보한 스텝. <InlineMath math="\ell_i"/> 이후의 스텝은 아직 정해지지 않았다</>],
+                        ["\\Pi_i,\\ \\ell_i", <>agent i의 provisional path와, 그중 마지막으로 확보한 스텝. <InlineMath math="\ell_i"/> 이후의 스텝은 아직 정해지지 않았다</>],
                         ["\\alpha = \\min(t + w, \\kappa)", <>이번 라운드에 경로를 연장할 목표 스텝. κ는 우선순위가 더 높은 agent들이 확보한 길이 중 최솟값이다. 우선순위가 가장 높은 agent는 α = t + w를 쓴다</>],
                         ["\\beta", <>경로를 세울 때 고려하는 마지막 스텝. α와 모든 agent의 마지막 등록 스텝 중 최댓값이며, 호출이 시작될 때 고정한다</>],
                     ]}/>
                     <p>
-                        이상 경로는 goal까지의 BFS 최단 경로에 goal에서의 대기를 이어 붙인 것이다. 이 경로가 다른 agent의 확보된
-                        경로와 충돌하면 (셀, 스텝) 상태 위의 시공간 A*로 다른 경로를 찾는다.
+                        ideal path는 goal까지의 BFS 최단 경로에 goal에서의 대기를 이어 붙인 것이다. 이 경로가 다른 agent의 확보된
+                        경로와 충돌하면 (셀, 스텝) 상태 위의 space-time A*로 다른 경로를 찾는다.
                     </p>
                 </>}
             />
@@ -261,9 +261,9 @@ while some agent is not on its goal and the budget holds:
                 </ol>}
                 ko={<ol>
                     <li>우선순위를 갱신하고, 스텝 t 이후를 아직 확보하지 않은 agent들이 높은 순서로 경로를 연장한다. 우선순위가
-                        가장 높은 agent는 창 전체를 쓸 수 있고, 나머지는 κ로 제한된다.</li>
-                    <li>호출은 스텝 β까지의 이상 경로를 세운다. BFS 경로를 먼저 시도하고, 그 경로가 확보된 경로와 충돌할 때만
-                        시공간 탐색을 쓴다.</li>
+                        가장 높은 agent는 window 전체를 쓸 수 있고, 나머지는 κ로 제한된다.</li>
+                    <li>호출은 스텝 β까지의 ideal path를 세운다. BFS 경로를 먼저 시도하고, 그 경로가 확보된 경로와 충돌할 때만
+                        space-time 탐색을 쓴다.</li>
                     <li>새 스텝은 한꺼번에 등록하지만, 다른 agent는 확보된 스텝만 고려한다. 확보된 경로가 나중에 지나갈 셀에도
                         들어갈 수 없다. 곧 지나갈 agent의 앞을 막고 서는 일을 피하기 위해서다.</li>
                     <li>스텝 t를 확정하려면 그 셀이 비어야 한다. t − 1보다 일찍 그 셀에서 경로가 끝난 agent는 시각을 따라잡거나 셀을
@@ -274,7 +274,7 @@ while some agent is not on its goal and the budget holds:
                 </ol>}
             />
 
-            <h2>{t("What It Guarantees, What It Cannot", "보장하는 것, 못 하는 것")}</h2>
+            <h2>{t("Guarantees and Limitations", "보장과 한계")}</h2>
             <T
                 en={<p>
                     The guarantee has the same form as for PIBT. If every pair of adjacent free cells lies on a simple cycle of
@@ -286,13 +286,13 @@ while some agent is not on its goal and the budget holds:
                 </p>}
                 ko={<p>
                     보장의 형태는 PIBT와 같다. 인접한 빈 셀의 모든 쌍이 길이 3 이상의 simple cycle에 속하고(논문은 이런 그래프를{" "}
-                    <em>dodgeable</em>이라 부른다) 창이 유한하면, 모든 agent가 언젠가 한 번은 goal에 도달한다. 모두가 동시에
-                    goal에 있는 것은 보장하지 않으므로, 이 구현은 step budget에서도 멈춘다. 이 조건을 벗어나면 창 크기에 따라
-                    결과가 달라진다. <code>pocket01_swap</code>에서 <InlineMath math="w \ge 3"/>이면 agent 1이 주머니 입구에 닿기
-                    전에 agent 0이 입구를 지나는 통로까지 예약해 버려 두 agent가 교착한다.
+                    <em>dodgeable</em>이라 부른다) window가 유한하면, 모든 agent가 언젠가 한 번은 goal에 도달한다. 모두가 동시에
+                    goal에 있는 것은 보장하지 않으므로, 이 구현은 step budget에서도 멈춘다. 이 조건을 벗어나면 window 크기에 따라
+                    결과가 달라진다. <code>pocket01_swap</code>에서 <InlineMath math="w \ge 3"/>이면 agent 1이 pocket 입구에 닿기
+                    전에 agent 0이 입구를 지나는 통로까지 예약해 버려 두 agent가 deadlock에 빠진다.
                 </p>}
             />
-            <Proof title={t("Theorem 4.3 (reachability with a finite window), outline", "정리 4.3 (유한한 창에서의 reachability) 개요")}>
+            <Proof title={t("Theorem 4.3 (reachability with a finite window), outline", "정리 4.3 (유한한 window에서의 reachability) 개요")}>
                 <T
                     en={<ol>
                         <li>An agent that has not reached its goal yet has a higher priority than every agent that has already
@@ -310,7 +310,7 @@ while some agent is not on its goal and the budget holds:
                         <li>아직 goal에 도달한 적이 없는 agent는 이미 도달한 적이 있는 모든 agent보다 우선순위가 높다. 따라서 그런
                             agent 중 하나가 전체에서 가장 높은 우선순위를 갖는다.</li>
                         <li>그때부터 다른 agent는 <InlineMath math="\kappa"/> 때문에 이 agent가 확보한 시각보다 더 멀리 경로를 연장할
-                            수 없다. 그전에 이루어진 예약은 창이 유한하므로 유한하고, 유한한 스텝 뒤에는 이 agent를 제약하지
+                            수 없다. 그전에 이루어진 예약은 window가 유한하므로 유한하고, 유한한 스텝 뒤에는 이 agent를 제약하지
                             않는다.</li>
                         <li>그러면 dodgeable 그래프에서 이 agent는 원하는 경로로 이동할 수 있다(논문의 보조정리 4.2). 이유는 PIBT의
                             보조정리 1과 같다. 점유자가 cycle을 따라 항상 자리를 비켜 줄 수 있기 때문이다. 이 agent는 최단 경로를
@@ -336,23 +336,23 @@ while some agent is not on its goal and the budget holds:
                     and 70 at <InlineMath math="w = 3"/>.
                 </p>}
                 ko={<p>
-                    아래 sandbox는 이 planner를 브라우저에서 실행한다. 칩을 누르면 창이{" "}
+                    아래 sandbox는 이 planner를 브라우저에서 실행한다. 칩을 누르면 window가{" "}
                     <InlineMath math="w = 1 \to 2 \to 3"/>으로 바뀐다. <code>pocket01_swap</code>에서{" "}
                     <InlineMath math="w = 2"/>이면 agent 1이 (0,4)로 비켜 agent 0을 보낸 뒤 통로로 돌아온다. 이동은 PIBT와 같은 4 +
-                    6 = 10번이다. <InlineMath math="w = 3"/>이면 agent 0이 (1,2), (1,3), (1,4)를 한꺼번에 확보한다. 주머니로 가는
-                    길목인 (1,4)에 agent 1이 들어갈 수 없게 되어 교착한다. <code>open01_swap</code>의 비용은 세 창에서 모두 30이고,
+                    6 = 10번이다. <InlineMath math="w = 3"/>이면 agent 0이 (1,2), (1,3), (1,4)를 한꺼번에 확보한다. pocket으로 가는
+                    길목인 (1,4)에 agent 1이 들어갈 수 없게 되어 deadlock에 빠진다. <code>open01_swap</code>의 비용은 세 window에서 모두 30이고,
                     makespan은 <InlineMath math="w = 1"/>에서 17, <InlineMath math="w = 2"/>에서 16이다.{" "}
-                    <code>open01_cross</code>는 어떤 창에서도 같다. <code>tee01_head_on</code>과 <code>corridor01_head_on</code>은
-                    어떤 창에서도 교착한다. <code>maze01_two</code>는 <InlineMath math="w = 2"/>에서 호출 35번으로 비용 66이고(PIBT의
+                    <code>open01_cross</code>는 어떤 window에서도 같다. <code>tee01_head_on</code>과 <code>corridor01_head_on</code>은
+                    어떤 window에서도 deadlock에 빠진다. <code>maze01_two</code>는 <InlineMath math="w = 2"/>에서 호출 35번으로 비용 66이고(PIBT의
                     결정은 66번이다), <InlineMath math="w = 3"/>에서는 비용이 70으로 늘어난다.
                 </p>}
             />
             <Sandbox label={t(
                 "Live winpibt sandbox. Draw walls, drag endpoints or add agents to re-plan and replay. The chip changes the window w",
-                "라이브 winpibt sandbox. 벽을 그리거나 endpoint를 끌거나 agent를 추가하면 다시 계획하고 재생한다. 칩으로 창 w를 바꾼다",
+                "라이브 winpibt sandbox. 벽을 그리거나 endpoint를 끌거나 agent를 추가하면 다시 계획하고 재생한다. 칩으로 window w를 바꾼다",
             )} windowHint={{
-                en: "Planning window w. Each agent reserves up to w steps ahead (w = 1 behaves like PIBT)",
-                ko: "계획 창 w. 각 agent가 최대 w스텝 앞까지 예약한다 (w = 1이면 PIBT처럼 동작한다)",
+                en: "Time window w. Each agent reserves up to w steps ahead (w = 1 behaves like PIBT)",
+                ko: "Time window w. 각 agent가 최대 w스텝 앞까지 예약한다 (w = 1이면 PIBT처럼 동작한다)",
             }} presets={PRESETS} run={runLive}/>
 
             <h2>Implementation</h2>
@@ -365,7 +365,7 @@ while some agent is not on its goal and the budget holds:
                     counts calls of <code>winpibt</code>. The code below is the repository source.
                 </p>}
                 ko={<p>
-                    Python과 C++로 구현했고, 위 sandbox는 TypeScript 버전을 실행한다. 셋 모두 기본 우선순위, BFS 경로, 시공간 탐색의
+                    Python과 C++로 구현했고, 위 sandbox는 TypeScript 버전을 실행한다. 셋 모두 기본 우선순위, BFS 경로, space-time 탐색의
                     tie-break가 같아서 같은 시나리오에서 같은 trace를 낸다. 경로에는 makespan까지 모든 스텝의 셀을 기록하고, 대기는
                     같은 셀을 반복해 나타낸다. <code>sum_of_costs</code>는 PIBT 페이지처럼 대기를 뺀 이동만 세고,{" "}
                     <code>expanded_nodes</code>는 <code>winpibt</code> 호출 횟수를 센다. 아래 코드는 저장소의 실제 소스다.

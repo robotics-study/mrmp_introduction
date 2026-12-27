@@ -131,7 +131,7 @@ class PushAndSwap(MultiAgentPlanner):
         goals = [t.goal for t in tasks]
         # The paper's assignment is injective by definition (unique starts AND
         # unique targets) and every involved cell must be passable. A violating
-        # input is not an instance of this problem — report it honestly, no plan.
+        # input is not an instance of this problem — report it with no plan.
         if (
             len(set(starts)) < len(starts)
             or len(set(goals)) < len(goals)
@@ -141,7 +141,7 @@ class PushAndSwap(MultiAgentPlanner):
 
         sim = _Sim(free=free, A=starts, T=goals, Pi=[tuple(starts)])
         # Algorithm 1: agents in index order; PUSH first, SWAP only when pushing
-        # cannot clear the way, honest failure when neither works.
+        # cannot clear the way, failure when neither works.
         for r in range(len(tasks)):
             while sim.A[r] != sim.T[r]:
                 if not self._push(sim, r) and not self._swap(sim, r):
@@ -169,7 +169,7 @@ class PushAndSwap(MultiAgentPlanner):
         )
 
     def _fail(self, recorder: TraceRecorder | None, expanded: int) -> MultiPlanResult:
-        """Honest failure (the prioritized branch's convention): no paths, 0 cost.
+        """Failure (the prioritized branch's convention): no paths, 0 cost.
         BFS expansions counted up to the failure are still reported."""
         if recorder is not None:
             recorder.planning_finished(
@@ -230,7 +230,7 @@ class PushAndSwap(MultiAgentPlanner):
             return True  # vacuously done (defensive — callers loop on A[r] != T[r])
         p_star = self._path(sim, sim.A[r], sim.T[r])
         if p_star is None:
-            return False  # statically unreachable goal -> honest failure upstream
+            return False  # statically unreachable goal -> failure upstream
         idx = 1
         while sim.A[r] != sim.T[r]:
             # r stands on p_star[idx-1] != T[r] == p_star[-1], so the next cell exists.
@@ -404,7 +404,7 @@ class PushAndSwap(MultiAgentPlanner):
     def _resolve(self, sim: _Sim, r: int, s: int) -> bool:
         """The swapped-away agent s was already at its goal (T[s] in U). Paper cases
         1 and 2: push/swap r until it vacates T[s], then send s home the same way.
-        A failing swap here invalidates the original swap — honest failure."""
+        A failing swap here invalidates the original swap — failure."""
         while sim.A[r] == sim.T[s]:
             if not self._push(sim, r) and not self._swap(sim, r):
                 return False

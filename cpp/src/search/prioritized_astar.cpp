@@ -64,7 +64,7 @@ core::MultiPlanResult PrioritizedAStar::plan(const DiscreteSpace& space,
     if (!path.has_value()) {
       // A later agent boxed in by earlier paths fails the whole plan. The trace
       // keeps every expansion and the earlier agents' path_found events; metrics
-      // report the failure honestly (0 cost).
+      // report the failure (0 cost).
       if (recorder != nullptr) {
         recorder->planning_finished(false, {{"expanded_nodes", static_cast<double>(expanded)},
                                             {"makespan", 0.0},
@@ -137,7 +137,7 @@ std::pair<std::optional<std::vector<Cell>>, int> PrioritizedAStar::plan_one(
     ++n;
     if (recorder != nullptr)
       recorder->node_expanded(cur.cell, static_cast<double>(cur.t), agent, cur.t);
-    // Popping the goal is not enough: under stay-at-goal semantics the finished
+    // Popping the goal is not enough: under stay-at-target semantics the finished
     // agent occupies its goal forever, so the pop is accepted only when no earlier
     // path visits the goal at any step >= t.
     bool guard = true;

@@ -273,7 +273,7 @@ bool PushAndSwap::resolve(Sim& sim, int r, int s) const {
 }
 
 core::MultiPlanResult PushAndSwap::fail(core::TraceRecorder* recorder, int expanded) const {
-  // Honest failure (the prioritized branch's convention): no paths, 0 cost. BFS
+  // Failure (the prioritized branch's convention): no paths, 0 cost. BFS
   // expansions counted up to the failure are still reported.
   if (recorder != nullptr) {
     recorder->planning_finished(false, {{"expanded_nodes", static_cast<double>(expanded)},
@@ -298,7 +298,7 @@ core::MultiPlanResult PushAndSwap::plan(const DiscreteSpace& space,
   }
   // The paper's assignment is injective by definition (unique starts AND unique
   // targets) and every involved cell must be passable. A violating input is not an
-  // instance of this problem — report it honestly, no plan.
+  // instance of this problem — report it with no plan.
   {
     std::set<Cell> s_starts(starts.begin(), starts.end());
     std::set<Cell> s_goals(goals.begin(), goals.end());
@@ -312,7 +312,7 @@ core::MultiPlanResult PushAndSwap::plan(const DiscreteSpace& space,
   sim.pi.push_back(starts);
 
   // Algorithm 1: agents in index order; PUSH first, SWAP only when pushing cannot
-  // clear the way, honest failure when neither works.
+  // clear the way, failure when neither works.
   for (size_t r = 0; r < tasks.size(); ++r) {
     while (!(sim.A[static_cast<size_t>(r)] == sim.T[static_cast<size_t>(r)])) {
       if (!push(sim, static_cast<int>(r)) && !swap(sim, static_cast<int>(r))) {

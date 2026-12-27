@@ -3,7 +3,7 @@ bias/coordinate/pick draws after — is part of the algorithm's identity), valid
 collision-free joint paths on both disc scenarios, ANYTIME MONOTONICITY (a longer
 budget never costs more: growth + rewiring only improve the incumbent), the same
 instance verdicts as dRRT (a start/goal disc overlapping an obstacle cell, or two
-discs overlapping at BOTH starts or BOTH goals — zero expansions), and an honest
+discs overlapping at BOTH starts or BOTH goals — zero expansions), and a
 budget failure that is NOT a verdict (the roadmap's component never reaches the
 goal vertex; more samples might change that).
 
@@ -168,7 +168,7 @@ def test_unreachable_goal_is_a_budget_failure_not_a_verdict(tmp_path: Path) -> N
     # The wall separates start from goal for the single agent — but free_point
     # holds at both endpoints, so this is NOT an instance verdict: every roadmap
     # edge crossing the wall is segment_blocked, the tree grows on the start's
-    # side and the goal vertex never enters T. Honest "no solution found within
+    # side and the goal vertex never enters T. "No solution found within
     # budget" — with a grown tree (expanded_nodes > 0). The all-inf H argument
     # also runs here: every guided pick resolves to its lowest-index neighbor.
     planner = DrrtStar(_with_params(tmp_path, samples_per_robot=8, max_iterations=20))

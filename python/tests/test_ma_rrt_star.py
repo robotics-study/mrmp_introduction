@@ -1,13 +1,13 @@
 """MA-RRT*: seeded determinism (the PRNG is part of the algorithm's identity),
 valid conflict-free joint paths on every scenario the sampler can solve within
-budget, honest sub-optimality where finite budgets cannot converge, honest
+budget, sub-optimality where finite budgets cannot converge,
 failure when the budget dies before the goal tuple becomes a tree vertex, and
 the trace shape of tree growth (joint-state node_expanded without agent/t).
 
 The search branch proves 66/33/30 are the optima on these scenarios; MA-RRT*
 may only match or exceed them. Matching is convergence (open01_cross's lower
 bound is tight, so its first solution is already optimal); exceeding is the
-honest price of sampling under a finite iteration budget."""
+price of sampling under a finite iteration budget."""
 
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ from mrmp.sampling import MaRrtStar
 
 
 def _occ(path: list[Cell], t: int) -> Cell:
-    """Stay-at-goal occupancy of a finished path (same rule as the planner)."""
+    """Stay-at-target occupancy of a finished path (same rule as the planner)."""
     return path[t] if t < len(path) else path[-1]
 
 
@@ -125,7 +125,7 @@ def test_open01_swap_solves_honestly_suboptimally() -> None:
     # Head-on swap: greedy walks collide head-on, so the tree must grow through
     # intermediate joint states before any chain reaches the goal tuple. The
     # search branch proves 30 is optimal; a seeded sampler at its default budget
-    # lands above it — the honest price of sampling with a finite iteration
+    # lands above it — the price of sampling with a finite iteration
     # budget (asymptotic optimality is a limit statement, not a budget one).
     grid, tasks = _scenario("open01_swap")
     result = MaRrtStar(config("ma_rrt_star")).plan(grid, tasks)
@@ -136,7 +136,7 @@ def test_open01_swap_solves_honestly_suboptimally() -> None:
 
 def test_maze01_two_finds_a_corridor_pass_by() -> None:
     # The corridor swap the search branch solves at cost 66: MA-RRT* finds A
-    # pass-by solution within budget on the default seed (the paper's own honest
+    # pass-by solution within budget on the default seed (the paper's own
     # finding is that sampling scales worse in tight mazes — the cost here sits
     # far above the coupled optimum, and that is the point of the branch).
     grid, tasks = _scenario("maze01_two")
@@ -162,7 +162,7 @@ def test_walled_off_goal_fails_honestly_on_budget() -> None:
 
 def test_duplicate_start_fails_immediately() -> None:
     # Two agents on one cell at t=0 is no joint state at all — the tree never
-    # grows past a root that cannot exist (same honest verdict as the search side).
+    # grows past a root that cannot exist (same verdict as the search side).
     planner = MaRrtStar(config("ma_rrt_star"))
     grid = grid_from(["..", ".."])
     tasks = [AgentTask((0, 0), (1, 1)), AgentTask((0, 0), (1, 0))]

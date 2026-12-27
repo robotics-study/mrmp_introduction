@@ -131,7 +131,7 @@ TEST(PushAndRotate, AlreadyAtGoalIsVacuouslyDone) {
 TEST(PushAndRotate, DuplicateAssignmentIsNotAnInstance) {
   // The paper's assignment is injective by definition (unique starts AND unique
   // targets). A violating input is not an instance of this problem at all — the
-  // planner reports it honestly instead of running on a contradiction.
+  // planner reports it instead of running on a contradiction.
   search::PushAndRotate planner(config());
   auto grid = test::make_grid({"..", ".."});
   std::vector<core::AgentTask> tasks{{core::Cell{0, 0}, core::Cell{1, 1}},
@@ -196,7 +196,7 @@ TEST(PushAndRotate, HeadOnCorridorSwapIsHonestlyUnsolvable) {
 
 TEST(PushAndRotate, Tee01HeadOnIsTheCompletenessBoundary) {
   // The SAME head-on swap on the SAME corridor with one junction cell added at
-  // (1,3): Push and Swap has no 2x2 block and fails honestly; Push and Rotate's
+  // (1,3): Push and Swap has no 2x2 block and fails; Push and Rotate's
   // exchange fires on the degree-3 vertex and solves it at 8 + 8 = 16 moves.
   ScenarioSetup s = scenario("tee01_head_on");
   core::MultiPlanResult r = search::PushAndRotate(config()).plan(s.grid, s.tasks, nullptr);

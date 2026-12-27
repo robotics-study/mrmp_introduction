@@ -116,7 +116,7 @@ bool Winpibt::winpibt(Sim& sim, int i, int alpha) const {
       // re-issues task {g_i}): from the secured arrival onward the tail is re-planned
       // FROM the goal, so the agent parks there as soon as waiting is disentangled
       // instead of wandering on to β. This replan can never fail (the docstring argues
-      // why; the assert keeps the argument honest).
+      // why; the assert checks the argument).
       std::optional<std::vector<Cell>> replan = ideal_path(sim, i, t, beta);
       assert(replan.has_value());
       for (int s = 1; s <= alpha - t; ++s) {
@@ -264,7 +264,7 @@ bool Winpibt::valid_step(const Sim& sim, int i, const Cell& v1, const Cell& v2, 
 }
 
 core::MultiPlanResult Winpibt::fail(core::TraceRecorder* recorder, int calls) const {
-  // Honest failure (the branch's convention): no paths emitted, the decision count up
+  // Failure (the branch's convention): no paths emitted, the decision count up
   // to the budget is still reported.
   if (recorder != nullptr) {
     recorder->planning_finished(false, {{"expanded_nodes", static_cast<double>(calls)},
@@ -289,7 +289,7 @@ core::MultiPlanResult Winpibt::plan(const DiscreteSpace& space,
   }
   // The paper's instance is well-formed by definition (unique starts AND unique goals on
   // passable cells). A violating input is not an instance of this problem — report it
-  // honestly, no plan.
+  // with no plan.
   {
     std::set<Cell> s_starts(starts.begin(), starts.end());
     std::set<Cell> s_goals(goals.begin(), goals.end());
@@ -327,7 +327,7 @@ core::MultiPlanResult Winpibt::plan(const DiscreteSpace& space,
   };
   while (!all_at_goal()) {
     if (t >= max_steps) {
-      // Honest budget exhaustion — not a proof of unsolvability.
+      // Budget exhaustion — not a proof of unsolvability.
       return fail(recorder, sim.calls);
     }
     // Priority update (Algorithm 2 line 3): on goal → reset to ε; travelling → +1.

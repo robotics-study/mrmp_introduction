@@ -16,7 +16,7 @@ const REPO = "https://github.com/robotics-study/mrmp_introduction"
 
 // 라이브 sandbox의 엔진 — 모듈 상수여야 identity가 안정적이라 SandboxScene이
 // map/agents 변경에만 재실행한다. 파라미터는 저장소의 configs/sampling/drrt.yaml
-// 기본값과 동일: seed 42, robot당 40 rejection sample, fanout k = 6, round 예산 9.
+// 기본값과 동일: seed 42, robot당 40 rejection sample, fanout k = 6, round budget 9.
 // disc 반지름도 시나리오와 같은 0.2 (핸들 드래그의 셀 스냅은 그대로고, runLive가
 // cellToWorld로 세계 좌표로 바꾼다 — 데모/parity와 동일한 좌표계).
 const RADIUS = 0.2
@@ -63,19 +63,19 @@ const Drrt = () => {
                     with a graph and explores that graph with samples.
                 </p>}
                 ko={<p>
-                    MA-RRT*는 joint 공간을 직접 탐색하고, sRRT는 개별 policy로 차원을 낮춘다. Solovey, Salzman,
+                    MA-RRT*는 joint 공간을 직접 탐색하고, sRRT는 individual policy로 차원을 낮춘다. Solovey, Salzman,
                     Halperin은 continuous configuration space를 직접 탐색하지 않는다. robot마다 PRM을 하나씩 만들고
                     그 <em>tensor product</em>를 composite roadmap으로 삼는다. 이 graph는 크기가 지수적이라 명시적으로
                     구성하지 않고 <em>implicit</em>하게 둔다. vertex는 collision-free placement tuple이고, edge는 모든
                     robot이 동시에 움직이는 이동이다. 이 graph 위에서 RRT로 경로를 찾기 때문에 이름이 discrete RRT다.
-                    표본은 여전히 joint 공간의 점이고, NEAREST는 트리에서 가장 가까운 vertex를 찾는다. 그러면 direction
-                    oracle이 그 vertex의 이웃 중 표본 방향에 가장 가까운 것을 알려준다. 앞서 본 sampling 기법 중
-                    MA-RRT*는 격자 위에서 joint 상태를 샘플링하고, sRRT는 필요한 곳에서만 차원을 올린다. dRRT는 연속
-                    공간을 graph로 근사한 뒤 그 graph를 표본으로 탐색한다.
+                    sample은 여전히 joint 공간의 점이고, NEAREST는 트리에서 가장 가까운 vertex를 찾는다. 그러면 direction
+                    oracle이 그 vertex의 이웃 중 sample 방향에 가장 가까운 것을 알려준다. 앞서 본 sampling 기법 중
+                    MA-RRT*는 격자 위에서 joint 상태를 sampling하고, sRRT는 필요한 곳에서만 차원을 올린다. dRRT는 연속
+                    공간을 graph로 근사한 뒤 그 graph를 sample로 탐색한다.
                 </p>}
             />
 
-            <h2>{t("From Joint Trees to Implicit Roadmaps", "joint 트리에서 implicit roadmap으로")}</h2>
+            <h2>{t("The Implicit Composite Roadmap", "Implicit composite roadmap")}</h2>
             <T
                 en={<>
                     <p>
@@ -96,7 +96,7 @@ const Drrt = () => {
                     <BlockMath math="(C, C') \in E \iff \forall i: (v_i, v'_i) \in E_i \;\wedge\; \forall i \neq j:\ \mathrm{dist}\big((v_i \to v'_i), (v_j \to v'_j)\big) \ge r_i + r_j"/>
                     <Terms items={[
                         ["G_i = (V_i, E_i)", <>the individual PRM of robot <InlineMath math="i"/>. A vertex is a placement whose disc does not strictly overlap an obstacle cell; start and goal are always the first two vertices</>],
-                        ["k", <>fanout of the individual roadmap. Each vertex is tried against its k nearest vertices (ties go to the lower insertion index)</>],
+                        ["k", <>number of nearest neighbors in the individual roadmap. Each vertex is tried against its k nearest vertices (ties go to the lower insertion index)</>],
                         ["C = (v_1, \\dots, v_m)", <>a vertex of the composite roadmap, that is, a pairwise collision-free placement tuple. The root <InlineMath math="S=(s_1,\dots,s_m)"/> and the goal <InlineMath math="T=(t_1,\dots,t_m)"/> are vertices too</>],
                         ["\\mathrm{dist}((v_i \\to v'_i), (v_j \\to v'_j))", <>minimum center-to-center distance while robot <InlineMath math="i"/> moves from <InlineMath math="v_i"/> to <InlineMath math="v'_i"/> and robot <InlineMath math="j"/> simultaneously moves from <InlineMath math="v_j"/> to <InlineMath math="v'_j"/>. The relative motion is itself a segment, so the distance is computed without discretizing time</>],
                     ]}/>
@@ -120,8 +120,8 @@ const Drrt = () => {
                         distance between the two simultaneous motions must not drop below{" "}
                         <InlineMath math="r_i + r_j"/>. The oracle alone rarely reaches the goal tuple itself, so a
                         separate <em>local connector</em> handles the last part. It uses the prioritized scheme of van
-                        den Berg et al. Each robot gets a hop-shortest path on its own roadmap from its current vertex
-                        to its goal. Priorities follow from whose path crosses whose parked disc. If the priority graph
+                        den Berg et al. Each robot gets a fewest-edge path on its own roadmap from its current vertex
+                        to its goal. Priorities follow from which path crosses the disc of a robot that is standing still. If the priority graph
                         is acyclic, the robots move one at a time in that order. The paper also tried M* with a bounded
                         degree of coupling as the connector and reported that this ordering scheme was considerably
                         more efficient.
@@ -144,14 +144,14 @@ const Drrt = () => {
                     <BlockMath math="(C, C') \in E \iff \forall i: (v_i, v'_i) \in E_i \;\wedge\; \forall i \neq j:\ \mathrm{dist}\big((v_i \to v'_i), (v_j \to v'_j)\big) \ge r_i + r_j"/>
                     <Terms items={[
                         ["G_i = (V_i, E_i)", <>robot <InlineMath math="i"/>의 개별 PRM. vertex는 disc가 obstacle 셀과 겹치지 않는(strict overlap 기준) placement이고 start와 goal이 항상 처음 두 vertex다</>],
-                        ["k", <>개별 roadmap의 fanout. 각 vertex에서 가장 가까운 vertex k개까지 연결을 시도한다(동률은 낮은 삽입 index)</>],
+                        ["k", <>개별 roadmap에서 쓰는 nearest neighbor의 수. 각 vertex에서 가장 가까운 vertex k개까지 연결을 시도한다(동률은 낮은 삽입 index)</>],
                         ["C = (v_1, \\dots, v_m)", <>composite roadmap의 vertex, 즉 pairwise collision-free placement tuple. root <InlineMath math="S=(s_1,\dots,s_m)"/>와 goal <InlineMath math="T=(t_1,\dots,t_m)"/>도 vertex다</>],
                         ["\\mathrm{dist}((v_i \\to v'_i), (v_j \\to v'_j))", <>robot <InlineMath math="i"/>가 <InlineMath math="v_i"/>에서 <InlineMath math="v'_i"/>으로, 동시에 robot <InlineMath math="j"/>가 <InlineMath math="v_j"/>에서 <InlineMath math="v'_j"/>으로 움직일 때 중심 간 최소 거리. 상대 운동도 선분이므로 시간을 이산화하지 않고 계산한다</>],
                     ]}/>
                     <p>
                         이 graph는 구성 규칙으로만 존재하므로 이웃을 열거할 수 없고, 일반적인 graph 탐색도 쓸 수 없다. 열거를
                         대신하는 것이 <em>direction oracle</em> <InlineMath math="O_D"/>다. joint vertex{" "}
-                        <InlineMath math="C = (c_1, \dots, c_m)"/>과 표본 <InlineMath math="q"/>를 받으면, robot마다{" "}
+                        <InlineMath math="C = (c_1, \dots, c_m)"/>과 sample <InlineMath math="q"/>를 받으면, robot마다{" "}
                         <InlineMath math="c_i"/>의 이웃 중 <InlineMath math="q_i"/> 방향에 가장 가까운 것을 고른다. 논문은
                         이를 각도가 가장 작은 이웃으로 정의한다. 구현에서는 동치인 cosine 최댓값으로 고른다. 인접 목록을
                         오름차순으로 훑으며 strict 비교를 하므로 동률이면 삽입 index가 낮은 쪽이 남는다.
@@ -159,15 +159,15 @@ const Drrt = () => {
                     <BlockMath math="\begin{gathered} O_D(C, q) = \big(O_D(c_1, q_1),\ \dots,\ O_D(c_m, q_m)\big), \\[6pt] O_D(c_i, q_i) = \arg\max_{v \in N(c_i)} \cos\angle\big(\rho(c_i, q_i),\ \rho(c_i, v)\big) \end{gathered}"/>
                     <Terms items={[
                         ["\\rho(v, v')", <><InlineMath math="v"/>에서 시작해 <InlineMath math="v'"/>을 지나는 ray. oracle은 두 ray 사이의 각도로 이웃의 순위를 매긴다</>],
-                        ["N(c_i)", <>개별 roadmap에서 vertex <InlineMath math="c_i"/>의 이웃 목록(오름차순). 이웃이 없는 robot이 하나라도 있으면 <InlineMath math="O_D = \varnothing"/>이고 표본은 무시된다</>],
+                        ["N(c_i)", <>개별 roadmap에서 vertex <InlineMath math="c_i"/>의 이웃 목록(오름차순). 이웃이 없는 robot이 하나라도 있으면 <InlineMath math="O_D = \varnothing"/>이고 sample은 무시된다</>],
                     ]}/>
                     <p>
                         후보 tuple은 tensor edge가 유효할 때만 트리에 들어간다. 모든 pair에 대해 동시에 움직이는 두 robot의
                         거리가 <InlineMath math="r_i + r_j"/> 아래로 내려가지 않아야 한다. oracle만으로 goal tuple 자체에
                         도달하는 일은 드물어서, 마지막 구간은 별도의 <em>local connector</em>가 맡는다. 여기에는 van den Berg
-                        등의 우선순위 기법을 쓴다. 각 robot은 자기 roadmap에서 현재 vertex부터 goal까지의 hop-최단 경로를
+                        등의 우선순위 기법을 쓴다. 각 robot은 자기 roadmap에서 현재 vertex부터 goal까지의 edge 수가 가장 적은 경로를
                         구한다. 누구의 경로가 멈춰 있는 누구의 disc를 지나는지에 따라 우선순위를 정한다. priority graph가
-                        acyclic하면 그 순서대로 한 대씩 움직인다. 논문은 결합 정도를 제한한 M*도 connector로 실험했는데, 이
+                        acyclic하면 그 순서대로 한 대씩 움직인다. 논문은 coupling 정도를 제한한 M*도 connector로 실험했는데, 이
                         순서 결정 방식이 훨씬 효율적이었다고 보고한다.
                     </p>
                 </>}
@@ -206,7 +206,7 @@ const Drrt = () => {
                             connect attempt with <InlineMath math="K = i"/> candidates. Doubling removes the need to
                             choose an iteration count. The individual roadmaps do have parameters. Each one takes{" "}
                             <InlineMath math="n"/> samples over the map extent by rejection sampling, which discards
-                            any sample whose disc overlaps an obstacle, and uses fanout <InlineMath math="k"/>. All
+                            any sample whose disc overlaps an obstacle, and connects each vertex to its <InlineMath math="k"/> nearest neighbors. All
                             ties go to the lower insertion index, so the same seed always gives the same tree.
                         </li>
                     </ul>
@@ -218,7 +218,7 @@ const Drrt = () => {
                             composite roadmap <InlineMath math="G"/>가 connected이고 vertex들이 general position에 있으면,
                             시간이 충분할 때 높은 확률로 <InlineMath math="G"/>의 모든 vertex가 드러난다. 따라서 composite
                             roadmap이 연결된 instance는 결국 풀린다. asymptotic optimality는 다음 페이지에서 다루는 후속
-                            연구 dRRT*(Shome et al.)에서 얻는다. 여기서 예산 소진은 “예산 안에서 해를 찾지 못했다”는
+                            연구 dRRT*(Shome et al.)에서 얻는다. 여기서 budget 소진은 “budget 안에서 해를 찾지 못했다”는
                             뜻이지 “unsolvable”이라는 뜻이 아니다. 계획을 시작하기 전에 불가능으로 판정하는 경우는 둘이다.
                             하나는 start나 goal의 disc가 obstacle 셀과 겹치는 경우다. 다른 하나는 start끼리 또는 goal끼리
                             disc가 겹치는 경우로, 유효한 초기 또는 최종 configuration이 존재하지 않는다. 한 robot의 start가
@@ -228,18 +228,18 @@ const Drrt = () => {
                         <li>
                             <strong>Tree edge에서는 모든 robot이 결합된다.</strong> tensor edge는 모든 robot을 동시에
                             움직이므로 tree 단계에는 대기가 없다. robot <InlineMath math="m"/>대가 모두 겹침 없이 동시에
-                            움직일 수 있을 때만 표본이 트리를 확장한다. 순차 이동은 connector 안에만 있고, connector는
+                            움직일 수 있을 때만 sample이 트리를 확장한다. 순차 이동은 connector 안에만 있고, connector는
                             priority DAG로 robot의 순서를 정한다. 우선순위에 cycle이 생기면 그 후보는 실패하고{" "}
-                            <InlineMath math="K"/>개 후보 중 다음 것을 시도한다. sRRT는 collision set으로 결합 정도를
-                            조절하지만, dRRT에서는 결합이 고정되어 있고 roadmap에서 드러난 부분만 늘어난다.
+                            <InlineMath math="K"/>개 후보 중 다음 것을 시도한다. sRRT는 collision set으로 coupling 정도를
+                            조절하지만, dRRT에서는 coupling이 고정되어 있고 roadmap에서 드러난 부분만 늘어난다.
                         </li>
                         <li>
                             <strong>반복 스케줄에는 파라미터가 없다.</strong> 논문과 같이 round{" "}
                             <InlineMath math="i"/>에서 expand를 <InlineMath math="N = 2^i"/>번 반복한 뒤{" "}
                             <InlineMath math="K = i"/>개 후보로 connect를 한 번 시도한다. 반복 횟수를 두 배씩 늘리므로 횟수를
                             따로 정하지 않아도 된다. 개별 roadmap에는 파라미터가 있다. 맵 전체 범위에서 rejection sampling으로
-                            표본 <InlineMath math="n"/>개를 뽑고(disc가 obstacle과 겹치는 표본은 버린다) fanout{" "}
-                            <InlineMath math="k"/>로 연결한다. 모든 동률은 낮은 삽입 index로 정하므로 seed가 같으면 트리도 같다.
+                            sample <InlineMath math="n"/>개를 뽑고(disc가 obstacle과 겹치는 sample은 버린다) 각 vertex를{" "}
+                            <InlineMath math="k"/>-nearest neighbors에 연결한다. 모든 동률은 낮은 삽입 index로 정하므로 seed가 같으면 트리도 같다.
                         </li>
                     </ul>
                 </>}
@@ -261,8 +261,8 @@ const Drrt = () => {
                     번 만들고, priority DAG는 connect를 시도할 때마다 만든다. 나머지는 가장 가까운 vertex를 oracle로 확장하는
                     RRT다. 논문은 <InlineMath math="G_i"/>를 만드는 방법, 동률 처리, connector가{" "}
                     <InlineMath math="G_i"/>에서 쓸 경로 같은 몇 가지 세부 사항을 정해 두지 않았다. 아래 단계에서는 이를 모두
-                    정했다. 난수는 seed로 정해지는 하나의 stream에서 나온다. roadmap 표본을 먼저 뽑고(agent 0의 점들, 그다음
-                    agent 1의 점들) 이어서 트리의 joint 표본을 뽑는다.
+                    정했다. 난수는 seed로 정해지는 하나의 stream에서 나온다. roadmap sample을 먼저 뽑고(agent 0의 점들, 그다음
+                    agent 1의 점들) 이어서 트리의 joint sample을 뽑는다.
                 </p>}
             />
             <Pseudocode code={`# G_i: V_i = [s_i, t_i] then n rejection samples over the extent; edges to the k      # 1
@@ -278,8 +278,8 @@ for round i = 1 .. max_rounds:
              ∅ if any robot has no neighbors. accept iff new and VALID: for every   #
              pair i<j the moving-pair distance of both motions ≥ r_i + r_j           #
     for each of K = i tree nodes nearest to T (distance, then insertion index):     # 6
-        π_j ← hop-shortest BFS on G_j from the node's vertex to t_j                 #
-        priority DAG: π_i hits j parked at v_j → i after j; π_i hits j parked        #
+        π_j ← fewest-edge BFS on G_j from the node's vertex to t_j                 #
+        priority DAG: π_i hits j at rest at v_j → i after j; π_i hits j at rest       #
              at its goal t_j → i before j; a cycle fails this candidate              #
     execute in Kahn order (lowest index first among ready): mover walks π one       # 7
         roadmap edge per tick, everyone else waits in place
@@ -310,11 +310,11 @@ success → RETRIEVE PATH: tree chain root→q concatenated per agent, connector
                         pairwise collision-free.</li>
                     <li>CONNECT TO TARGET takes the <InlineMath math="K = i"/> tree nodes nearest to the goal tuple
                         (by distance, then insertion index) and tries the local connector on each until one succeeds.
-                        A robot's path <InlineMath math="\pi_j"/> is a hop-shortest BFS path on its own roadmap.
+                        A robot's path <InlineMath math="\pi_j"/> is a fewest-edge BFS path on its own roadmap.
                         Neighbors are visited in ascending order and the first discovery becomes the parent. The
                         priority rule comes from the paper. If moving along <InlineMath math="\pi_i"/> would hit robot{" "}
-                        <InlineMath math="j"/> parked at its connector-start vertex, i moves after j. If it would hit j
-                        parked at its goal, i moves before j. A cycle fails the candidate and the next one is
+                        <InlineMath math="j"/> standing at its connector-start vertex, i moves after j. If it would hit j
+                        standing at its goal, i moves before j. A cycle fails the candidate and the next one is
                         tried.</li>
                     <li>The robots execute in Kahn topological order, lowest index first among those that are ready.
                         One robot walks one roadmap edge per tick while the others wait.</li>
@@ -324,12 +324,12 @@ success → RETRIEVE PATH: tree chain root→q concatenated per agent, connector
                 </ol>}
                 ko={<ol>
                     <li>개별 roadmap은 트리를 만들기 전에 한 번 만든다. vertex는 start, goal, rejection sample{" "}
-                        <InlineMath math="n"/>개 순으로 넣는다. 표본은 맵 전체 범위에서 균일하게 뽑고 disc가 free인 것만
+                        <InlineMath math="n"/>개 순으로 넣는다. sample은 맵 전체 범위에서 균일하게 뽑고 disc가 free인 것만
                         남긴다. 각 vertex는 Euclidean 거리로 가장 가까운 vertex <InlineMath math="k"/>개와 연결한다(동률은 낮은
                         삽입 index). 선분은 항상 먼저 삽입된 끝점에서 시작해 검사하므로 어느 쪽에서 보든 결과가 같다.</li>
                     <li>트리의 root는 start tuple이고 모든 robot이 자기 vertex 0에 있다. connect는 모든 goal을 모은 joint
                         점까지의 거리로 node의 순위를 매긴다. 이 점에 놓인 node가 있으면 거리 0으로 가장 앞선다.</li>
-                    <li>EXPAND: round <InlineMath math="i"/>에서 joint 표본 <InlineMath math="2^i"/>개를 뽑는다. 표본 하나는
+                    <li>EXPAND: round <InlineMath math="i"/>에서 joint sample <InlineMath math="2^i"/>개를 뽑는다. sample 하나는
                         robot별 좌표쌍의 목록이고, roadmap에 쓴 것과 같은 난수 stream에서 이어서 뽑는다.</li>
                     <li>NEAREST는 좌표를 이어 붙인 벡터의 Euclidean 거리로 트리 전체를 훑는다. 논문에서 말하는{" "}
                         <InlineMath math="\mathbb{R}^d"/>의 nearest neighbor다. 동률이면 먼저 삽입된 node를 고른다.</li>
@@ -340,7 +340,7 @@ success → RETRIEVE PATH: tree chain root→q concatenated per agent, connector
                         받아들인 vertex도 pairwise collision-free가 된다.</li>
                     <li>CONNECT TO TARGET은 goal tuple에 가까운 tree node <InlineMath math="K = i"/>개를 거리, 삽입 index 순으로
                         놓고 성공할 때까지 local connector를 시도한다. robot의 경로 <InlineMath math="\pi_j"/>는 자기 roadmap
-                        위의 hop-최단 BFS 경로다. 이웃은 오름차순으로 방문하고 처음 발견한 쪽이 parent가 된다. 우선순위 규칙은
+                        위의 edge 수가 가장 적은 BFS 경로다. 이웃은 오름차순으로 방문하고 처음 발견한 쪽이 parent가 된다. 우선순위 규칙은
                         논문을 따른다. <InlineMath math="\pi_i"/>를 따라 움직일 때 connector 시작 vertex에 멈춰 있는 robot{" "}
                         <InlineMath math="j"/>와 충돌하면 i는 j보다 나중에 움직인다. goal에 멈춰 있는 j와 충돌하면 i가 j보다 먼저
                         움직인다. cycle이 생기면 그 후보는 실패하고 다음 후보를 시도한다.</li>
@@ -351,7 +351,7 @@ success → RETRIEVE PATH: tree chain root→q concatenated per agent, connector
                 </ol>}
             />
 
-            <h2>{t("What It Guarantees, What It Cannot", "보장하는 것, 못 하는 것")}</h2>
+            <h2>{t("Guarantees and Limitations", "보장과 한계")}</h2>
             <T
                 en={<>
                     <p>
@@ -361,7 +361,7 @@ success → RETRIEVE PATH: tree chain root→q concatenated per agent, connector
                         guarantees is narrower. Every returned plan is valid, meaning no disc ever overlaps another
                         disc or an obstacle. When the budget runs out, it reports only that no solution was found. The
                         roadmap built from <InlineMath math="n"/> samples decides which configurations are reachable at
-                        all. The doubling schedule affects only how long it takes to find them.
+                        all. The number of expand iterations affects only how long it takes to find them.
                     </p>
                 </>}
                 ko={<>
@@ -369,9 +369,9 @@ success → RETRIEVE PATH: tree chain root→q concatenated per agent, connector
                         논문은 Voronoi 논증으로 probabilistic completeness를 증명한다. 이때 <InlineMath math="G"/>의 vertex가
                         general position에 있다고 가정한다. 두 vertex가 같은 점에 놓이지 않고 세 vertex가 한 직선 위에 있지
                         않다는 뜻이다. 이 구현은 round 수에 상한을 두므로 보장하는 범위가 더 좁다. 반환하는 계획은 모두 유효해서
-                        disc가 다른 disc나 obstacle과 겹치는 순간이 없다. 예산이 소진되면 해를 찾지 못했다고만 보고한다. 어떤
-                        configuration에 도달할 수 있는지는 표본 <InlineMath math="n"/>개로 만든 roadmap의 연결성이 결정한다.
-                        doubling 스케줄은 그것을 찾는 데 걸리는 시간에만 영향을 준다.
+                        disc가 다른 disc나 obstacle과 겹치는 순간이 없다. budget이 소진되면 해를 찾지 못했다고만 보고한다. 어떤
+                        configuration에 도달할 수 있는지는 sample <InlineMath math="n"/>개로 만든 roadmap의 연결성이 결정한다.
+                        expand 반복 횟수는 그것을 찾는 데 걸리는 시간에만 영향을 준다.
                     </p>
                 </>}
             />
@@ -460,7 +460,7 @@ success → RETRIEVE PATH: tree chain root→q concatenated per agent, connector
                         <p>
                             <strong>증명 스케치.</strong> 이미 드러난 vertex <InlineMath math="v"/>와 인접하지만 아직 드러나지 않은
                             vertex <InlineMath math="v^*"/>를 잡는다. 단순화를 위해 <InlineMath math="v^*"/>의 이웃 중 드러난 것은{" "}
-                            <InlineMath math="v"/>뿐이라고 하자. 트리가 그 edge를 건너려면 joint 표본이{" "}
+                            <InlineMath math="v"/>뿐이라고 하자. 트리가 그 edge를 건너려면 joint sample이{" "}
                             <InlineMath math="\mathrm{Vor}(v) \cap \mathrm{Vor}'(v, v^*)"/>에 떨어져야 한다. 앞의 집합은 드러난
                             vertex들 사이에서 <InlineMath math="v"/>의 Voronoi cell이고, 여기서 NEAREST가{" "}
                             <InlineMath math="v"/>를 고른다. 뒤의 집합은 <InlineMath math="v"/>에서 이웃들로 향하는 ray의 Voronoi
@@ -468,8 +468,8 @@ success → RETRIEVE PATH: tree chain root→q concatenated per agent, connector
                             <InlineMath math="v^*"/>를 고른다. general position에 의해 앞의 집합은 <InlineMath math="v"/>를 중심으로
                             하는 반지름 <InlineMath math="r > 0"/>인 공을 포함하고, 뒤의 집합은 <InlineMath math="v"/>를 꼭짓점으로
                             하는 입체각 <InlineMath math="\alpha > 0"/>인 cone을 포함한다. cone의 꼭짓점을 중심으로 하는 공은 cone과
-                            양의 measure로 만나므로 교집합의 measure도 양수다. 균일하게 샘플링하면 각 round의{" "}
-                            <InlineMath math="2^i"/>개 표본이 이 영역에 떨어질 확률에는 0보다 큰 하한이 있다. 따라서 그 edge를 끝내
+                            양의 measure로 만나므로 교집합의 measure도 양수다. 균일하게 sampling하면 각 round의{" "}
+                            <InlineMath math="2^i"/>개 sample이 이 영역에 떨어질 확률에는 0보다 큰 하한이 있다. 따라서 그 edge를 끝내
                             건너지 못할 확률은 round 수에 따라 기하급수적으로 줄어든다. 이 논증에 local connector는 필요하지 않다.{" "}
                             <InlineMath math="\blacksquare"/>
                         </p>
@@ -495,7 +495,7 @@ success → RETRIEVE PATH: tree chain root→q concatenated per agent, connector
                     아래 sandbox는 planner를 브라우저에서 직접 실행한다. 두 시나리오 모두 열린 방에 반지름 0.2인 disc robot
                     두 대를 놓는다. <code>open01_cross_discs</code>에서는 두 직선 경로가 직각으로 교차하고,{" "}
                     <code>open01_swap_discs</code>에서는 한 직선 위에서 마주 보고 자리를 바꾼다. 옅은 선은 개별 roadmap으로,
-                    샘플링한 모든 vertex와 충돌 검사를 통과한 모든 edge를 보여준다. 밝은 점은 트리가 드러낸 joint vertex다.
+                    sampling한 모든 vertex와 충돌 검사를 통과한 모든 edge를 보여준다. 밝은 점은 트리가 드러낸 joint vertex다.
                     재생할 때 disc는 실제 반지름으로 그려지고 waypoint 사이는 선형으로 보간된다. 교차 시나리오에서는 두 움직임이
                     겹치는 tensor edge가 거부되고, connector 단계에서는 priority DAG가 누가 먼저 지나갈지 정한다. swap
                     시나리오에서는 서로를 향해 똑바로 움직이면 반드시 충돌하므로 roadmap에 우회로가 있어야 한다. endpoint는

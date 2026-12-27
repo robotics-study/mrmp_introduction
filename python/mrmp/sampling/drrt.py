@@ -64,7 +64,7 @@ Semantics fixed here (identical in C++/TS; paper section per decision):
   LAST move (trailing waits at one's own goal are not motion — same metric as
   every planner here: a step costs 1 unless it is a wait at one's own goal).
 * Termination. Success = the connector succeeded from some tree node. Budget
-  exhausted → honest "no solution found within budget", never "unsolvable" —
+  exhausted → "no solution found within budget", never "unsolvable" —
   dRRT is probabilistically complete, not complete. Instance verdicts that ARE
   final: a start or goal disc overlapping an obstacle cell; two START discs
   overlapping (no valid initial configuration exists at all); two GOAL discs
@@ -341,7 +341,7 @@ class Drrt(ContinuousMultiAgentPlanner):
 
             # Priority DAG. π_i hitting j's parked disc at v_j → i after j; π_i
             # hitting j's goal disc → i before j. Both directions for one pair is
-            # a cycle — the candidate honestly fails.
+            # a cycle — the candidate fails.
             deps: list[set[int]] = [set() for _ in range(m)]  # deps[i]: must move before i
             for i in range(m):
                 for j in range(i + 1, m):

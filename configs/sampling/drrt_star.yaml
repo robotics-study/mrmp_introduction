@@ -77,6 +77,6 @@ params:
       it spends every iteration growing and rewiring T while branch-and-bound prunes
       expansions that cannot beat the incumbent. Generous on purpose: more iterations
       keep pulling the incumbent toward the optimal chain, and they are what dense
-      sandbox play (more discs) draws from before the honest stop. Exhausting the
+      sandbox play (more discs) draws from before the stop. Exhausting the
       budget without ever reaching the goal tuple is "no solution found", never
       "unsolvable".

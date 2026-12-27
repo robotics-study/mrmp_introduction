@@ -1,13 +1,13 @@
 """PIBT: per-timestep priority-inheritance decisions on a grid — simultaneous motion
-with no vertex conflict and no swap by construction, honest deadlock (honest failure)
+with no vertex conflict and no swap by construction, deadlock (failure)
 wherever an edge lies on no cycle, and the pinned determinism of everything the paper
 leaves free (ε = index order, candidate order distance → occupancy → row-major).
 
 The pinned numbers ARE the algorithm: open01_cross shows pure gradient descent with
 yielding (33 moves — the same total the offline planners needed), open01_swap shows
-negotiated yielding hitting the joint optimum 30 that the rigid push/swap primitives
+yielding through priority inheritance hitting the joint optimum 30 that the rigid push/swap primitives
 paid 38 and 36 for, pocket01_swap shows the duck-into-the-pocket yield, and both
-head-on scenarios deadlock honestly — a width-1 corridor edge lies on no cycle, so the
+head-on scenarios deadlock — a width-1 corridor edge lies on no cycle, so the
 blocked agent has nowhere to vacate to (the exact condition Push and Rotate's rotate
 primitive existed to repair; PIBT has no such primitive)."""
 
@@ -33,7 +33,7 @@ def assert_simultaneous(paths: list[list[Cell]], starts: list[Cell], goals: list
     """PIBT emits full-horizon paths: every agent's path spans the whole makespan,
     every step every agent either stays or steps one cell — and across every pair,
     no vertex conflict (same cell at one step) and no swap (pair exchanges cells),
-    which is exactly what inheritance + claim-exclusion make structurally impossible."""
+    which is exactly what inheritance + reservation exclusion make structurally impossible."""
     horizon = len(paths[0]) - 1
     assert all(len(p) == horizon + 1 for p in paths), "paths must span the full horizon"
     for k, path in enumerate(paths):
@@ -98,7 +98,7 @@ def test_already_at_goal_is_vacuously_done() -> None:
 def test_duplicate_assignment_is_not_an_instance() -> None:
     # The paper's instance is well-formed by definition (unique starts AND unique
     # goals on passable cells). A violating input is not an instance of this problem
-    # at all — the planner reports it honestly instead of running on a contradiction.
+    # at all — the planner reports it instead of running on a contradiction.
     planner = Pibt(config("pibt"))
     grid = grid_from(["..", ".."])
     result = planner.plan(grid, [AgentTask((0, 0), (1, 1)), AgentTask((0, 0), (0, 1))])
@@ -139,7 +139,7 @@ def test_open01_swap_yielding_hits_the_joint_optimum() -> None:
 
 
 def test_pocket_yield_makes_the_swap_executable() -> None:
-    # The same head-on swap on a map WITH a pocket: agent 1 inherits the claim and
+    # The same head-on swap on a map WITH a pocket: agent 1 inherits the priority and
     # ducks into (0,4), lets agent 0 pass, then walks out the far side — 4 + 6 = 10
     # moves. The pocket edge lies on a cycle; that is all completeness ever asks for.
     grid, tasks = _scenario("pocket01_swap")
@@ -157,9 +157,9 @@ def test_tee_junction_head_on_deadlocks_honestly() -> None:
     # The SAME coordinates where Push and Rotate's rotate primitive paid 8 + 8 = 16:
     # a single dead-end stub at (0,3). A retreating agent can only vacate into a cell
     # adjacent to the one it holds — when its back is the corridor end, the stub is
-    # not adjacent to where the inheritance chain reaches it, so the claim backtracks
+    # not adjacent to where the inheritance chain reaches it, so the reservation is undone
     # and both agents freeze. The edge on no cycle defeats PIBT exactly where Rotate
-    # had a repair; PIBT has none, and the budget turns deadlock into honest failure.
+    # had a repair; PIBT has none, and the budget turns deadlock into failure.
     planner = Pibt(config("pibt"))
     grid = grid_from(["###.###", "#.....#", "#######"])
     tasks = [AgentTask((1, 1), (1, 5)), AgentTask((1, 5), (1, 1))]
@@ -170,8 +170,8 @@ def test_tee_junction_head_on_deadlocks_honestly() -> None:
 
 def test_head_on_corridor_swap_is_honestly_unsolvable() -> None:
     # One-wide corridor, agents swapping ends: no cell has two free neighbors at all,
-    # so the retreating agent is always cornered against the wall and every claim on
-    # its cell backtracks. Honest failure — a budget exhaustion, never a proof of
+    # so the retreating agent is always cornered against the wall and every reservation on
+    # its cell backtracks. Failure — a budget exhaustion, never a proof of
     # unsolvability (the same convention as CBS's tree budget).
     planner = Pibt(config("pibt"))
     grid = grid_from(["#######", "#.....#", "#######"])
@@ -183,7 +183,7 @@ def test_head_on_corridor_swap_is_honestly_unsolvable() -> None:
 
 def test_budget_exhaustion_is_honest_and_counted(tmp_path: Path) -> None:
     # Same deadlock as the corridor scenario at a tiny budget: failure after exactly
-    # max_steps timesteps × 2 agents = 10 decision invocations, reported honestly.
+    # max_steps timesteps × 2 agents = 10 decision invocations, reported.
     path = write_config(
         tmp_path / "pibt.yaml",
         "pibt",

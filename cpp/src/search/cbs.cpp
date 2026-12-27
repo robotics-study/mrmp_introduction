@@ -160,7 +160,7 @@ core::MultiPlanResult Cbs::plan(const DiscreteSpace& space,
   }
 
   // Queue exhausted before the budget: every branch died on its own constraints —
-  // an honest unsolvability verdict. (Budget exhaustion, by contrast, is only "no
+  // an unsolvability verdict. (Budget exhaustion, by contrast, is only "no
   // solution found within budget" — see the header doc.)
   if (recorder != nullptr) {
     recorder->planning_finished(false, {{"expanded_nodes", static_cast<double>(expanded)},
@@ -207,7 +207,7 @@ std::pair<std::optional<std::vector<Cell>>, int> Cbs::plan_one(
     ++expanded;
     if (recorder != nullptr)
       recorder->node_expanded(cur.cell, static_cast<double>(cur.t), agent, cur.t);
-    // Goal guard: after arrival the agent occupies `goal` forever, so the pop
+    // Goal test: after arrival the agent occupies `goal` forever, so the pop
     // counts only when NO vertex constraint on goal binds at any t' >= t.
     bool guard = true;
     for (const auto& c : constraints) {

@@ -23,7 +23,7 @@ namespace mrmp::search {
 // Semantics fixed here (identical in Python/TS):
 //
 // * A joint state is (c_0, ..., c_{k-1}). An agent whose position equals its
-//   goal is ARRIVED: it pins in place (stay-at-goal semantics made structural —
+//   goal is ARRIVED: it pins in place (stay-at-target semantics made structural —
 //   its only action is the self-loop) and pays nothing further. The step at
 //   which an agent first reaches its goal is that agent's cost, so one joint
 //   step costs 1 per still-unarrived agent — exactly len(path) - 1 of the

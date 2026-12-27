@@ -93,8 +93,8 @@ const SpaceTimeConflict = () => {
     const t = useTr()
     return <CanvasFigure
         label={t(
-            "Two paths that are optimal on their own share one cell. Move the time slider to find the vertex conflict, then resolve it by making one agent wait",
-            "따로 보면 최적인 두 경로가 한 셀에서 겹친다. 시간 슬라이더를 움직여 vertex conflict를 찾고, 한 agent를 기다리게 해서 해결해 보자",
+            "Two paths that are optimal on their own share one cell. The time slider shows the vertex conflict, and the button adds a constraint that makes one agent wait",
+            "따로 보면 최적인 두 경로가 한 셀에서 겹친다. 시간 슬라이더를 움직이면 vertex conflict가 보이고, 버튼을 누르면 한 agent를 기다리게 하는 constraint가 추가된다",
         )}
         tight bodyClassName="w-fit" className="w-full"
         modal={<Scene/>}

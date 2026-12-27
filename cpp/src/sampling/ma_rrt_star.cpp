@@ -63,7 +63,7 @@ core::MultiPlanResult MaRrtStar::plan(const DiscreteSpace& space,
   const size_t k = tasks.size();
 
   // Two agents sharing a cell at t=0 is an unsolvable instance — no
-  // conflict-free joint trajectory can ever separate them (the same honest
+  // conflict-free joint trajectory can ever separate them (the same
   // verdict the coupled searchers give).
   for (size_t i = 0; i < k; ++i) {
     for (size_t j = i + 1; j < k; ++j) {
@@ -297,7 +297,7 @@ core::MultiPlanResult MaRrtStar::plan(const DiscreteSpace& space,
 
   // --- result -----------------------------------------------------------
   if (!goal_found) {
-    // Budget exhausted before the goal tuple ever became a vertex. An honest
+    // Budget exhausted before the goal tuple ever became a vertex. A
     // "no solution found within budget" — MA-RRT* is only probabilistically
     // complete; this is not a verdict on the instance.
     if (recorder != nullptr) {

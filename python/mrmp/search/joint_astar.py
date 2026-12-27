@@ -12,7 +12,7 @@ decoupled and hybrid planners are compared against.
 Semantics fixed here (identical in C++/TS):
 
 * A joint state is ``(c_0, ..., c_{k-1})``. An agent whose position equals its
-  goal is ARRIVED: it pins in place (stay-at-goal semantics made structural —
+  goal is ARRIVED: it pins in place (stay-at-target semantics made structural —
   its only action is the self-loop) and pays nothing further. The step at which
   an agent first reaches its goal is that agent's cost; sum-of-costs therefore
   accumulates one per still-unarrived agent per joint step, exactly matching
@@ -174,7 +174,7 @@ class JointAStar(MultiAgentPlanner):
                 heapq.heappush(frontier, (float(g2) + h(succ), next(counter), succ))
 
         # Frontier exhausted: no joint plan exists (complete search — this is a
-        # verdict on the instance, not on any priority order). Report honestly.
+        # verdict on the instance, not on any priority order). Report.
         if recorder is not None:
             recorder.planning_finished(
                 False,

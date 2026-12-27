@@ -78,7 +78,7 @@ def test_already_at_goal_is_vacuously_done() -> None:
 def test_duplicate_assignment_is_not_an_instance() -> None:
     # The paper's assignment is injective by definition (unique starts AND unique
     # targets). A violating input is not an instance of this problem at all — the
-    # planner reports it honestly instead of running on a contradiction.
+    # planner reports it instead of running on a contradiction.
     planner = PushAndRotate(config("push_and_rotate"))
     grid = grid_from(["..", ".."])
     result = planner.plan(grid, [AgentTask((0, 0), (1, 1)), AgentTask((0, 0), (0, 1))])
@@ -148,7 +148,7 @@ def test_head_on_corridor_swap_is_honestly_unsolvable() -> None:
 
 def test_tee01_head_on_is_the_completeness_boundary() -> None:
     # The SAME head-on swap on the SAME corridor with one junction cell added at
-    # (1,3): Push and Swap has no 2x2 block and fails honestly; Push and Rotate's
+    # (1,3): Push and Swap has no 2x2 block and fails; Push and Rotate's
     # exchange fires on the degree-3 vertex and solves it at 8 + 8 = 16 moves.
     grid, tasks = _scenario("tee01_head_on")
     result = PushAndRotate(config("push_and_rotate")).plan(grid, tasks)

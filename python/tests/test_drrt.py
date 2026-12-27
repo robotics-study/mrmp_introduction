@@ -3,7 +3,7 @@ after — is part of the algorithm's identity), valid collision-free joint paths
 both disc scenarios, and the two FAILURE verdicts dRRT gives — an instant instance
 verdict (a start/goal disc overlapping an obstacle cell, or two discs overlapping at
 BOTH starts or BOTH goals: no valid initial/final configuration exists at all), and an
-honest budget failure that is NOT a verdict (the roadmap's individual component
+budget failure that is NOT a verdict (the roadmap's individual component
 never reaches the goal vertex; more samples might change that, so dRRT can only
 say "no solution found within budget").
 
@@ -155,7 +155,7 @@ def test_unreachable_goal_is_a_budget_failure_not_a_verdict(tmp_path) -> None:
     # The wall separates start from goal for the single agent — but free_point
     # holds at both endpoints, so this is NOT an instance verdict: every roadmap
     # edge crossing the wall is segment_blocked, the tree grows on the start's
-    # side and CONNECT_TO_TARGET never reaches vertex 1. Honest "no solution
+    # side and CONNECT_TO_TARGET never reaches vertex 1. "No solution
     # found within budget" — with a grown tree (expanded_nodes > 0).
     planner = Drrt(_with_params(tmp_path, samples_per_robot=8, max_rounds=2))
     grid = grid_from(["#.#.#"])

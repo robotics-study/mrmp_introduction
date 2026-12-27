@@ -18,7 +18,7 @@ using core::DiscreteSpace;
 namespace {
 
 // Manhattan distance on the lattice — the constraint volume's gauge and the
-// landing test's gauge, always per-axis-summed.
+// next-cell test's gauge, always per-axis-summed.
 int manhattan(const Cell& a, const Cell& b) { return std::abs(a.row - b.row) + std::abs(a.col - b.col); }
 
 // Low-level heap node: f = t + h with g == t, plus the push counter for a stable
@@ -123,7 +123,7 @@ core::MultiPlanResult DbCbs::plan(const DiscreteSpace& space,
 std::pair<std::optional<std::vector<std::vector<core::Cell>>>, int> DbCbs::rung(
     const std::set<Cell>& free, const std::vector<core::AgentTask>& tasks, double delta,
     int max_ct, core::TraceRecorder* recorder) {
-  const int f = static_cast<int>(std::floor(delta));  // lattice slack: <1 -> exact, >=1 that many cells
+  const int f = static_cast<int>(std::floor(delta));  // lattice discontinuity: <1 -> exact, >=1 that many cells
   int expanded = 0;
 
   // Root expansion (the first of the budget): every agent planned unconstrained, in
@@ -245,7 +245,7 @@ std::pair<std::optional<std::vector<core::Cell>>, int> DbCbs::plan_one(
     ++expanded;
     if (recorder != nullptr)
       recorder->node_expanded(cur.cell, static_cast<double>(cur.t), agent, cur.t);
-    // Goal guard: after arrival the agent occupies `goal` forever, so the pop counts
+    // Goal test: after arrival the agent occupies `goal` forever, so the pop counts
     // only when NO constraint binds the goal cell at any t' >= t.
     bool guard = true;
     for (const auto& c : constraints) {
@@ -313,12 +313,12 @@ std::set<std::pair<core::Cell, core::Cell>> DbCbs::successors(const std::set<Cel
   std::set<std::pair<Cell, Cell>> out;
   for (int ur = std::max(-vmax, v.row - 1); ur <= std::min(vmax, v.row + 1); ++ur) {
     for (int uc = std::max(-vmax, v.col - 1); uc <= std::min(vmax, v.col + 1); ++uc) {
-      // Landing cells within Manhattan f of the ideal landing x+u.
+      // Next cells within Manhattan f of the ideal next cell x+u.
       for (int dr = -f; dr <= f; ++dr) {
         for (int dc = -(f - std::abs(dr)); dc <= (f - std::abs(dr)); ++dc) {
           const Cell land{cell.row + ur + dr, cell.col + uc + dc};
           if (!free.count(land)) continue;
-          // Landing states carry any velocity within f of the action.
+          // Next states carry any velocity within f of the action.
           for (int vr = std::max(-vmax, ur - f); vr <= std::min(vmax, ur + f); ++vr) {
             for (int vc = std::max(-vmax, uc - f); vc <= std::min(vmax, uc + f); ++vc) {
               out.insert({land, Cell{vr, vc}});
@@ -333,7 +333,7 @@ std::set<std::pair<core::Cell, core::Cell>> DbCbs::successors(const std::set<Cel
 
 std::set<Cell> DbCbs::reachable(const std::set<Cell>& free, const Cell& start, int reach_r) {
   // Flood fill over the move relation itself: from a reached cell every passable cell
-  // within PER-AXIS distance reach_r = vmax + floor(delta) is one transition's landing
+  // within PER-AXIS distance reach_r = vmax + floor(delta) is one transition
   // away. At floor 0 and vmax 1 that is exactly the 8-neighborhood; wider bounds hop
   // cells (and walls — sampled point robots only ever ARE at sampled endpoints,
   // overflying is legal by construction). The result is a set: flood order never

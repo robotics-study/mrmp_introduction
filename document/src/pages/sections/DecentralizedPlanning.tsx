@@ -2,8 +2,8 @@ import {T, useTr} from "../../libs/i18n";
 import {InlineMath} from "../../components/math/Tex";
 
 // decentralized 갈래 소개 페이지 — 계획이라는 매개체 자체를 버린 자리에서 문제를 다시
-// 세운다. search 갈래가 우선순위 규율을 어떻게 실행 시간의 협상으로 다시 세우는지(PIBT),
-// 그 협상이 시간 축을 따라 일반화되는 곳(winPIBT)에서 무엇이 남고 무엇이 사라지는지 다룬다.
+// 세운다. search 갈래가 우선순위를 어떻게 실행 중에 적용하는지(PIBT),
+// 이를 time window로 일반화한 방법(winPIBT)에서 무엇이 남고 무엇이 사라지는지 다룬다.
 const DecentralizedPlanning = () => {
     const t = useTr()
     return (
@@ -18,11 +18,11 @@ const DecentralizedPlanning = () => {
                 ko={<p>
                     앞 섹션의 알고리즘은 대부분 전체 경로를 먼저 계산하고 그다음에 실행한다. 이 섹션의 알고리즘은 agent가 움직이는
                     동안 결정한다. 매 스텝 각 agent는 다른 agent의 현재 위치와 우선순위를 보고 다음 셀을 고른다. 따라서 이번 스텝에
-                    누가 어디로 가고 누가 비켜야 하는지가 문제가 된다.
+                    어느 agent가 어디로 가고 어느 agent가 비켜야 하는지가 문제가 된다.
                 </p>}
             />
 
-            <h2>{t("The Problem, Rebuilt at the Time Step", "스텝 단위로 본 문제 정의")}</h2>
+            <h2>{t("The Problem at Each Timestep", "스텝 단위의 문제 정의")}</h2>
             <T
                 en={<>
                     <p>
@@ -53,34 +53,34 @@ const DecentralizedPlanning = () => {
                     </p>
                     <p>
                         이런 규칙으로는 풀 수 없는 instance를 가려낼 수 없다. step budget을 다 쓰면 그 안에 해를 찾지 못했다는 것만
-                        알 수 있다. 보장도 완전성보다 약하다. 인접한 빈 셀의 모든 쌍이 어떤 cycle에 속하면 각 agent가 언젠가 goal에
-                        도달하지만, 모두가 동시에 도달한다는 보장은 없다. 트리 모양 맵에서는 agent들이 교착할 수 있다.
+                        알 수 있다. 보장도 completeness보다 약하다. 인접한 빈 셀의 모든 쌍이 어떤 cycle에 속하면 각 agent가 언젠가 goal에
+                        도달하지만, 모두가 동시에 도달한다는 보장은 없다. 트리 모양 맵에서는 agent들이 deadlock에 빠질 수 있다.
                     </p>
                 </>}
             />
 
-            <h2>{t("Why Drop the Plan", "미리 계획하지 않는 이유")}</h2>
+            <h2>{t("Why Not Plan Complete Paths", "전체 경로를 미리 계획하지 않는 이유")}</h2>
             <T
                 en={<p>
                     Planning complete paths is expensive. Joint-space search faces up to{" "}
-                    <InlineMath math="|V|^{k}"/> states, and CBS branches at every conflict. Prioritized planning is cheaper, but it
+                    <InlineMath math="|V|^{k}"/> states, and CBS branches at every conflict. Prioritized planning takes less computation, but it
                     still computes a whole space-time path for each agent, and later agents cannot change the paths already
                     reserved. When only the next step is decided, each agent compares just a few neighboring cells. The cost per
-                    step stays low even with many agents, and the agents can react to changes during execution. The price is
+                    step stays low even with many agents, and the agents can react to changes during execution. This gives up
                     solution quality and completeness. Agents prefer cells closer to their own goals, and no one evaluates the
                     total cost. Where there is no room to step aside, the run may stop making progress.
                 </p>}
                 ko={<p>
                     전체 경로를 계획하는 데는 비용이 많이 든다. joint 공간 탐색은 상태가 최대{" "}
-                    <InlineMath math="|V|^{k}"/>개이고, CBS는 conflict마다 분기한다. 우선순위 계획은 이보다 싸지만 agent마다 시공간
+                    <InlineMath math="|V|^{k}"/>개이고, CBS는 conflict마다 분기한다. prioritized planning은 계산량이 이보다 적지만 agent마다 space-time
                     경로 전체를 계산해야 하고, 뒤의 agent는 이미 예약된 경로를 바꿀 수 없다. 다음 스텝만 정한다면 각 agent는 이웃 셀
                     몇 개만 비교하면 된다. agent가 많아도 스텝당 비용이 낮고, 실행 중의 변화에도 반응할 수 있다. 대신 해의 품질과
-                    완전성을 포기한다. agent는 자기 goal에 가까운 셀을 우선할 뿐 전체 비용은 아무도 계산하지 않는다. 비킬 공간이
+                    completeness를 포기한다. agent는 자기 goal에 가까운 셀을 우선할 뿐 전체 비용은 아무도 계산하지 않는다. 비킬 공간이
                     없는 곳에서는 실행이 더 나아가지 못할 수 있다.
                 </p>}
             />
 
-            <h2>{t("What Survives Without a Plan", "계획 없이 남는 것")}</h2>
+            <h2>{t("Priorities and Distances Instead of Paths", "경로 대신 쓰는 우선순위와 거리")}</h2>
             <T
                 en={<p>
                     The priorities of prioritized planning are still used, but they change during execution. The priority of an
@@ -92,7 +92,7 @@ const DecentralizedPlanning = () => {
                     corridor may be unable to resolve the situation.
                 </p>}
                 ko={<p>
-                    우선순위 계획에서 쓰던 우선순위는 그대로 쓰지만, 실행 중에 값이 바뀐다. 이동 중인 agent의 우선순위는 스텝마다
+                    prioritized planning에서 쓰던 우선순위는 그대로 쓰지만, 실행 중에 값이 바뀐다. 이동 중인 agent의 우선순위는 스텝마다
                     1씩 커지고, goal에 있으면 작은 기본값으로 돌아간다. 그래서 이동 중인 agent가 도착한 agent보다 항상 우선한다.
                     경로 대신 goal까지의 BFS 거리를 쓰며, 거리가 가장 짧은 이웃 셀을 먼저 고려한다. 그 셀에 다른 agent가 있으면 그
                     agent가 우선순위를 상속받아 비켜야 하고, 비킬 수 없으면 선택을 취소한다. Push and Swap의 push에 해당하는
@@ -100,7 +100,7 @@ const DecentralizedPlanning = () => {
                 </p>}
             />
 
-            <h2>{t("What Is Written, and What Comes Next", "이 섹션의 알고리즘")}</h2>
+            <h2>{t("Algorithms in This Section", "이 섹션의 알고리즘")}</h2>
             <T
                 en={<p>
                     This section covers two algorithms. <strong>PIBT</strong> (Priority Inheritance with Backtracking) decides one
@@ -115,9 +115,9 @@ const DecentralizedPlanning = () => {
                     이 섹션에서는 두 알고리즘을 다룬다. <strong>PIBT</strong>(Priority Inheritance with Backtracking)는 위에서
                     설명한 방식으로 한 스텝씩 결정한다. Push and Rotate를 먼저 읽으면 이해하기 쉽다. demo에서 같은
                     맵(<code>open01</code>, <code>pocket01</code>, <code>corridor01</code>)을 쓰므로 결과를 바로 비교할 수 있다.{" "}
-                    <strong>winPIBT</strong>는 여기에 시간 창을 더한 알고리즘이다. 각 agent가 최대{" "}
-                    <InlineMath math="w"/>스텝 앞까지 경로를 예약한다. <InlineMath math="w = 1"/>이면 PIBT처럼 동작하고, 창이
-                    커질수록 우선순위 계획에 가까워진다. 다음 섹션인 kinodynamic planning은 다시 전체 계획을 세우고 속도와 가속도
+                    <strong>winPIBT</strong>는 여기에 time window를 더한 알고리즘이다. 각 agent가 최대{" "}
+                    <InlineMath math="w"/>스텝 앞까지 경로를 예약한다. <InlineMath math="w = 1"/>이면 PIBT처럼 동작하고, window가
+                    커질수록 prioritized planning에 가까워진다. 다음 섹션인 kinodynamic planning은 다시 전체 계획을 세우고 속도와 가속도
                     한계를 더한다.
                 </p>}
             />

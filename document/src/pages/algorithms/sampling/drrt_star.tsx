@@ -17,7 +17,7 @@ const REPO = "https://github.com/robotics-study/mrmp_introduction"
 // 라이브 sandbox의 엔진 — 모듈 상수여야 identity가 안정적이라 SandboxScene이
 // map/agents 변경에만 재실행한다. 파라미터는 저장소의 configs/sampling/drrt_star.yaml
 // 기본값과 동일: seed 42, robot당 120 rejection sample, radius bound의 eta 2.0,
-// goal bias 0.1, expansion 예산 2500. disc 반지름도 시나리오와 같은 0.2 (핸들 드래그의
+// goal bias 0.1, expansion budget 2500. disc 반지름도 시나리오와 같은 0.2 (핸들 드래그의
 // 셀 스냅은 그대로고, runLive가 cellToWorld로 세계 좌표로 바꾼다 — 데모/parity와 동일한 좌표계).
 const RADIUS = 0.2
 
@@ -53,10 +53,10 @@ const DrrtStar = () => {
                     dRRT is probabilistically complete but gives no guarantee on path quality. Its authors left
                     asymptotic optimality as future work, and dRRT* by Shome, Solovey, Dobson, Halperin and Bekris
                     fills that gap. There are two changes. First, the individual roadmaps switch from{" "}
-                    <em>k</em>-nearest fanout to a connection radius <InlineMath math="r(n)"/> set by the sample count,
+                    <em>k</em>-nearest neighbors to a connection radius <InlineMath math="r(n)"/> set by the sample count,
                     so that the optimality theorem applies. Second, the tree search switches from oracle growth plus a
                     local connector to RRT*-style rewiring. Every joint vertex carries a cost-to-come and changes its
-                    parent when a cheaper one appears, and branch-and-bound rejects any expansion that cannot beat the
+                    parent when a lower-cost one appears, and branch-and-bound rejects any expansion that cannot beat the
                     best solution so far (the incumbent). Adjacency lists now include self-loops, so a tensor edge may
                     move only some of the robots while the others wait. The priority-DAG connector of dRRT is no longer
                     needed, and the goal tuple is reached by tree search alone. The oracle is replaced by{" "}
@@ -67,23 +67,23 @@ const DrrtStar = () => {
                 ko={<p>
                     dRRT는 probabilistically complete이지만 경로 품질은 보장하지 않는다. 저자들은 asymptotic optimality를
                     future work로 남겼고, Shome, Solovey, Dobson, Halperin, Bekris의 dRRT*가 이를 해결한다. 바뀐 점은 둘이다.
-                    첫째, 개별 roadmap을 <InlineMath math="k"/>-nearest fanout 대신 표본 수로 정해지는 connection radius{" "}
+                    첫째, 개별 roadmap을 <InlineMath math="k"/>-nearest neighbors 대신 sample 수로 정해지는 connection radius{" "}
                     <InlineMath math="r(n)"/>으로 연결한다. 그래야 최적성 정리를 적용할 수 있다. 둘째, tree 탐색이 oracle
                     확장과 local connector에서 RRT*식 rewiring으로 바뀐다. 모든 joint vertex는 cost-to-come을 갖고, 더 싼
                     parent가 나타나면 parent를 바꾼다. branch-and-bound는 지금까지 찾은 최선의 해(incumbent)보다 나을 수 없는
                     확장을 거부한다. 인접 목록에 self-loop이 들어가므로 tensor edge에서 일부 robot만 움직이고 나머지는 기다릴
                     수 있다. 그래서 dRRT의 priority-DAG connector가 필요 없고, goal tuple에는 tree 탐색만으로 도달한다.
-                    oracle은 <InlineMath math="I_d"/>로 바뀐다. goal-biased 표본이면 모든 robot이 자기 goal까지의 최단경로
+                    oracle은 <InlineMath math="I_d"/>로 바뀐다. goal-biased sample이면 모든 robot이 자기 goal까지의 최단경로
                     길이가 가장 짧은 이웃을 고르고, 아니면 각자 이웃 중 하나를 균일하게 무작위로 고른다.
                 </p>}
             />
 
-            <h2>{t("From Implicit Roadmaps to Asymptotic Optimality", "implicit roadmap에서 점근적 최적성으로")}</h2>
+            <h2>{t("Asymptotic Optimality on the Implicit Roadmap", "Implicit roadmap에서의 asymptotic optimality")}</h2>
             <T
                 en={<>
                     <p>
                         dRRT falls short of optimality for two reasons. Its tree never revises a path once it is found,
-                        and a roadmap with a fixed <InlineMath math="k"/>-nearest fanout does not converge to optimal
+                        and a roadmap with a fixed <InlineMath math="k"/>-nearest neighbor connection does not converge to optimal
                         paths however many samples are added. The roadmap is fixed with the PRM* radius. Robot{" "}
                         <InlineMath math="i"/>'s roadmap <InlineMath math="G_i = (V_i, E_i)"/> now connects every pair of
                         vertices closer than <InlineMath math="r(n)"/>, where <InlineMath math="n"/> is the number of
@@ -131,7 +131,7 @@ const DrrtStar = () => {
                 ko={<>
                     <p>
                         dRRT가 최적이 되지 못하는 이유는 둘이다. 트리가 한번 찾은 경로를 고치지 않고, <InlineMath math="k"/>를
-                        고정한 <InlineMath math="k"/>-nearest roadmap은 표본을 아무리 늘려도 최적 경로로 수렴하지 않는다.
+                        고정한 <InlineMath math="k"/>-nearest roadmap은 sample을 아무리 늘려도 최적 경로로 수렴하지 않는다.
                         roadmap 쪽은 PRM* radius로 해결한다. robot <InlineMath math="i"/>의 roadmap{" "}
                         <InlineMath math="G_i = (V_i, E_i)"/>는 이제 거리가 <InlineMath math="r(n)"/>보다 가까운 모든 vertex 쌍을
                         연결한다. <InlineMath math="n"/>은 robot당 rejection sample 수다. 이 radius의 하한은 논문의 Theorem 1이
@@ -156,7 +156,7 @@ const DrrtStar = () => {
                     <BlockMath math="H_i(v) = \text{shortest-path length on } G_i \text{ from } v \text{ to } t_i"/>
                     <p>
                         <InlineMath math="H_i"/>는 robot마다 goal vertex에서 Dijkstra를 한 번 돌려 미리 계산한다. (논문은 모든
-                        쌍에 대해 Johnson 알고리즘을 제안하지만 여기서는 goal까지의 거리만 쓴다.) goal-biased 표본이면 모든
+                        쌍에 대해 Johnson 알고리즘을 제안하지만 여기서는 goal까지의 거리만 쓴다.) goal-biased sample이면 모든
                         robot이 <InlineMath math="H_i"/>가 가장 작은 이웃으로 이동하고, 아니면 각 robot이 이웃 중 하나를 균일하게
                         무작위로 고른다. 이웃 집합 <InlineMath math="\mathrm{Adj}(v_i, G_i)"/>에는 <InlineMath math="v_i"/> 자신도
                         들어간다. 논문은 그 이유를 “this ensures that it is possible for a robot to stay static during an edge
@@ -168,7 +168,7 @@ const DrrtStar = () => {
                         ["r(n)", <>구현에서 쓰는 connection radius. <InlineMath math="d=2,\ \zeta_2=\pi"/>에서 <InlineMath math="2(1+\eta) \sqrt{\mu(C_f) \log n / (2\pi n)}"/>이다. 두 vertex의 거리가 이보다 strict하게 작고 disc가 쓸고 지나가는 영역이 비어 있으면 edge가 존재한다</>],
                         ["c(v)", <>cost-to-come. 트리 경로 root → v를 따라 잰 robot별 arc length의 합이다. edge weight은 <InlineMath math="w(u,v) = \sum_i \|v_i - u_i\|"/>이다. 비용이 strict하게 줄어들 때만 parent를 바꾸고, 옮겨진 subtree의 비용을 다시 계산한다</>],
                         ["H_i(v)", <>heuristic. robot i의 roadmap에서 v부터 그 robot의 goal vertex까지의 최단경로 길이로, Dijkstra로 미리 계산한다. goal에 도달할 수 없으면 <InlineMath math="+\infty"/>다</>],
-                        ["I_d", <>informed oracle. 표본 좌표가 그 robot의 goal과 같으면 H가 가장 작은 이웃을 고른다(동률은 낮은 index). 아니면 이웃 중 하나를 균일하게 무작위로 고르고, 대기도 선택지에 들어간다</>],
+                        ["I_d", <>informed oracle. sample 좌표가 그 robot의 goal과 같으면 H가 가장 작은 이웃을 고른다(동률은 낮은 index). 아니면 이웃 중 하나를 균일하게 무작위로 고르고, 대기도 선택지에 들어간다</>],
                         ["\\mathrm{Adj}(v_i, G_i)", <><InlineMath math="v_i"/> <em>자신을 포함한</em> 이웃 목록. 이 self-loop 덕분에 tensor edge에서 일부 robot만 움직일 수 있다</>],
                     ]}/>
                 </>}
@@ -228,10 +228,10 @@ const DrrtStar = () => {
                             증명한다. Theorem 1에 따르면 connection radius가 <InlineMath math="r(n) \ge r^*(n)"/>을 만족할 때,
                             implicit tensor roadmap <InlineMath math="\hat{G}"/>는 비용이 robust optimum에 접근하는 경로를 1로
                             수렴하는 확률로 포함한다. Theorem 2에 따르면 online tree 탐색은 그 graph의 최단 경로를 결국 찾는다.
-                            최적 경로의 각 단계가 표본으로 뽑힐 확률이 양수이므로 absorbing Markov chain으로 증명한다. 표본 수를{" "}
+                            최적 경로의 각 단계가 sample로 뽑힐 확률이 양수이므로 absorbing Markov chain으로 증명한다. sample 수를{" "}
                             <InlineMath math="n"/>, 반복 횟수를 <InlineMath math="m"/>이라 하면 둘을 합쳐{" "}
                             <InlineMath math="\lim_{n,m \to \infty} \Pr[\mathrm{cost}(\Sigma(n,m)) \le (1+\epsilon) c^*] = 1"/>을
-                            얻는다. 예산 소진은 “예산 안에서 해를 찾지 못했다”는 뜻이지 “unsolvable”이라는 뜻이 아니다. 계획을
+                            얻는다. budget 소진은 “budget 안에서 해를 찾지 못했다”는 뜻이지 “unsolvable”이라는 뜻이 아니다. 계획을
                             시작하기 전에 불가능으로 판정하는 경우는 dRRT와 같이 둘이다. start나 goal의 disc가 obstacle 셀과 겹치는
                             경우, 그리고 start끼리 또는 goal끼리 disc가 겹치는 경우다. 한 robot의 start가 다른 robot의 goal과 겹치는
                             것은 허용한다. 먼저 있던 robot이 상대가 도착하기 전에 떠날 수 있기 때문이다.
@@ -239,7 +239,7 @@ const DrrtStar = () => {
                         <li>
                             <strong>Anytime이다.</strong> 루프는 첫 해를 찾아도 멈추지 않는다. 반복마다 트리를 키우고 rewire하며,
                             branch-and-bound는 비용이 incumbent를 넘는 candidate를 거부한다. 따라서 20번째 반복의 해는 10번째 반복의
-                            해보다 나쁘지 않다. 반환하는 경로는 예산 안에서 찾은 최선이고 <InlineMath math="\hat{G}"/>의 optimum으로
+                            해보다 나쁘지 않다. 반환하는 경로는 budget 안에서 찾은 최선이고 <InlineMath math="\hat{G}"/>의 optimum으로
                             수렴한다. 논문은 확장 <InlineMath math="n_{it}"/>번마다 해가 있는지 확인하는데, 여기서는{" "}
                             <InlineMath math="n_{it} = 1"/>이다.
                         </li>
@@ -249,14 +249,14 @@ const DrrtStar = () => {
                             <InlineMath math="\sum_i \|\sigma_i\|"/>과 최대 arc length <InlineMath math="\max_i \|\sigma_i\|"/>로
                             평가한다. 둘 다 경로를 따라 움직이는 속도와 무관하므로 재생 화면의 tick은 비용과 관계가 없다. 정리에서
                             말하는 optimum은 <em>robust</em> optimum <InlineMath math="c^*"/>다. 어떤 고정된 clearance{" "}
-                            <InlineMath math="\delta > 0"/>를 유지하는 collision-free 경로들의 비용의 infimum이다. 표본으로 만든 경로는
+                            <InlineMath math="\delta > 0"/>를 유지하는 collision-free 경로들의 비용의 infimum이다. sample로 만든 경로는
                             최적 경로를 근사할 뿐이므로, 그만큼 벗어나도 충돌하지 않으려면 이런 여유가 있어야 한다.
                         </li>
                         <li>
-                            <strong>구현에서 정한 것들.</strong> 표본 수 <InlineMath math="n"/>, <InlineMath math="\eta"/>, goal
-                            bias 비율, 반복 예산은 파라미터다. 모든 동률은 낮은 삽입 index로 정하므로 seed가 같으면 트리도 같다.
+                            <strong>구현에서 정한 것들.</strong> sample 수 <InlineMath math="n"/>, <InlineMath math="\eta"/>, goal
+                            bias 비율, 반복 budget은 파라미터다. 모든 동률은 낮은 삽입 index로 정하므로 seed가 같으면 트리도 같다.
                             논문은 해를 찾은 뒤 focused random sampling(Gammell et al., 2015)도 사용한다. 이 구현에서는 이를 빼고 균일
-                            표본과 branch-and-bound만 쓴다.
+                            sample과 branch-and-bound만 쓴다.
                         </li>
                     </ul>
                 </>}
@@ -276,7 +276,7 @@ const DrrtStar = () => {
                     알고리즘은 루프 하나이고, robot마다 두 가지를 미리 계산해 둔다. 위의 radius로 연결한 roadmap과 heuristic 값의
                     표다. 나머지는 implicit tensor graph 위의 RRT*이고 rewiring, branch-and-bound, goal biasing을 쓴다. 동률 처리처럼
                     논문이 정해 두지 않은 세부 사항도 아래 단계에서 정했다. 난수는 seed로 정해지는 하나의 stream에서 나온다. roadmap
-                    표본을 먼저 뽑고(agent 0의 점들, 그다음 agent 1의 점들) 이어서 트리의 joint 표본을 뽑는다. greedy 반복에서는
+                    sample을 먼저 뽑고(agent 0의 점들, 그다음 agent 1의 점들) 이어서 트리의 joint sample을 뽑는다. greedy 반복에서는
                     난수를 뽑지 않는다.
                 </p>}
             />
@@ -359,7 +359,7 @@ for iteration = 1 .. max_iterations:                                            
                 </ol>}
                 ko={<ol>
                     <li>개별 roadmap은 트리를 만들기 전에 한 번 만든다. vertex는 start, goal, rejection sample{" "}
-                        <InlineMath math="n"/>개 순으로 넣는다. 표본은 맵 전체 범위에서 균일하게 뽑고 disc가 free인 것만 남긴다.
+                        <InlineMath math="n"/>개 순으로 넣는다. sample은 맵 전체 범위에서 균일하게 뽑고 disc가 free인 것만 남긴다.
                         두 vertex의 거리가 <InlineMath math="r(n)"/>보다 strict하게 작고 disc가 쓸고 지나가는 영역이 비어 있으면 edge로
                         연결한다. 인접 목록은 index 오름차순이고 self-loop을 포함하므로 어느 vertex에서든 기다릴 수 있다.</li>
                     <li>robot마다 goal vertex에서 Dijkstra를 한 번 돌려 <InlineMath math="H_i"/>를 구한다. 트리는 root tuple(모든
@@ -367,11 +367,11 @@ for iteration = 1 .. max_iterations:                                            
                         <InlineMath math="V_{last} \leftarrow S"/>이므로 첫 확장부터 greedy다.</li>
                     <li>루프는 정해진 횟수만큼 반복하고, 해를 찾아도 멈추지 않는다.</li>
                     <li><InlineMath math="V_{last}"/>가 비어 있으면 exploration이다. 먼저 난수 하나로 goal bias를 정한다. 값이
-                        goal-sample rate보다 작으면 goal tuple을 joint 표본으로 쓴다. 아니면 agent별 좌표를 뽑고, 이후 각 robot이
-                        무작위 이웃을 뽑는다. <InlineMath math="V_{near}"/>는 좌표를 이어 붙인 벡터의 Euclidean 거리로 표본에 가장
+                        goal-sample rate보다 작으면 goal tuple을 joint sample로 쓴다. 아니면 agent별 좌표를 뽑고, 이후 각 robot이
+                        무작위 이웃을 뽑는다. <InlineMath math="V_{near}"/>는 좌표를 이어 붙인 벡터의 Euclidean 거리로 sample에 가장
                         가까운 tree node이고, 동률이면 먼저 삽입된 것을 고른다. <InlineMath math="V_{last}"/>가 비어 있지 않으면
-                        greedy다. 표본은 goal tuple이고 <InlineMath math="V_{near}"/>는 <InlineMath math="V_{last}"/>다.</li>
-                    <li>Oracle은 robot마다 이웃을 하나 고른다. 표본 좌표가 그 robot의 goal과 같으면 <InlineMath math="H_i"/>가 가장
+                        greedy다. sample은 goal tuple이고 <InlineMath math="V_{near}"/>는 <InlineMath math="V_{last}"/>다.</li>
+                    <li>Oracle은 robot마다 이웃을 하나 고른다. sample 좌표가 그 robot의 goal과 같으면 <InlineMath math="H_i"/>가 가장
                         작은 이웃을 고르고, 동률이면 index가 낮은 쪽을 고른다. 모든 이웃의 <InlineMath math="H_i"/>가 무한대인 경우도
                         동률로 처리한다. 좌표가 goal과 다르면 이웃 중 하나를 균일하게 무작위로 고른다. 이렇게 고른 vertex를 모은 것이
                         candidate joint state <InlineMath math="V_{new}"/>다.</li>
@@ -396,7 +396,7 @@ for iteration = 1 .. max_iterations:                                            
                 </ol>}
             />
 
-            <h2>{t("What It Guarantees, What It Cannot", "보장하는 것, 못 하는 것")}</h2>
+            <h2>{t("Guarantees and Limitations", "보장과 한계")}</h2>
             <T
                 en={<>
                     <p>
@@ -411,16 +411,16 @@ for iteration = 1 .. max_iterations:                                            
                 </>}
                 ko={<>
                     <p>
-                        논문의 보장은 두 정리로 이루어진다. 샘플링한 tensor roadmap이 robust optimum에 수렴하고(Theorem 1), online tree
-                        탐색이 주어진 graph의 최단 경로를 결국 찾는다(Theorem 2). 표본과 반복이 유한한 구현에서는 보장이 더 약하다.
-                        반환하는 계획은 모두 유효해서 disc가 다른 disc나 obstacle과 겹치는 순간이 없다. 예산이 소진되면 해를 찾지
-                        못했다고만 보고한다. 어떤 configuration에 도달할 수 있는지는 표본 <InlineMath math="n"/>개로 만든 roadmap의
-                        연결성이 결정한다. <InlineMath math="\eta"/>는 점근적 하한보다 radius를 크게 잡아 roadmap을 더 촘촘하게
+                        논문의 보장은 두 정리로 이루어진다. sampling한 tensor roadmap이 robust optimum에 수렴하고(Theorem 1), online tree
+                        탐색이 주어진 graph의 최단 경로를 결국 찾는다(Theorem 2). sample과 반복이 유한한 구현에서는 보장이 더 약하다.
+                        반환하는 계획은 모두 유효해서 disc가 다른 disc나 obstacle과 겹치는 순간이 없다. budget이 소진되면 해를 찾지
+                        못했다고만 보고한다. 어떤 configuration에 도달할 수 있는지는 sample <InlineMath math="n"/>개로 만든 roadmap의
+                        연결성이 결정한다. <InlineMath math="\eta"/>는 asymptotic 하한보다 radius를 크게 잡아 roadmap을 더 촘촘하게
                         만든다.
                     </p>
                 </>}
             />
-            <Proof title={t("Theorem 1 (the sampled roadmap converges to the robust optimum)", "정리 1 (샘플된 roadmap이 robust optimum에 수렴한다)")}>
+            <Proof title={t("Theorem 1 (the sampled roadmap converges to the robust optimum)", "정리 1 (sampling된 roadmap이 robust optimum에 수렴한다)")}>
                 <T
                     en={<>
                         <p>
@@ -475,7 +475,7 @@ for iteration = 1 .. max_iterations:                                            
                             <strong>주장.</strong> 어떤 고정된 <InlineMath math="\eta > 0"/>에 대해{" "}
                             <InlineMath math="\gamma = 2(1+\eta) (1/d)^{1/d} (\mu(C_f)/\zeta_d)^{1/d}"/>이고 connection radius가{" "}
                             <InlineMath math="r(n) \ge r^*(n) = \gamma (\log n / n)^{1/d}"/>을 만족한다고 하자. 그러면 모든 고정된{" "}
-                            <InlineMath math="\epsilon > 0"/>에 대해, 샘플링한 tensor roadmap <InlineMath math="\hat{G}"/>는 비용이{" "}
+                            <InlineMath math="\epsilon > 0"/>에 대해, sampling한 tensor roadmap <InlineMath math="\hat{G}"/>는 비용이{" "}
                             <InlineMath math="(1+\epsilon) c^*"/> 이하인 composite 경로를 a.a.s.(asymptotically almost surely) 포함한다.
                             여기서 <InlineMath math="c^*"/>는 robust optimum, 즉 어떤 고정된 clearance{" "}
                             <InlineMath math="\delta > 0"/>를 유지하는 경로들의 비용의 infimum이다.
@@ -556,7 +556,7 @@ for iteration = 1 .. max_iterations:                                            
                             <strong>증명 스케치.</strong> <InlineMath math="\hat{G}"/>의 최적 경로를 이루는 vertex들을{" "}
                             <InlineMath math="v_1, \dots, v_t"/>라 하고 <InlineMath math="v_t"/>를 absorbing state로 둔다. 탐색을 absorbing
                             Markov chain으로 모델링하면, 각 state는 제자리에 머물거나(탐색이 다른 곳을 확장한 경우) 다음 vertex로
-                            넘어간다. exploration 단계에서 전이 <InlineMath math="v_i \to v_{i+1}"/>은 표본이{" "}
+                            넘어간다. exploration 단계에서 전이 <InlineMath math="v_i \to v_{i+1}"/>은 sample이{" "}
                             <InlineMath math="v_i"/>의 Voronoi cell에 떨어져 <InlineMath math="v_i"/>가 nearest node가 되고, 무작위로 고른
                             이웃들이 <InlineMath math="v_{i+1}"/>을 이룰 때 일어난다. 이 cell의 measure는 양수이고 각 robot이 특정 이웃을
                             고를 확률도 양수이므로 전이 확률은 양수다. absorbing Markov chain은 확률 1로 흡수되므로(Grinstead &amp; Snell의
@@ -587,7 +587,7 @@ for iteration = 1 .. max_iterations:                                            
                     아래 sandbox는 planner를 브라우저에서 직접 실행한다. 두 시나리오 모두 열린 방에 반지름 0.2인 disc robot 두 대를
                     놓는다. <code>open01_cross_discs</code>에서는 두 직선 경로가 직각으로 교차하고, <code>open01_swap_discs</code>에서는
                     한 직선 위에서 마주 보고 자리를 바꾼다. 기본 설정에서 arc length의 합은 각각 20.66과 19.00이다. 같은
-                    시나리오에서 dRRT가 반환하는 경로의 arc length 합은 26.89와 29.78이다. 옅은 선은 개별 roadmap으로, 샘플링한 모든
+                    시나리오에서 dRRT가 반환하는 경로의 arc length 합은 26.89와 29.78이다. 옅은 선은 개별 roadmap으로, sampling한 모든
                     vertex와 길이가 <InlineMath math="r(n)"/>보다 짧고 충돌 검사를 통과한 모든 edge를 보여준다. 밝은 점은 트리가
                     드러낸 joint vertex다. 재생할 때 disc는 실제 반지름으로 그려지고 waypoint 사이는 선형으로 보간된다. tensor edge에서
                     한 robot만 움직이고 다른 robot은 기다릴 수 있으므로 순서를 정하는 priority DAG가 필요 없다. 반복을 늘려도 해는
@@ -618,7 +618,7 @@ for iteration = 1 .. max_iterations:                                            
                     판단이 floating-point 계산이다. 언어가 달라도 같은 결과가 나오도록 제곱합과 <InlineMath math="\sqrt{\cdot}"/>를
                     IEEE-754 double에서 정해진 순서로 계산한다. C++ 빌드는 fused multiply-add가 비교 결과를 바꾸지 않도록{" "}
                     <code>-ffp-contract=off</code>로 컴파일한다. robot별 Dijkstra는 heap에서{" "}
-                    <InlineMath math="(distance, index)"/>의 사전순으로 꺼내므로 거리가 같은 vertex의 처리 순서도 정해져 있다. 난수
+                    <InlineMath math="(distance, index)"/>의 lexicographic 순서로 꺼내므로 거리가 같은 vertex의 처리 순서도 정해져 있다. 난수
                     생성기는 MINSTD Lehmer(<InlineMath math="s \leftarrow 16807\, s \bmod (2^{31}-1)"/>,{" "}
                     <InlineMath math="u = s/(2^{31}-1)"/>)이고, 상태 갱신은 64-bit 정수와 JavaScript double 모두에서 오차가 없다.
                 </p>}

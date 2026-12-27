@@ -1,5 +1,5 @@
 """Push and Swap: push-only routing at unconstrained cost, swap-solved head-on
-swaps (and the honest failure where no 2x2 block exists), single-move validity of
+swaps (and the failure where no 2x2 block exists), single-move validity of
 the emitted assignment sequence, and the trace shape of a search-free planner."""
 
 from __future__ import annotations
@@ -74,7 +74,7 @@ def test_already_at_goal_is_vacuously_done() -> None:
 def test_duplicate_assignment_is_not_an_instance() -> None:
     # The paper's assignment is injective by definition (unique starts AND unique
     # targets). A violating input is not an instance of this problem at all — the
-    # planner reports it honestly instead of running on a contradiction.
+    # planner reports it instead of running on a contradiction.
     planner = PushAndSwap(config("push_and_swap"))
     grid = grid_from(["..", ".."])
     result = planner.plan(grid, [AgentTask((0, 0), (1, 1)), AgentTask((0, 0), (0, 1))])
@@ -101,7 +101,7 @@ def test_open01_swap_solved_by_a_real_swap() -> None:
     # Head-on swap on row 10 — the instance prioritized planning cannot solve at
     # any cost. Here agent 1 is chain-pushed off the row and the pair exchanges at
     # a free 2x2 block; the maneuvers cost more than the joint optimum (30):
-    # 18 + 20 = 38 moves total, honestly suboptimal.
+    # 18 + 20 = 38 moves total, suboptimal.
     grid, tasks = _scenario("open01_swap")
     result = PushAndSwap(config("push_and_swap")).plan(grid, tasks)
     assert result.success
@@ -157,7 +157,7 @@ def test_refilled_w2_fails_the_attempt_not_the_planner() -> None:
     # clearing w4 steps its occupant into the just-cleared w2, refilling it. That
     # attempt now fails like any other clear failure (the old code moved into the
     # occupied cell and tripped the move invariant). The planner keeps exploring
-    # candidates and solves: 21 + 16 + 10 = 47 moves, honestly suboptimal.
+    # candidates and solves: 21 + 16 + 10 = 47 moves, suboptimal.
     planner = PushAndSwap(config("push_and_swap"))
     grid = grid_from(["###..##", "#.....#", "#######"])
     tasks = [

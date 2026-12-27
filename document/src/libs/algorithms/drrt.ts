@@ -50,7 +50,7 @@ export function runDrrt(
         });
     };
 
-    // Instance 판정(예산 아님): disc이 obstacle과 겹치는 start/goal은 불가피 instance.
+    // Instance 판정(budget 아님): disc이 obstacle과 겹치는 start/goal은 불가피 instance.
     // pairwise 겹침은 양쪽 끝에서 모두 final — start끼리 겹치면 유효한 초기
     // configuration 자체가 없고, goal끼리 겹치면 두 disc을 동시에 점유하는 최종
     // configuration이 영원히 없다. 남의 goal과 자기 start가 겹치는 건 판정이 아니다 —
@@ -110,7 +110,7 @@ export function runDrrt(
                 if (segmentFree(map, vi[pair[0]], vi[pair[1]], radii[i])) edgeSet.push(pair);
             }
         }
-        // 인접 목록은 정점 index 오름차순 — oracle의 동률 처리가 이 순서를 읽는다.
+        // 인접 목록은 vertex index 오름차순 — oracle의 동률 처리가 이 순서를 읽는다.
         const adjI: number[][] = vi.map(() => [] as number[]);
         edgeSet.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
         for (const [a, b] of edgeSet) {
@@ -149,7 +149,7 @@ export function runDrrt(
     emit({event: "node_expanded", state: flatten(root)});
 
     // O_D: robot마다 인접 목록(오름차순)에서 코사인 argmax — strict > 라 동률은 낮은 index.
-    // 어느 robot이든 이웃이 없으면 O_D = ∅이고 표본은 무시된다.
+    // 어느 robot이든 이웃이 없으면 O_D = ∅이고 sample은 무시된다.
     const oracle = (state: number[], q: Point[]): number[] | null => {
         const candidate: number[] = [];
         for (let i = 0; i < m; i++) {
@@ -311,7 +311,7 @@ export function runDrrt(
     }
 
     if (connectorPaths === null) {
-        // 예산 소진 — "예산 안에서 해를 찾지 못했다"이지 "unsolvable"이 아니다.
+        // budget 소진 — "budget 안에서 해를 찾지 못했다"이지 "unsolvable"이 아니다.
         fail(states.length);
         return events;
     }

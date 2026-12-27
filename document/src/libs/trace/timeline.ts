@@ -12,7 +12,7 @@ import {Cell, Point, TraceEvent} from "./types";
 // 브라우저 재생이 같은 실행으로 읽힌다.
 export const AGENT_COLORS = ["#0d9488", "#c2179b", "#2563eb", "#ca8a04", "#7c3aed", "#e5484d"];
 
-// conflict 마커 색 — 모든 agent hue와 구분되는 빨강 (replay.py와 동일).
+// conflict marker 색 — 모든 agent hue와 구분되는 빨강 (replay.py와 동일).
 export const CONFLICT_COLOR = "#dc2626";
 
 export interface MultiTimeline {
@@ -28,7 +28,7 @@ export interface MultiTimeline {
     timed: boolean;
     // agent별 속도 한계(칸/시간, agent index 순서) — timed 실행 재생의 속도다.
     vmax?: number[];
-    // schedule 재생에 쓰는 안전 마커 거리(칸). MAPF-POST의 params.delta다.
+    // schedule 재생에 쓰는 safety marker 거리(칸). MAPF-POST의 params.delta다.
     delta?: number;
     // joint state 확장은 agent별로 풀어 담는다 — 좌표와 그 agent 인덱스.
     expanded: Array<{step: number; point: Point; agent: number}>;
@@ -37,7 +37,7 @@ export interface MultiTimeline {
     // agent별 timed route(wait 제거 셀)와 각 retained 위치의 도착 시각. step =
     // schedule_found 이벤트 순번.
     schedules: Array<{step: number; agent: number; cells: Cell[]; times: number[]}>;
-    // continuous(dRRT 계열)만: agent별 개별 roadmap(정점 삽입 순서 + 인덱스 쌍 간선).
+    // continuous(dRRT 계열)만: agent별 개별 roadmap(vertex 삽입 순서 + 인덱스 쌍 edge).
     roadmaps: Array<{step: number; agent: number; vertices: Point[]; edges: Array<[number, number]>}>;
     conflicts: Array<{step: number; cells: Cell[]; agents: [number, number]; t: number}>;
     constraints: Array<{step: number; cell: Cell; to?: Cell; agent: number;
@@ -51,10 +51,10 @@ export interface MultiTimeline {
 const asPair = (state?: number[]): Point | null =>
     state && state.length >= 2 ? [state[0], state[1]] : null
 
-// 스케줄을 실행하는 agent의 시각 tau에서의 위치([row, col], 칸 단위). 단위 간선은 양끝에서
-// delta 떨어진 안전 마커 둘로 나뉘고, agent는 세 조각을 각각 등속으로 지난다. 바깥 두 조각은
+// 스케줄을 실행하는 agent의 시각 tau에서의 위치([row, col], 칸 단위). 단위 edge는 양끝에서
+// delta 떨어진 safety marker 둘로 나뉘고, agent는 세 조각을 각각 등속으로 지난다. 바깥 두 조각은
 // vmax로, 가운데 조각은 남은 시간에 맞춰 지난다. 기다리는 agent가 셀 위에 멈춰 있으면 다음
-// agent가 그 셀에 들어올 때 부딪히므로, 대기는 마커 사이에서 느려지는 것으로 나타난다.
+// agent가 그 셀에 들어올 때 부딪히므로, 대기는 marker 사이에서 느려지는 것으로 나타난다.
 export function timedPosition(
     cells: Cell[], times: number[], vmax: number, delta: number, tau: number,
 ): Point {
@@ -117,7 +117,7 @@ export function buildTimeline(events: TraceEvent[]): MultiTimeline {
                     const point = asPair(state)
                     if (point) timeline.expanded.push({step, point, agent: ev.agent})
                 } else {
-                    // joint state 확장: 평면화된 상태에서 agent쌍마다 풀어 낸다.
+                    // joint state 확장: flatten된 상태에서 agent쌍마다 풀어 낸다.
                     for (let k = 0; k + 1 < state.length; k += 2) {
                         timeline.expanded.push({step, point: [state[k], state[k + 1]], agent: k})
                     }

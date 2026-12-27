@@ -120,7 +120,7 @@ class PushAndRotate(MultiAgentPlanner):
         goals = [t.goal for t in tasks]
         # The paper's assignment is injective by definition (unique starts AND unique targets) and
         # every involved cell must be passable. A violating input is not an instance of this
-        # problem — report it honestly, no plan.
+        # problem — report it with no plan.
         if (
             len(set(starts)) < len(starts)
             or len(set(goals)) < len(goals)
@@ -164,7 +164,7 @@ class PushAndRotate(MultiAgentPlanner):
         )
 
     def _fail(self, recorder: TraceRecorder | None, expanded: int) -> MultiPlanResult:
-        """Honest failure (the prioritized branch's convention): no paths, 0 cost. BFS expansions
+        """Failure (the prioritized branch's convention): no paths, 0 cost. BFS expansions
         counted up to the failure are still reported."""
         if recorder is not None:
             recorder.planning_finished(
@@ -495,7 +495,7 @@ class PushAndRotate(MultiAgentPlanner):
             except AssertionError:
                 ok = False
             if not ok:
-                return False  # honest failure propagates out of solve
+                return False  # failure propagates out of solve
             self._cascade(sim, c, vp)  # line 14: everyone forward starting at the new empty cell
             for agent, frm, to in reversed(seg):  # line 15: replay reversed with roles exchanged
                 who = rp_ if agent == r else (r if agent == rp_ else agent)

@@ -40,7 +40,7 @@ export function parseGridMap(json: GridMapJson): GridMap {
 }
 
 // world point → 셀 float 좌표 [row_f, col_f](셀 중심은 반 칸 오프셋). python
-// cell_to_world의 역함수라 discrete 렌더링과 world 렌더링이 같은 픽셀에 착지한다:
+// cell_to_world의 역함수라 discrete 렌더링과 world 렌더링이 같은 픽셀에 놓인다:
 // cell (r,c)의 중심 world 점은 여기에서 정확히 [r+0.5, c+0.5]로 돌아온다.
 export const worldToCellFloat = (map: GridMap, p: Point): [number, number] =>
     [map.height - (p[1] - map.origin[1]) / map.resolution,

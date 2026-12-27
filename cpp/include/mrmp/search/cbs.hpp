@@ -25,7 +25,7 @@ namespace mrmp::search {
 // joint-space search without ever touching |V|^k — agents are coupled only at the
 // exact cell and step where they actually collide.
 //
-// One honest caveat about termination, which is why this planner has a parameter
+// One caveat about termination, which is why this planner has a parameter
 // where its two siblings have none: CBS is OPTIMAL and COMPLETE but only
 // SEMI-decidable. On an unsolvable instance the tree never dies (every branch just
 // pushes the conflict to a later step, forever), so no run can ever WAIT for an
@@ -33,7 +33,7 @@ namespace mrmp::search {
 // empties on its own IS a verdict; hitting the budget is only "no solution found
 // within budget".
 //
-// Semantics fixed here (identical in Python/TS): occupancy is stay-at-goal
+// Semantics fixed here (identical in Python/TS): occupancy is stay-at-target
 // everywhere; a VERTEX conflict at step t means occ_i(t) == occ_j(t); an EDGE
 // conflict at step t means a pair swapped cells across the step (t-1 -> t). Both
 // kinds are keyed by the ARRIVAL step. Edge conflicts/constraints are canonicalized:

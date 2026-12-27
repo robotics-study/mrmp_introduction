@@ -32,7 +32,7 @@ What the window buys and costs, pinned here identically to C++/TS:
   invisible forever. And every windowed instance is satisfiable: parking at your start
   past the horizon always fits, so the constraint tree NEVER empties and no episode
   ever proves unsolvability — unlike plain CBS's semi-decidable tree, this planner has
-  no verdict failure mode, only the honest budget stop. Small w also deadlocks honestly
+  no verdict failure mode, only the budget stop. Small w also deadlocks
   on head-on corridors: every window sees a locally-solvable instance (both agents wait
   past the horizon), agents creep or stall, and the budget expires. When w covers an
   instance's whole horizon the window hides nothing: the single episode IS plain CBS
@@ -155,13 +155,13 @@ class Rhcr(MultiAgentPlanner):
         k = len(tasks)
         executed: list[list[Cell]] = [[s] for s in starts]  # index t = cell at step t
         t_now = 0
-        calls = 0  # every low-level pop across ALL episodes — the honest price of rolling
+        calls = 0  # every low-level pop across ALL episodes — the price of rolling
 
         while True:
             if all(executed[i][t_now] == goals[i] for i in range(k)):
                 return self._finish(executed, goals, t_now, calls, recorder)
             if t_now >= max_steps:
-                # Honest budget exhaustion — and RHCR can never say more: a collision
+                # Budget exhaustion — and RHCR can never say more: a collision
                 # beyond w is invisible forever, so no episode ever proves unsolvability.
                 return self._fail(recorder, calls)
 
@@ -170,7 +170,7 @@ class Rhcr(MultiAgentPlanner):
             # conflicts resolved only for arrival steps in (t_now, t_now + window].
             paths, n = self._episode(space, goals, executed, t_now, window, recorder)
             calls += n
-            if paths is None:  # a sub-search died on its constraints — honest failure
+            if paths is None:  # a sub-search died on its constraints — failure
                 return self._fail(recorder, calls)
 
             # Commit h steps; scan them for the first simultaneous co-presence.
@@ -328,7 +328,7 @@ class Rhcr(MultiAgentPlanner):
         if goal not in reachable:
             # Statically unreachable from the CURRENT position: no constraint set
             # can ever help, so this episode (and with it the whole instance)
-            # fails honestly here — same guard as cbs.py.
+            # fails here — same guard as cbs.py.
             return None, 0
         constrained_until = max((c.t for c in constraints), default=t_now)
         horizon = constrained_until + len(reachable)
@@ -347,7 +347,7 @@ class Rhcr(MultiAgentPlanner):
             expanded += 1
             if recorder is not None:
                 recorder.node_expanded(list(cell), float(t), agent, t)
-            # Goal guard: after arrival the agent occupies `goal` forever, so the pop
+            # Goal test: after arrival the agent occupies `goal` forever, so the pop
             # counts only when NO vertex constraint on goal binds at any step >= t.
             if cell == goal and all(
                 not (c.kind == "vertex" and c.cell == goal and c.t >= t) for c in constraints

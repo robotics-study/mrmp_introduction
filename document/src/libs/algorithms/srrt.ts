@@ -3,7 +3,7 @@ import {Cell, TraceEvent} from "../trace/types";
 import {cellEq, jointEq, jointKey, manhattan} from "./cells";
 
 // 브라우저 라이브 데모용 sRRT. python/mrmp/sampling/srrt.py의 정확한 미러 — MINSTD
-// Lehmer PRNG(16807·s mod 2³¹−1)가 같은 seed에서 byte-단위로 동일한 표본 열을 뽑고,
+// Lehmer PRNG(16807·s mod 2³¹−1)가 같은 seed에서 byte-단위로 동일한 sample 열을 뽑고,
 // BFS 정책 트리의 고정 이웃 순서(up/down/left/right/wait), 첫 strict-min tie-break,
 // 삽입 순서가 NEAREST tie-break를 겸하는 것까지 그대로 옮긴다. 이 알고리즘의 모든
 // 결정은 정수 산술(Manhattan 합, 셀 동등) — float는 rng 추첨 외에는 개입하지 않아
@@ -147,7 +147,7 @@ export function runSrrt(
         // --- LOCAL PLANNER (식 (2) + lockstep walk). pinned robot은 정책 스텝
         // 정확히 한 칸, free robot은 sampled cell까지 greedy step(첫 strict-min),
         // 도착하면 대기. Manhattan local minimum에 막힌 robot은 영원히 못 닿고
-        // expansion은 정직하게 실패한다.
+        // expansion은 실패한다.
         let colset = new Set(colsets[nearestIdx]);
         const targets: Cell[] = [];
         for (let i = 0; i < k; i++) {
@@ -254,7 +254,7 @@ export function runSrrt(
 
     // --- 결과 ----------------------------------------------------------------
     if (goalIndex === null) {
-        // 예산 소진 — sRRT의 completeness는 미증명(논문이 직접 말한다). instance 판정이 아니다.
+        // budget 소진 — sRRT의 completeness는 미증명(논문이 직접 말한다). instance 판정이 아니다.
         emit({
             event: "planning_finished", success: false,
             metrics: {expanded_nodes: states.length, makespan: 0, sum_of_costs: 0},

@@ -1,8 +1,8 @@
 """sRRT: seeded determinism (the PRNG is part of the algorithm's identity), valid
-conflict-free joint paths on every scenario, honest sub-optimality where coupling
+conflict-free joint paths on every scenario, sub-optimality where coupling
 forces detours above the coupled optimum, and the two FAILURE verdicts sRRT gives
 — an instant instance verdict when a goal is unreachable from its start (the
-individual policy cannot even be defined there), and an honest budget failure
+individual policy cannot even be defined there), and a budget failure
 that is NOT a verdict on the instance.
 
 The search branch proves 66/33/30 are the optima on these scenarios; sRRT may
@@ -10,7 +10,7 @@ only match or exceed them. Where the two individual policies happen to pass each
 other time-offset (open01_cross, maze01_two), no collision ever fires, sRRT never
 couples, and the result is exactly the sum of the individually-optimal paths;
 where a head-on meeting is unavoidable (open01_swap), coupling fires and the
-sample-driven coupled phase lands above the coupled optimum — the honest price
+sample-driven coupled phase lands above the coupled optimum — the price
 of sampling (sRRT's completeness is unproven, its optimality nonexistent)."""
 
 from __future__ import annotations
@@ -33,7 +33,7 @@ from mrmp.sampling import Srrt
 
 
 def _occ(path: list[Cell], t: int) -> Cell:
-    """Stay-at-goal occupancy of a finished path (same rule as the planner)."""
+    """Stay-at-target occupancy of a finished path (same rule as the planner)."""
     return path[t] if t < len(path) else path[-1]
 
 
@@ -130,7 +130,7 @@ def test_open01_swap_couples_and_solves_honestly_suboptimally() -> None:
     # into each other, so the first head-on step fires an informative collision,
     # both robots join every ancestor's collision set, and from there sRRT IS a
     # plain joint-space RRT steered by samples. The search branch proves 30 is
-    # optimal; this seeded run lands above it — the honest price of sampling with
+    # optimal; this seeded run lands above it — the price of sampling with
     # an unproven guarantee (the paper leaves even probabilistic completeness
     # unproven).
     grid, tasks = _scenario("open01_swap")
@@ -181,7 +181,7 @@ def test_budget_exhaustion_is_not_an_instance_verdict(tmp_path) -> None:
 
 def test_duplicate_start_fails_immediately() -> None:
     # Two agents on one cell at t=0 is no joint state at all — the tree never
-    # grows past a root that cannot exist (same honest verdict as the search side).
+    # grows past a root that cannot exist (same verdict as the search side).
     planner = Srrt(config("srrt"))
     grid = grid_from(["..", ".."])
     tasks = [AgentTask((0, 0), (1, 1)), AgentTask((0, 0), (1, 0))]

@@ -9,7 +9,7 @@ import {cellEq, cellKey, distancesTo, freeNeighbors} from "./cells";
 // (scripts/check-engine-parity.mjs).
 
 interface Sim {
-    // 자유 셀 판정. 경계 밖은 자유 셀 집합에 애초부터 없다 (Python의 frozenset 멤버십과 동일).
+    // free 셀 판정. 경계 밖은 free 셀 집합에 애초부터 없다 (Python의 frozenset 멤버십과 동일).
     free: (c: Cell) => boolean;
     goals: Cell[];
     // dists[k]는 goal k에서 정적 BFS 거리 테이블 — 키가 없으면 도달 불가(순위에서 +inf로
@@ -24,8 +24,8 @@ interface Sim {
 }
 
 // 논문의 재귀 절차. agent i가 다음 셀을 고른다; UNDECIDED agent k가 점유한 후보는
-// 상속을 유발하고(k가 i의 claim을 상속받아 비켜야 하거나 이 claim을 실패시켜야 한다),
-// claimant의 현재 셀은 i의 후보에서 제외되므로 swap은 결코 성립하지 않는다. 이미 아무나
+// 상속을 유발하고(k가 i의 우선순위를 상속받아 비켜야 하거나 이 예약을 실패시켜야 한다),
+// 예약한 agent의 현재 셀은 i의 후보에서 제외되므로 swap은 결코 성립하지 않는다. 이미 아무나
 // 주장한 후보는 그냥 건너뛴다 — vertex conflict는 구조적으로 불가능하다.
 const decide = (sim: Sim, i: number, fromAgent: number | null): boolean => {
     sim.calls += 1;
@@ -42,7 +42,7 @@ const decide = (sim: Sim, i: number, fromAgent: number | null): boolean => {
         for (const pos of sim.pos) if (cellEq(pos, u)) occupied = 1;
         return [d === undefined ? Infinity : d, occupied, u[0], u[1]];
     };
-    // 키는 셀마다 완전하게 서로 다르므로 이 비교는 전순서다 (뺄셈이 아니라 비교 —
+    // 키는 셀마다 완전히 서로 다르므로 이 비교는 전순서다 (뺄셈이 아니라 비교 —
     // Infinity끼리의 뺄셈은 NaN이라 쓰지 않는다).
     candidates.sort((a, b) => {
         const ra = rank(a), rb = rank(b);
@@ -53,14 +53,14 @@ const decide = (sim: Sim, i: number, fromAgent: number | null): boolean => {
     for (const v of candidates) {
         let claimed = false;
         for (const nxt of sim.nxt) if (nxt !== null && cellEq(nxt, v)) claimed = true;
-        if (claimed) continue;  // 이미 이 스텝에서 주장됨 — 정의상 vertex conflict
+        if (claimed) continue;  // 이미 이 스텝에서 예약됨 — 정의상 vertex conflict
         if (fromAgent !== null && cellEq(sim.pos[fromAgent], v)) continue;  // swap 금지 가드
-        sim.nxt[i] = v;  // 재귀 전 투기적 claim — 이것이 점유자를 비켜야 하게 만든다
+        sim.nxt[i] = v;  // 재귀 전 임시 예약 — 이것이 점유자를 비켜야 하게 만든다
         let occ: number | null = null;
         for (let j = 0; j < sim.pos.length; j++) if (cellEq(sim.pos[j], v)) { occ = j; break; }
         if (occ !== null && occ !== i && sim.nxt[occ] === null) {
             if (decide(sim, occ, i)) return true;
-            sim.nxt[i] = null;  // backtrack — claim은 일어나지 않았다
+            sim.nxt[i] = null;  // backtrack — 예약을 취소한다
             continue;
         }
         return true;  // 비어 있거나 점유자가 이미 비기로 했다: 확정
@@ -86,7 +86,7 @@ export function runPibt(
     const starts = tasks.map(([s]) => [s[0], s[1]] as Cell);
     const goals = tasks.map(([, g]) => [g[0], g[1]] as Cell);
     // 논문의 인스턴스는 정의상 well-formed (단사 start/goal, 통과 가능 셀). 위반 입력은
-    // 이 문제의 인스턴스가 아니다 — 계획 없음으로 정직하게 보고한다.
+    // 이 문제의 인스턴스가 아니다 — 계획 없음으로 보고한다.
     if (new Set(starts.map(cellKey)).size < starts.length
         || new Set(goals.map(cellKey)).size < goals.length
         || [...starts, ...goals].some((c) => !free(c))) {
@@ -110,7 +110,7 @@ export function runPibt(
     for (;;) {
         if (sim.pos.some((pos, i) => !cellEq(pos, goals[i]))) {
             if (t >= maxSteps) {
-                // 정직한 budget 소진 — unsolvability의 증명이 아니다.
+                // budget 소진 — unsolvability의 증명이 아니다.
                 emit({event: "planning_finished", success: false,
                     metrics: {expanded_nodes: sim.calls, makespan: 0, sum_of_costs: 0}});
                 return events;

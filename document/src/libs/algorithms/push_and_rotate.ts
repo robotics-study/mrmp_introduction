@@ -9,7 +9,7 @@ import {bfsParent, move, Move, neighborsOf, occupant, pathTo, PushSim} from "./p
 // 언어 간에 일치한다. 시각화용이 아니라 parity 검증의 한 축이다(scripts/check-engine-parity.mjs).
 
 interface Sim extends PushSim {
-    // 격자 크기. 자유 셀을 row-major로 훑을 때 쓴다.
+    // 격자 크기. free 셀을 row-major로 훑을 때 쓴다.
     w: number;
     h: number;
 }
@@ -20,7 +20,7 @@ const parseKey = (key: string): Cell => {
     return [r, c];
 };
 
-// 모든 자유 셀을 row-major 순서로 — Python의 sorted(free) 스캔(clear_vertex hole 후보,
+// 모든 free 셀을 row-major 순서로 — Python의 sorted(free) 스캔(clear_vertex hole 후보,
 // DFS root, subgraph vertex 순회)과 동일한 순서다.
 const freeCellsRowMajor = (sim: Sim): Cell[] => {
     const out: Cell[] = [];
@@ -186,7 +186,7 @@ const clearPair = (sim: Sim, segment: Move[], rp: number, sp: number, v: Cell): 
 
     // Stage 4 (lines 28-36): eps 뒤의 공간을 만들어 n의 점유자가 v를 지나 걷게 하고 r과 s가
     // 비켜선 뒤, eps에서 영구히 밀어낸다. stage 4의 clear가 후보 셀을 비우면 그 점유자는 빈
-    // 셀이 된다 — Python의 잡힌 AssertionError처럼 여기서 정직하게 시도가 실패한다.
+    // 셀이 된다 — Python의 잡힌 AssertionError처럼 여기서 시도가 실패한다.
     try {
         if (!clearVertex(sim, segment, vp, new Set([cellKey(v)]))) return false;
         move(sim, segment, r, vp);
@@ -195,7 +195,7 @@ const clearPair = (sim: Sim, segment: Move[], rp: number, sp: number, v: Cell): 
         if (n2.length === 0) return false;
         const n = n2[0];  // 고정: 고정 순서 첫 번째("아무 vertex")
         const t = occupant(sim, n);
-        if (t === null) return false;  // 잡힌 assertion의 경우 — 시도가 정직하게 실패한다
+        if (t === null) return false;  // 잡힌 assertion의 경우 — 시도가 실패한다
         move(sim, segment, t, v);      // line 34(v를 지나 ...)
         move(sim, segment, t, eps);    // ... eps까지 — 한 칸 이동 두 번
         move(sim, segment, r, v);
@@ -220,13 +220,13 @@ const exchange = (sim: Sim, rp: number, sp: number, v: Cell): void => {
     move(sim, null, s, v);   // line 6 단계 1(v를 지나)
     move(sim, null, s, v2);  // line 6 단계 2
     move(sim, null, r, v);   // line 7 단계 1(v를 지나)
-    move(sim, null, r, vs);  // line 7 단계 2 — 맞교환이 착지한다
+    move(sim, null, r, vs);  // line 7 단계 2 — 맞교환이 끝난다
     move(sim, null, s, v);   // line 8: s가 r의 옛 셀로 돌아온다
 };
 
 // 알고리즘 5(swap): 인접한 agent 둘을 r의 subgraph에 속한 degree ≥ 3 vertex에서 맞바꾼다
-// (배정된 subgraph가 없는 agent는 swap할 수 없다). 후보는 A[r0]에서 BFS dequeue 순서, 즉 가장 가까운 것부터.
-// 투기적 후보는 rollback되고(배정도 trace도), 성공한 후보의 exchange 이동들과 r/s 역할을 바꾼
+// (할당된 subgraph가 없는 agent는 swap할 수 없다). 후보는 A[r0]에서 BFS dequeue 순서, 즉 가장 가까운 것부터.
+// 실패한 후보는 rollback되고(assignment도 trace도), 성공한 후보의 exchange 이동들과 r/s 역할을 바꾼
 // 역순 replay만 남는다 — 그 replay가 밀려난 구경꾼들까지 집으로 되돌린다.
 const swap = (sim: Sim, r0: number, s0: number, subCells: Set<string> | null): boolean => {
     if (subCells === null) return false;
@@ -244,7 +244,7 @@ const swap = (sim: Sim, r0: number, s0: number, subCells: Set<string> | null): b
         }
         if (!ok) {
             sim.A = before;
-            sim.Pi.length = piLen;  // 투기적 이동들을 trace에서도 되돌린다
+            sim.Pi.length = piLen;  // 시도한 이동들을 trace에서도 되돌린다
             continue;
         }
         // 커밋은 암시적이다(A는 라이브로 갱신됐고 Pi엔 이미 붙었다). exchange는 실제 상태에서
@@ -318,7 +318,7 @@ const rotate = (sim: Sim, c: Cell[], f: (number | null)[], sList: Set<string>[])
         } catch {
             swapped = false;
         }
-        if (!swapped) return false;  // 정직한 실패가 solve까지 전파된다
+        if (!swapped) return false;  // 실패가 solve까지 전파된다
         cascade(sim, c, vp);  // line 14: 새 빈 셀에서 전부 앞으로
         for (let i = seg.length - 1; i >= 0; i--) {  // line 15: role을 바꿔 역순 replay
             const [agent, frm, to] = seg[i];
@@ -365,7 +365,7 @@ const findSubgraphs = (sim: Sim, m: number): Set<string>[] => {
                         comp.add(cellKey(eb));
                         if ((cellEq(ea, p) && cellEq(eb, u)) || (cellEq(eb, p) && cellEq(ea, u))) break;
                     }
-                    if (comp.size >= 3) comps.push(comp);  // nontrivial = 사이클 하나 분량의 vertex
+                    if (comp.size >= 3) comps.push(comp);  // nontrivial = cycle 하나 분량의 vertex
                 } else {
                     low.set(cellKey(p), Math.min(low.get(cellKey(p))!, low.get(cellKey(u))!));
                 }
@@ -463,9 +463,9 @@ const mergePath = (sim: Sim, si: Set<string>, sj: Set<string>, m: number): Cell[
     return null;
 };
 
-// 알고리즘 2(assign_agents): 배정 X(A 또는 T) 아래 각 agent를 가두는 subgraph. interior vertex는
-// 직접 배정하고, junction은 논문이 m'/m''이라 부르는 수로 plank를 따라 배정한다. 나중에 온
-// 배정이 앞선 배정을 덮어쓴다(고정).
+// 알고리즘 2(assign_agents): assignment X(A 또는 T) 아래 각 agent를 가두는 subgraph. interior vertex는
+// 직접 assignment하고, junction은 논문이 m'/m''이라 부르는 수로 plank를 따라 할당한다. 나중에 온
+// assignment가 앞선 assignment를 덮어쓴다(고정).
 const assignAgents = (sim: Sim, x: Cell[], sList: Set<string>[], m: number): (number | null)[] => {
     const f: (number | null)[] = new Array(x.length).fill(null);
     const xInv = (c: Cell): number | null => {
@@ -529,7 +529,7 @@ const assignAgents = (sim: Sim, x: Cell[], sList: Set<string>[], m: number): (nu
                 // gate 없이 실행돼야 한다).
                 if (((mPrime >= 1 && mPrime < m) || mDprime >= 1) && ai !== null) f[ai] = si;
                 // Line 10 — u 루프 안에서 무조건: plank를 u에서 v로부터 걸어(어떤 Vj에도 속하지
-                // 않는 셀들을 지나, 멈추는 셀을 포함해) 처음 max(0, m'-1)명의 agent를 만난 순서대로 배정한다.
+                // 않는 셀들을 지나, 멈추는 셀을 포함해) 처음 max(0, m'-1)명의 agent를 만난 순서대로 할당한다.
                 let count = 0;
                 for (const w of plankWalk(sim, v, u, sList)) {
                     if (count >= Math.max(0, mPrime - 1)) break;
@@ -573,8 +573,8 @@ const plankToSubgraph = (sim: Sim, v: Cell, u: Cell, sList: Set<string>[]): [num
 };
 
 // 알고리즘 3 lines 3-10 — (Si, v) 하나에 대해: v에서 나가는 모든 plank를 걷고, goal을 가진 셀
-// 중 배정된 agent가 다른 subgraph Sj에 속하면 그 배정이 관계가 된다. 미배정 goal은 걷기를
-// 계속하고(line 10), goal이 없거나 Si에 배정된 goal은 그 walk을 끝낸다. dead-end plank은 아무것도
+// 중 할당된 agent가 다른 subgraph Sj에 속하면 그 assignment가 관계가 된다. 미assignment goal은 걷기를
+// 계속하고(line 10), goal이 없거나 Si에 할당된 goal은 그 walk을 끝낸다. dead-end plank은 아무것도
 // 내지 않는다(line 4).
 const plankRelation = (sim: Sim, sList: Set<string>[], t: Cell[], f: (number | null)[],
                        si: number, viSet: Set<string>, v: Cell): number | null => {
@@ -588,7 +588,7 @@ const plankRelation = (sim: Sim, sList: Set<string>[], t: Cell[], f: (number | n
             if (r < 0) break;  // 아무 goal도 없다 — while 조건(line 6)이 끝난다
             const fr = f[r];
             if (fr !== null && fr === si) break;  // "우리" agent — 관계 없음, 다음 u로
-            if (fr === null) continue;             // 미배정 goal: 걷기를 계속(line 10)
+            if (fr === null) continue;             // 미assignment goal: 걷기를 계속(line 10)
             hit = fr;
             break;
         }
@@ -598,7 +598,7 @@ const plankRelation = (sim: Sim, sList: Set<string>[], t: Cell[], f: (number | n
 };
 
 // 알고리즘 3(subgraph_priority): Si < Sj는 Si가 먼저 계획된다는 뜻이다. 모든 subgraph vertex를
-// row-major로 훑어, Si의 plank 중 goal 배정된 agent에 닿는 첫 plank가 (si, f(r))을 더하고
+// row-major로 훑어, Si의 plank 중 goal 할당된 agent에 닿는 첫 plank가 (si, f(r))을 더하고
 // 다음 v로 넘어간다(line 9).
 const subgraphPriority = (sim: Sim, sList: Set<string>[], t: Cell[], f: (number | null)[]): Array<[number, number]> => {
     const rels: Array<[number, number]> = [];
@@ -630,9 +630,9 @@ const closure = (rels: Array<[number, number]>): Set<string> => {
     return cl;
 };
 
-// 고정된 next-agent 규칙(논문은 이걸 비워뒀다): 배정된 agent가 먼저 — 후보는 unfinished이고
+// 고정된 next-agent 규칙(논문은 이걸 비워뒀다): 할당된 agent가 먼저 — 후보는 unfinished이고
 // subgraph에 ACTIVE predecessor(활성 = unfinished 구성원이 있는 subgraph)가 없는 agent들, 그중
-// index 최소. 배정된 unfinished가 없으면 index 최소의 미배정 agent.
+// index 최소. 할당된 unfinished가 없으면 index 최소의 미assignment agent.
 const nextAgent = (unfinished: number[], f: (number | null)[], closureSet: Set<string>): number => {
     const assignedUnfinished = unfinished.filter((i) => f[i] !== null);
     if (assignedUnfinished.length > 0) {
@@ -753,8 +753,8 @@ export function runPushAndRotate(
 
     const starts = tasks.map(([s]) => [s[0], s[1]] as Cell);
     const goals = tasks.map(([, g]) => [g[0], g[1]] as Cell);
-    // 배정은 정의상 단사이고 모든 관련 셀은 통과 가능해야 한다. 위반 입력은 이 문제의 인스턴스가
-    // 아니다 — 계획 없음으로 정직하게 보고한다.
+    // assignment는 정의상 단사이고 모든 관련 셀은 통과 가능해야 한다. 위반 입력은 이 문제의 인스턴스가
+    // 아니다 — 계획 없음으로 보고한다.
     if (new Set(starts.map(cellKey)).size < starts.length
         || new Set(goals.map(cellKey)).size < goals.length
         || [...starts, ...goals].some((c) => !free(c))) {
@@ -789,7 +789,7 @@ export function runPushAndRotate(
         return events;
     }
 
-    // full-horizon 시공간 경로: paths[k][t]는 시각 t에 agent k가 차지하는 셀. agent들은 다른
+    // full-horizon space-time 경로: paths[k][t]는 시각 t에 agent k가 차지하는 셀. agent들은 다른
     // agent들의 swap/rotate 기동에 밀려나고 replay된 segment를 타고 집으로 돌아가므로, 자른
     // 경로는 실체를 왜곡한다.
     const paths: Cell[][] = [];

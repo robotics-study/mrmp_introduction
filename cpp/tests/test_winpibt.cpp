@@ -1,11 +1,11 @@
 // winPIBT: PIBT's priority inheritance generalized along the time window — every agent
 // holds a provisional space-time path, secures its steps one by one in priority order,
 // and pulls parked occupants forward (retroactively) before stepping onto their cell. The
-// pinned numbers ARE the algorithm and the window IS the axis: at w = 1 the negotiation is
+// pinned numbers ARE the algorithm and the window IS the axis: at w = 1 the priority inheritance is
 // per-cell again and reproduces PIBT's pinned totals on every shared scenario; at w = 2
 // lookahead already buys a step PIBT could not get; at w ≥ 3 the greedy reservation of the
-// highest-priority agent walls off the pocket entrance and the swap that PIBT negotiates
-// becomes an honest deadlock — prioritized planning's failure mode arriving continuously as
+// highest-priority agent walls off the pocket entrance and the swap that PIBT solves
+// becomes a deadlock — prioritized planning's failure mode arriving continuously as
 // the window grows. Head-on width-1 corridors deadlock at every window (an edge on no
 // cycle defeats every member of this branch). Mirrors python/tests/test_winpibt.py case
 // for case.
@@ -168,7 +168,7 @@ TEST(Winpibt, AlreadyAtGoalIsVacuouslyDone) {
 TEST(Winpibt, DuplicateAssignmentIsNotAnInstance) {
   // The paper's instance is well-formed by definition (unique starts AND unique goals on
   // passable cells). A violating input is not an instance of this problem at all — the
-  // planner reports it honestly instead of running on a contradiction.
+  // planner reports it instead of running on a contradiction.
   decentralized::Winpibt planner(config());
   auto grid = test::make_grid({"..", ".."});
   std::vector<core::AgentTask> tasks{{core::Cell{0, 0}, core::Cell{1, 1}},
@@ -181,7 +181,7 @@ TEST(Winpibt, DuplicateAssignmentIsNotAnInstance) {
 TEST(Winpibt, Open01CrossTheWindowChangesNothingHere) {
   // The crossing where PIBT pinned [16, 17]: agent 1 yields at the crossing here too.
   // Nobody ever needs more lookahead on this map, so every window from 1 up pins the same
-  // totals — the window is inert when negotiation alone suffices.
+  // totals — the window is inert when priority inheritance alone suffices.
   ScenarioSetup s = scenario("open01_cross");
   core::MultiPlanResult r = decentralized::Winpibt(config()).plan(s.grid, s.tasks, nullptr);
   ASSERT_TRUE(r.success);
@@ -191,7 +191,7 @@ TEST(Winpibt, Open01CrossTheWindowChangesNothingHere) {
 }
 
 TEST(Winpibt, Open01SwapTheWindowBuysOneStep) {
-  // The head-on swap on row 10. At w = 1 the negotiation is per-cell and replays PIBT's
+  // The head-on swap on row 10. At w = 1 the priority inheritance is per-cell and replays PIBT's
   // run exactly (makespan 17, same [14, 16] split). At the default w = 2 agent 1 sees
   // agent 0's reservation arriving two steps ahead and ducks into row 9 one step earlier —
   // same 30 moves, makespan 16. The window buys foresight, not speed: the cost total is
@@ -240,7 +240,7 @@ TEST(Winpibt, TheWindowIsTheKnifeEdge) {
   // cells deep on the first round — (1,2),(1,3),(1,4) all secured by step 3 — and the
   // pocket entrance is gone before agent 1 can reach it. Agent 1 stays pinned at (1,5);
   // every later inheritance fails because vacating means swapping with a move that is
-  // already secured. Honest deadlock: the greedy window IS prioritized planning, and this
+  // already secured. Deadlock: the greedy window IS prioritized planning, and this
   // is prioritized planning's failure on a tight swap. Same map, same priorities as the
   // passing test above — only the window moved.
   ScenarioSetup s = scenario("pocket01_swap");
@@ -252,8 +252,8 @@ TEST(Winpibt, TheWindowIsTheKnifeEdge) {
 
 TEST(Winpibt, HeadOnCorridorSwapIsHonestlyUnsolvable) {
   // One-wide corridor, agents swapping ends: no cell has two free neighbors at all, so the
-  // retreating agent is always cornered against the wall and every claim on its cell
-  // backtracks. Honest failure at every window — the same edge-on-no-cycle condition that
+  // retreating agent is always cornered against the wall and every reservation on its cell
+  // backtracks. Failure at every window — the same edge-on-no-cycle condition that
   // defeats PIBT; widening the window changes greediness, not topology.
   decentralized::Winpibt planner(config());
   auto grid = test::make_grid({"#######", "#.....#", "#######"});
@@ -311,6 +311,6 @@ TEST(Winpibt, TraceEventsAndMetrics) {
   EXPECT_NE(last.find("\"makespan\":7"), std::string::npos);
   EXPECT_NE(last.find("\"sum_of_costs\":10"), std::string::npos);
   // one top-level call per extension round (t = 0, 2, 4, 6) and no inheritance here: the
-  // ducking agent moves before its cell is ever claimed
+  // ducking agent moves before its cell is ever reserved
   EXPECT_NE(last.find("\"expanded_nodes\":9"), std::string::npos);
 }

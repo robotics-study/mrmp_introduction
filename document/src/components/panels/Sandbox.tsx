@@ -27,16 +27,16 @@ export interface ScenarioPreset {
     // 전달되고 agent 추가 시 1이 늘어난다. 칩 클릭으로 순환 변경하고, discrete 알고리즘은
     // run이 vmax를 무시한다.
     vmax?: number[];
-    // 창 달린 알고리즘(winPIBT, RHCR)의 window 파라미터 기본값 — 있으면 창 칩이 렌더되고
+    // window 달린 알고리즘(winPIBT, RHCR)의 window 파라미터 기본값 — 있으면 window 칩이 렌더되고
     // 클릭마다 1 → 2 → 3으로 순환한다. 없는 알고리즘은 run이 네 번째 인자를 무시한다.
     window?: number;
-    // db-CBS의 불연속성 경계 δ 기본값 — 있으면 δ 칩이 렌더되고 클릭마다 사다리를 순환한다.
-    // floor(δ)만 계산에 쓰인다. 0.5는 floor 0(정확한 이중 적분자)이고 1과 1.5는 floor 1로
+    // db-CBS의 discontinuity bound δ 기본값 — 있으면 δ 칩이 렌더되고 클릭마다 사다리를 순환한다.
+    // floor(δ)만 계산에 쓰인다. 0.5는 floor 0(정확한 double integrator)이고 1과 1.5는 floor 1로
     // 결과가 같다. 없는 알고리즘은 run이 다섯 번째 인자를 무시한다.
     delta?: number;
 }
 
-// 창 사다리 — 칩 클릭마다 순환. winPIBT는 w=1이면 PIBT와 같고 커질수록 prioritized
+// window 사다리 — 칩 클릭마다 순환. winPIBT는 w=1이면 PIBT와 같고 커질수록 prioritized
 // planning에 가까워진다. pocket 시나리오는 w=2와 3 사이에서 성공과 실패가 갈린다.
 const WINDOW_LADDER = [1, 2, 3]
 
@@ -51,8 +51,8 @@ const SUBSCRIPT = ["₀", "₁", "₂", "₃", "₄", "₅"]
 export interface SandboxProps {
     presets: ScenarioPreset[];
     // 라이브 엔진(libs/algorithms). timed 알고리즘은
-    // 세 번째 인자(agent별 속도 한계)를, 창 달린 알고리즘은 네 번째 인자(창 크기)를,
-    // db-CBS는 다섯 번째 인자(불연속성 경계 δ)를 쓰고 나머지는 무시한다. 엔진이 던지면
+    // 세 번째 인자(agent별 속도 한계)를, window 달린 알고리즘은 네 번째 인자(window 크기)를,
+    // db-CBS는 다섯 번째 인자(discontinuity bound δ)를 쓰고 나머지는 무시한다. 엔진이 던지면
     // (db-CBS의 정수 vmax 거부처럼) 크래시가 아니라 error 카드로 보인다.
     run: (map: GridMap, tasks: Array<[Cell, Cell]>, vmax: number[], win: number,
           delta: number) => TraceEvent[];
@@ -60,7 +60,7 @@ export interface SandboxProps {
     // agent가 늘면 상태 수가 |V|^k로 커져 화면이 멈춘다. 그런 페이지는 2로 제한한다.
     maxAgents?: number;
     label: string;
-    // 창 칩이 있는 알고리즘만 쓰는 칩 설명(언어 쌍). 창의 의미가 알고리즘마다 달라 페이지가 쓴다.
+    // window 칩이 있는 알고리즘만 쓰는 칩 설명(언어 쌍). window의 의미가 알고리즘마다 달라 페이지가 쓴다.
     windowHint?: Localized<string>;
     // δ 칩이 있는 알고리즘(db-CBS)만 쓰는 칩 설명.
     deltaHint?: Localized<string>;
@@ -89,12 +89,12 @@ export const SandboxScene = ({presets, run, maxAgents = 6, panel = 340, windowHi
     // agent별 속도 한계 — agents와 같은 길이로 유지된다 (추가 시 1, 제거 시 함께 감소).
     // discrete 알고리즘은 run이 vmax를 읽지 않으므로 값은 무관하다.
     const [vmax, setVmax] = useState<number[]>(() => preset.vmax ?? preset.agents.map(() => 1))
-    // 창 달린 알고리즘의 window — 나머지 알고리즘은 run이 네 번째 인자를 읽지 않는다.
+    // window 달린 알고리즘의 window — 나머지 알고리즘은 run이 네 번째 인자를 읽지 않는다.
     const [win, setWin] = useState<number>(() => preset.window ?? 1)
     // db-CBS의 δ — 나머지 알고리즘은 run이 다섯 번째 인자를 읽지 않는다.
     const [delta, setDelta] = useState<number>(() => preset.delta ?? 0.5)
 
-    // preset 전환: 그 맵 JSON을 다시 읽고 endpoint·속도 한계·창·δ를 preset 기본값으로 되돌린다.
+    // preset 전환: 그 맵 JSON을 다시 읽고 endpoint·속도 한계·window·δ를 preset 기본값으로 되돌린다.
     useEffect(() => {
         let cancelled = false
         const p = presets.find((q) => q.name === presetName) ?? presets[0]
@@ -113,7 +113,7 @@ export const SandboxScene = ({presets, run, maxAgents = 6, panel = 340, windowHi
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [presetName, nonce])
 
-    // 라이브: map/agents/창/δ가 바뀔 때마다 엔진을 다시 돌리고 재생이 0부터 돈다. 엔진이
+    // 라이브: map/agents/window/δ가 바뀔 때마다 엔진을 다시 돌리고 재생이 0부터 돈다. 엔진이
     // 던지는 거부(db-CBS의 비정수 vmax 같은)는 크래시가 아니라 error 카드로 보인다.
     const outcome = useMemo<{ timeline: MultiTimeline } | { message: string } | null>(() => {
         if (!map) return null
@@ -181,7 +181,7 @@ export const SandboxScene = ({presets, run, maxAgents = 6, panel = 340, windowHi
         const i = VMAX_LADDER.indexOf(v)
         return i < 0 ? 1 : VMAX_LADDER[(i + 1) % VMAX_LADDER.length]
     }))
-    // 창 칩 클릭 — 사다리 [1, 2, 3]를 한 칸 순환.
+    // window 칩 클릭 — 사다리 [1, 2, 3]를 한 칸 순환.
     const cycleWin = () => setWin((prev) => {
         const i = WINDOW_LADDER.indexOf(prev)
         return i < 0 ? 1 : WINDOW_LADDER[(i + 1) % WINDOW_LADDER.length]
@@ -219,8 +219,8 @@ export const SandboxScene = ({presets, run, maxAgents = 6, panel = 340, windowHi
             {preset.window !== undefined && (
                 <div className="flex items-center justify-center gap-1.5 flex-wrap">
                     <button type="button" onClick={cycleWin}
-                            aria-label={t("cycle the planning window (1 → 2 → 3)",
-                                          "계획 창 순환 변경 (1 → 2 → 3)")}
+                            aria-label={t("cycle the time window (1 → 2 → 3)",
+                                          "time window 순환 변경 (1 → 2 → 3)")}
                             className="px-1.5 py-0.5 rounded border border-border font-mono tabular-nums hover:bg-surface">
                         {`w=${win}`}
                     </button>
@@ -257,7 +257,7 @@ export const SandboxScene = ({presets, run, maxAgents = 6, panel = 340, windowHi
                 <div className="flex items-center justify-center gap-1.5 flex-wrap">
                     <button type="button" onClick={cycleDelta}
                             aria-label={t("cycle the discontinuity bound (0.5 → 1 → 1.5)",
-                                          "불연속성 경계를 순환 변경 (0.5 → 1 → 1.5)")}
+                                          "discontinuity bound를 순환 변경 (0.5 → 1 → 1.5)")}
                             className="px-1.5 py-0.5 rounded border border-border font-mono tabular-nums hover:bg-surface">
                         {`δ=${delta}`}
                     </button>

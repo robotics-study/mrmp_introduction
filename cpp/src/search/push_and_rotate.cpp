@@ -38,7 +38,7 @@ void PushAndRotate::apply_move(Sim& sim, std::vector<Move>* segment, int agent, 
   const Cell frm = sim.A[static_cast<size_t>(agent)];
   // Invariants every call site constructs (asserted in debug builds, never
   // recovered from — the reachable failure points live at the callers, which turn
-  // them into honest attempt failures exactly like Python's caught AssertionError).
+  // them into attempt failures exactly like Python's caught AssertionError).
   assert(!(frm == to) && sim.free_cells.count(to) && !occupant(sim, to).has_value());
   sim.A[static_cast<size_t>(agent)] = to;
   sim.pi.push_back(sim.A);
@@ -258,7 +258,7 @@ bool PushAndRotate::clear_pair(Sim& sim, std::vector<Move>* segment, int rp, int
   // Stage 4 (lines 28-36): create space behind eps by walking n's occupant through
   // v while r and s step aside, then push it away from eps for good. A stage-4
   // clear that vacates a candidate cell leaves its occupant unoccupied — Python's
-  // caught AssertionError turns that into an honest attempt failure here too.
+  // caught AssertionError turns that into an attempt failure here too.
   if (!clear_vertex(sim, segment, vp, std::set<Cell>{v})) return false;
   apply_move(sim, segment, r, vp);
   if (!clear_vertex(sim, segment, eps,
@@ -272,7 +272,7 @@ bool PushAndRotate::clear_pair(Sim& sim, std::vector<Move>* segment, int rp, int
   if (n2.empty()) return false;
   const Cell n = n2[0];  // pinned: fixed-order first ("any vertex")
   auto t = occupant(sim, n);
-  if (!t.has_value()) return false;  // the caught-assertion case — attempt fails honestly
+  if (!t.has_value()) return false;  // the caught-assertion case — attempt fails
   apply_move(sim, segment, *t, v);    // line 34 (through v ...)
   apply_move(sim, segment, *t, eps);  // ... to eps — two single steps
   apply_move(sim, segment, r, v);
@@ -406,7 +406,7 @@ bool PushAndRotate::rotate(Sim& sim, const std::vector<Cell>& c,
       cells = s_list[static_cast<size_t>(*f[static_cast<size_t>(r)])];
     }
     const bool swapped = swap(sim, r, rp_, cells);
-    if (!swapped) return false;  // honest failure propagates out of solve
+    if (!swapped) return false;  // failure propagates out of solve
     cascade(sim, c, vp);         // line 14: everyone forward starting at the new empty cell
     for (auto it = seg.rbegin(); it != seg.rend(); ++it) {  // line 15: reversed, roles exchanged
       const int who = it->agent == r ? rp_ : (it->agent == rp_ ? r : it->agent);
@@ -886,7 +886,7 @@ bool PushAndRotate::solve(Sim& sim, const std::vector<std::set<Cell>>& s_list,
 }
 
 core::MultiPlanResult PushAndRotate::fail(core::TraceRecorder* recorder, int expanded) const {
-  // Honest failure (the prioritized branch's convention): no paths, 0 cost. BFS
+  // Failure (the prioritized branch's convention): no paths, 0 cost. BFS
   // expansions counted up to the failure are still reported.
   if (recorder != nullptr) {
     recorder->planning_finished(false, {{"expanded_nodes", static_cast<double>(expanded)},
@@ -911,7 +911,7 @@ core::MultiPlanResult PushAndRotate::plan(const DiscreteSpace& space,
   }
   // The paper's assignment is injective by definition (unique starts AND unique
   // targets) and every involved cell must be passable. A violating input is not an
-  // instance of this problem — report it honestly, no plan.
+  // instance of this problem — report it with no plan.
   {
     std::set<Cell> s_starts(starts.begin(), starts.end());
     std::set<Cell> s_goals(goals.begin(), goals.end());

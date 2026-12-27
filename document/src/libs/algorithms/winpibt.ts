@@ -10,7 +10,7 @@ import {MinHeap} from "./min_heap";
 // (scripts/check-engine-parity.mjs).
 
 interface Sim {
-    // 자유 셀 판정. 경계 밖은 자유 셀 집합에 애초부터 없다 (Python의 frozenset 멤버십과 동일).
+    // free 셀 판정. 경계 밖은 free 셀 집합에 애초부터 없다 (Python의 frozenset 멤버십과 동일).
     free: (c: Cell) => boolean;
     goals: Cell[];
     // dists[k]는 goal k에서 정적 BFS 거리 테이블 — 키가 없으면 도달 불가(무한대로 취급).
@@ -219,12 +219,12 @@ export function runWinpibt(
                         return false;
                     }
                     for (let s = 1; s <= alpha - t + 1; s++) sim.paths[i].push(replan[s]);
-                    continue;  // 재계획된 경로에 대해 스텝 t 확보를 다시 시도
+                    continue;  // replanning된 경로에 대해 스텝 t 확보를 다시 시도
                 }
             }
             if (cellEq(v, sim.goals[i]) && t < alpha) {
                 // hard mode 고정 goal: 도착이 확보된 뒤 tail을 goal에서 다시 계획한다 — 대기가
-                // disentangled되는 순간 그 위에 주차하고 β까지 돌아다니지 않는다. 이 재계획은 결코 실패할 수 없다.
+                // disentangled되는 순간 그 위에 머물고 β까지 돌아다니지 않는다. 이 replanning은 결코 실패할 수 없다.
                 const replan = idealPath(sim, i, t, beta);
                 if (replan === null) throw new Error("winpibt: goal-tail replan failed (impossible by construction)");
                 for (let s = 1; s <= alpha - t; s++) sim.paths[i][t + s] = replan[s];
@@ -240,7 +240,7 @@ export function runWinpibt(
     for (;;) {
         if (sim.paths.some((path, i) => !cellEq(path[t], sim.goals[i]))) {
             if (t >= maxSteps) {
-                // 정직한 budget 소진 — unsolvability의 증명이 아니다.
+                // budget 소진 — unsolvability의 증명이 아니다.
                 emit({event: "planning_finished", success: false,
                     metrics: {expanded_nodes: sim.calls, makespan: 0, sum_of_costs: 0}});
                 return events;

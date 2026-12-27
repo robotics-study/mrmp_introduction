@@ -30,7 +30,7 @@ Anytime by construction: the loop never stops on first success; it spends every
 iteration growing and rewiring while branch-and-bound prunes what cannot beat the
 incumbent, so the returned chain is the best found within the budget (the paper's
 outer/inner loop split degenerates at n_it = 1 — the solution check runs every
-iteration). Budget exhaustion without ever reaching the goal tuple is honest "no
+iteration). Budget exhaustion without ever reaching the goal tuple is "no
 solution found", never "unsolvable". The instance verdicts are final and
 identical to dRRT's: a start or goal disc overlapping an obstacle cell, two START
 discs overlapping (no valid initial configuration), or two GOAL discs overlapping

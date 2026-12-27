@@ -6,7 +6,7 @@
 
 문서 사이트에서 알고리즘별 유도와 증명, 라이브 sandbox를 볼 수 있다. (한국어/English)
 
-**Multi-agent motion planning 알고리즘을 C++과 Python으로 각각 구현한 스터디. search 기반(MAPF), sampling 기반, decentralized, kinodynamic 네 갈래를 다룬다.**
+**Multi-agent motion planning 알고리즘을 C++과 Python으로 각각 구현한 스터디. search 기반(MAPF), sampling 기반, decentralized, kinodynamic 네 분야를 다룬다.**
 
 두 언어가 같은 설계를 따르고 같은 trace 포맷으로 탐색 과정을 기록한다.<br>
 브라우저 sandbox에서 직접 돌려볼 수 있고, (scenario × algorithm) 매트릭스로 벤치마크한다.<br>
@@ -25,7 +25,7 @@ and a benchmark matrix. Single-robot navigation lives in the sibling repo naviga
 |:---:|:---:|:---:|:---:|
 | ![CBS](.github/assets/cbs-open01_swap.gif) | ![MA-RRT*](.github/assets/ma_rrt_star-maze01_two.gif) | ![PIBT](.github/assets/pibt-open01_cross.gif) | ![db-CBS](.github/assets/db_cbs-corridor01_head_on_timed.gif) |
 
-*갈래별 대표 알고리즘(search · sampling · decentralized · kinodynamic). 색은 agent를 구분하고,
+*섹션별 대표 알고리즘(search · sampling · decentralized · kinodynamic). 색은 agent를 구분하고,
 빨간 ✕는 선택된 충돌, 점선은 그 충돌에서 나온 제약이다.*
 
 </div>
@@ -44,7 +44,7 @@ and a benchmark matrix. Single-robot navigation lives in the sibling repo naviga
 
 **[📖 robotics-study.github.io/mrmp_introduction](https://robotics-study.github.io/mrmp_introduction/)** (우상단 토글로 한국어/English 전환)
 
-페이지마다 개념 유도, 성질(완전성·최적성·복잡도) 증명, pseudocode 해설, sandbox 데모,
+페이지마다 개념 유도, 성질(completeness·최적성·복잡도) 증명, pseudocode 해설, sandbox 데모,
 C++/Python 소스, 원 논문 링크가 있다.
 
 |  |  |  |
@@ -83,19 +83,19 @@ C++/Python 소스, 원 논문 링크가 있다.
 | kinodynamic | MAPF-POST | ✅ | ✅ | Hönig, Kumar, Cohen, Ma, Xu, Ayanian & Koenig (ICAPS 2016) |
 | kinodynamic | db-CBS | ✅ | ✅ | Moldagalieva, Ortiz-Haro, Toussaint & Hönig (ICRA 2024, arXiv:2309.16445) |
 
-갈래별 특징은 다음과 같다.
+섹션별 특징은 다음과 같다.
 
-**search**: 격자 위에서 시공간 경로를 탐색한다.
+**search**: 격자 위에서 space-time 경로를 탐색한다.
 
 - Push and Swap은 먼저 도착한 agent를 push/swap 동작으로 비켜 세운다. 이 구현은 빈 2×2 block에서만 swap하므로 폭 1 통로에서는 실패할 수 있다.
-- Push and Rotate는 그래프를 biconnected subgraph와 plank로 나누고 rotate 동작을 더했다. 빈 정점이 둘 이상이면 완전하다. 해가 있으면 찾고, 없으면 없다고 보고한다.
-- RHCR은 충돌을 앞쪽 시간 창 안에서만 해소하는 CBS를 h 스텝마다 다시 실행한다. 창이 무한하면 CBS와 같다.
+- Push and Rotate는 그래프를 biconnected subgraph와 plank로 나누고 rotate 동작을 더했다. 빈 vertex가 둘 이상이면 complete하다. 해가 있으면 찾고, 없으면 없다고 보고한다.
+- RHCR은 충돌을 time horizon w 안에서만 해소하는 CBS를 h 스텝마다 다시 실행한다. w가 무한하면 CBS와 같다.
 
-**sampling**: MA-RRT*와 sRRT는 격자(`DiscreteSpace`) 위에서, dRRT와 dRRT*는 연속 공간(`ContinuousSpace`) 위에서 구현했다. 연속 공간에서는 같은 격자 맵을 쓰되 robot을 반지름이 있는 disc로 다룬다. dRRT*는 dRRT의 개별 roadmap을 PRM* connection radius로 만들고, rewiring과 branch-and-bound를 더해 점근 최적성을 얻는다.
+**sampling**: MA-RRT*와 sRRT는 격자(`DiscreteSpace`) 위에서, dRRT와 dRRT*는 연속 공간(`ContinuousSpace`) 위에서 구현했다. 연속 공간에서는 같은 격자 맵을 쓰되 robot을 반지름이 있는 disc로 다룬다. dRRT*는 dRRT의 개별 roadmap을 PRM* connection radius로 만들고, rewiring과 branch-and-bound를 더해 asymptotic optimality를 얻는다.
 
-**decentralized**: PIBT는 전체 경로를 미리 계획하지 않고, 매 스텝 우선순위 상속으로 다음 칸을 정한다. 폭 1 통로에서는 교착에 빠질 수 있다. winPIBT는 여기에 시간 창 w를 더했다. w=1이면 PIBT와 같고, 창이 커질수록 prioritized planning에 가까워진다.
+**decentralized**: PIBT는 전체 경로를 미리 계획하지 않고, 매 스텝 priority inheritance로 다음 칸을 정한다. 폭 1 통로에서는 deadlock에 빠질 수 있다. winPIBT는 여기에 time window w를 더했다. w=1이면 PIBT와 같고, window가 커질수록 prioritized planning에 가까워진다.
 
-**kinodynamic**: MAPF-POST는 CBS가 찾은 이산 계획을 Temporal Plan Graph로 바꾸고, 속도 한계를 지키는 가장 빠른 실행 스케줄을 구한다. db-CBS는 저수준 탐색을 (cell, velocity) 상태 위의 A*로 바꿔 가속도 제약을 직접 다루며, 허용하는 불연속 크기 δ를 줄여 가며 반복한다.
+**kinodynamic**: MAPF-POST는 CBS가 찾은 이산 계획을 Temporal Plan Graph로 바꾸고, 속도 한계를 지키는 가장 빠른 실행 스케줄을 구한다. db-CBS는 low-level 탐색을 (cell, velocity) 상태 위의 A*로 바꿔 가속도 제약을 직접 다루며, discontinuity bound δ를 줄여 가며 반복한다.
 
 VO/RVO/ORCA 같은 로컬 회피는 navigation_basic의 local_planning에서 다룬다.
 

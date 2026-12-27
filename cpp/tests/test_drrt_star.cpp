@@ -4,7 +4,7 @@
 // more), and the same FAILURE verdicts as dRRT — an instant instance verdict (a
 // start/goal disc overlapping an obstacle cell, or two discs overlapping at BOTH
 // starts or BOTH goals: no valid initial/final configuration exists at all), and
-// an honest budget failure that is NOT a verdict. Mirrors python/tests/
+// a budget failure that is NOT a verdict. Mirrors python/tests/
 // test_drrt_star.py case for case.
 
 #include <gtest/gtest.h>
@@ -217,7 +217,7 @@ TEST(DrrtStar, UnreachableGoalIsABudgetFailureNotAVerdict) {
   // The wall separates start from goal for the single agent — but free_point
   // holds at both endpoints, so this is NOT an instance verdict: every roadmap
   // edge crossing the wall is segment-blocked, the tree grows on the start's
-  // side and the goal vertex never enters T. Honest "no solution found within
+  // side and the goal vertex never enters T. "No solution found within
   // budget" — with a grown tree (expanded_nodes > 0). The all-inf H argument
   // also runs here: every guided pick resolves to its lowest-index neighbor.
   auto grid = unit_grid({"#.#.#"});

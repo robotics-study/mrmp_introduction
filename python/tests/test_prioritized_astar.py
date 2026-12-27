@@ -1,5 +1,5 @@
 """Prioritized A*: per-agent optimality against reservations, conflict-freedom,
-the stay-at-goal guard, and the honest failure of an unsolvable priority order."""
+the stay-at-target guard, and the failure of an unsolvable priority order."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ from mrmp.search import PrioritizedAStar
 
 
 def _occ(path: list[Cell], t: int) -> Cell:
-    """Stay-at-goal occupancy of a finished path (same rule as the planner)."""
+    """Stay-at-target occupancy of a finished path (same rule as the planner)."""
     return path[t] if t < len(path) else path[-1]
 
 
@@ -97,7 +97,7 @@ def test_open01_swap_detours_around_the_moving_wall() -> None:
 
 def test_head_on_corridor_swap_is_unsolvable() -> None:
     # One-wide corridor, agents swapping ends: no wait or detour exists, so the
-    # second agent honestly fails — prioritized planning is not complete.
+    # second agent fails — prioritized planning is not complete.
     planner = PrioritizedAStar(config("prioritized_astar"))
     grid = grid_from(["#####", ".....", "#####"])
     tasks = [AgentTask((1, 0), (1, 4)), AgentTask((1, 4), (1, 0))]
@@ -123,7 +123,7 @@ def test_pocket_yield_makes_the_swap_solvable() -> None:
 def test_goal_stays_occupied_until_arrival() -> None:
     # Agent 0 passes through (0,2) at step 2 and parks at (0,4). Agent 1's goal
     # IS (0,2): arriving before step 2 would park it on top of agent 0's
-    # pass-through, so the goal guard must force arrival after it (cost 3, not 1).
+    # pass-through, so the goal test must force arrival after it (cost 3, not 1).
     planner = PrioritizedAStar(config("prioritized_astar"))
     grid = grid_from([".....", "##.##"])
     tasks = [AgentTask((0, 0), (0, 4)), AgentTask((1, 2), (0, 2))]

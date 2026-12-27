@@ -2,14 +2,14 @@
 delta < 1 (floor 0) a move is exactly x' = x + v' with |v' - v| <= 1 per axis, so a
 vmax=1 agent steps to any of the 8 neighbors (but needs a velocity-0 step to reverse
 an axis), while a vmax=2 agent visibly ramps (the first step off rest is ONE cell,
-never two). At delta >= 1 the landing may miss the ideal landing by one Manhattan
+never two). At delta >= 1 the next state may miss the ideal next cell by one Manhattan
 unit and velocity jumps by up to one — the pinned single-agent path moves two cells
 on its very first step.
 
 The branch's conflict semantics differ from the search branch on purpose: only
 co-presence at a sampled step is a conflict (kind "vertex" always; there is no edge
 kind here because point robots sampled at integer steps pass through each other —
-the corridor swap that CBS honestly fails IS SOLVABLE here and pinned so below).
+the corridor swap that CBS fails IS SOLVABLE here and pinned so below).
 The ladder [1.5, 0.5] runs two independent fresh trees and keeps the last rung that
 solved; expanded_nodes accumulates across rungs, which is why the default-config
 pins are larger than single-rung pins on the same scenario."""
@@ -34,7 +34,7 @@ from mrmp.maps.occupancy_grid import OccupancyGrid2D
 
 
 def _occ(path: list[Cell], t: int) -> Cell:
-    """Stay-at-goal occupancy of a finished path (same rule as the planner)."""
+    """Stay-at-target occupancy of a finished path (same rule as the planner)."""
     return path[t] if t < len(path) else path[-1]
 
 
@@ -107,7 +107,7 @@ def test_contract_matches_config() -> None:
     planner = DbCbs(config("db_cbs"))
     assert planner.name == config("db_cbs").algorithm == "db_cbs"
     assert planner.required_capabilities() == {Capability.DISCRETE_SPACE}
-    # The ladder is the axis (loose -> exact) and the budget is the honest stop.
+    # The ladder is the axis (loose -> exact) and the budget is the stop.
     assert config("db_cbs").get_float("delta_start") == 1.5
     assert config("db_cbs").get_float("delta_end") == 0.5
     assert config("db_cbs").get_int("max_ct_expansions") == 256
@@ -226,7 +226,7 @@ def test_pocket_swap_pins_both_paths() -> None:
 
 
 def test_corridor_swap_is_solvable_here() -> None:
-    # The width-1 corridor the search branch honestly FAILS (a swap is unavoidable
+    # The width-1 corridor the search branch FAILS (a swap is unavoidable
     # there and CBS forbids edge conflicts): with vertex-only conflicts the pair
     # simply passes through — one waits, they cross without ever sharing a step.
     grid, tasks = _scenario("corridor01_head_on_timed")
@@ -241,7 +241,7 @@ def test_corridor_swap_is_solvable_here() -> None:
 def test_ladder_rungs_are_independent_fresh_trees(tmp_path: Path) -> None:
     # The ladder runs one fresh CT per rung and keeps the LAST rung that solved —
     # on the cross scenario both rungs solve to the SAME paths (the exact rung's
-    # answer is what the default config reports), while expanded_nodes honestly
+    # answer is what the default config reports), while expanded_nodes
     # accumulates across both trees.
     grid, tasks = _scenario("open01_cross_timed")
     ladder = DbCbs(config("db_cbs")).plan(grid, tasks)
@@ -253,7 +253,7 @@ def test_ladder_rungs_are_independent_fresh_trees(tmp_path: Path) -> None:
 def test_duplicate_start_fails_by_branching_to_dead_ends() -> None:
     # Two agents on one cell at t=0 is unsolvable — and the tree really does die:
     # both children constrain an agent off its own start cell (instantly dead
-    # sub-searches) and the queue empties. An honest verdict, not a budget stop;
+    # sub-searches) and the queue empties. A verdict, not a budget stop;
     # expanded 8 = the two root sub-searches across both rungs, nothing more.
     planner = DbCbs(config("db_cbs"))
     grid = grid_from(["..", ".."])

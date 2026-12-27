@@ -1,5 +1,5 @@
 """Joint-space A*: joint-optimal costs on every solvable scenario (including the
-head-on corridor swap prioritized honestly fails), duplicate-start failure, and
+head-on corridor swap prioritized fails), duplicate-start failure, and
 the trace shape of joint-state expansion (no agent/t fields)."""
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ from mrmp.search import JointAStar
 
 
 def _occ(path: list[Cell], t: int) -> Cell:
-    """Stay-at-goal occupancy of a finished path (same rule as the planner)."""
+    """Stay-at-target occupancy of a finished path (same rule as the planner)."""
     return path[t] if t < len(path) else path[-1]
 
 
@@ -98,7 +98,7 @@ def test_open01_swap_detours_around_the_moving_wall() -> None:
 
 def test_head_on_corridor_swap_is_unsolvable() -> None:
     # One-wide corridor, agents swapping ends: no wait or detour exists anywhere,
-    # so the complete search exhausts its state space and honestly reports
+    # so the complete search exhausts its state space and reports
     # failure — this is exactly where prioritized's incompleteness was a limit.
     planner = JointAStar(config("joint_astar"))
     grid = grid_from(["#####", ".....", "#####"])
@@ -124,7 +124,7 @@ def test_pocket_yield_makes_the_swap_solvable() -> None:
 
 def test_parked_goal_blocks_the_only_lane() -> None:
     # Agent 0's goal is the corridor cell agent 1 must pass through to reach its
-    # own goal. Stay-at-goal semantics are shared across both planners: once
+    # own goal. Stay-at-target semantics are shared across both planners: once
     # agent 0 parks there forever, no joint plan exists — the complete search
     # exhausts and says so (after actually searching, unlike the duplicate start).
     planner = JointAStar(config("joint_astar"))

@@ -1,7 +1,7 @@
 """winPIBT — Okumura, Tamura & Défago (IJCAI 2019, arXiv:1905.10149).
 
 The decentralized branch's second member: PIBT generalized along the TIME WINDOW.
-PIBT negotiates one cell per timestep; winPIBT lets every agent hold a whole
+PIBT decides one cell per timestep; winPIBT lets every agent hold a whole
 provisional space-time path Π_i and extend it w steps ahead at a time, securing the
 steps one by one in priority order. The paper's Algorithm 1/2, mirrored here line for
 line (hard mode — §4.2.2's iterative-use relaxation is NOT applied: goals stay fixed,
@@ -30,7 +30,7 @@ agent on its goal at once):
   still occupies a cell on the incoming path gets pulled forward by inheritance before
   that step is ever secured. Rotations need no special case: an agent whose own path
   already covers the contested step simply is not an inheritance target (ℓ_j ≥ τ).
-* w = 1 collapses to PIBT's per-cell negotiation; large w approaches prioritized
+* w = 1 collapses to PIBT's per-cell priority inheritance; large w approaches prioritized
   planning. The window is this branch's coupling axis as a single parameter.
 
 Pinned degrees of freedom (the paper leaves these free or random; identical here in
@@ -44,7 +44,7 @@ inheritance targets picked in agent-index order. The paper's random candidate sh
 has no analogue here — nothing is random.
 
 The run stops when every agent simultaneously stands on its goal (makespan = that
-step) or at the max_steps budget — an honest "no solution found within budget", never
+step) or at the max_steps budget — "no solution found within budget", never
 a proof of unsolvability. Reachability (paper Theorem 4.3): on dodgeable graphs
 (every adjacent pair of free cells on a simple cycle) and finite window, every agent
 reaches its goal in finite time — the same condition PIBT needed, for the same reason:
@@ -118,7 +118,7 @@ class Winpibt(MultiAgentPlanner):
         goals = [t.goal for t in tasks]
         # The paper's instance is well-formed by definition (unique starts AND unique
         # goals on passable cells). A violating input is not an instance of this
-        # problem — report it honestly, no plan.
+        # problem — report it with no plan.
         if (
             len(set(starts)) < len(starts)
             or len(set(goals)) < len(goals)
@@ -143,7 +143,7 @@ class Winpibt(MultiAgentPlanner):
         kappa = 0  # κ: cap on what lower priorities may still reserve (Algorithm 2 line 14/15)
         while any(sim.paths[i][t] != goals[i] for i in range(k)):
             if t >= max_steps:
-                # Honest budget exhaustion — not a proof of unsolvability.
+                # Budget exhaustion — not a proof of unsolvability.
                 return self._fail(recorder, sim.calls)
             # Priority update (Algorithm 2 line 3): on goal → reset to ε; travelling → +1.
             p = [sim.eps[i] if sim.paths[i][t] == goals[i] else p[i] + 1.0 for i in range(k)]
@@ -174,7 +174,7 @@ class Winpibt(MultiAgentPlanner):
         return MultiPlanResult(True, paths, float(cost), PlanStats(expanded_nodes=sim.calls))
 
     def _fail(self, recorder: TraceRecorder | None, calls: int) -> MultiPlanResult:
-        """Honest failure (the branch's convention): no paths emitted, the decision
+        """Failure (the branch's convention): no paths emitted, the decision
         count up to the budget is still reported."""
         if recorder is not None:
             recorder.planning_finished(
@@ -202,7 +202,7 @@ class Winpibt(MultiAgentPlanner):
         """The paper's Algorithm 1. Extend agent i's provisional path to step alpha;
         secure the new steps one at a time, forcing anyone parked on a secured cell
         out of it (retroactive inheritance). Invalid → copeStuck (pin waits to alpha)
-        and report invalid so the claimant backtracks."""
+        and report invalid so the reserving agent backtracks."""
         sim.calls += 1
         ell_i = sim.ell[i]
         if ell_i >= alpha:  # line 2: already registered beyond alpha

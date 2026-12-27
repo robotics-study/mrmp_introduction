@@ -7,7 +7,7 @@ is exactly this repo's `DiscreteSpace`, so MA-RRT* is RRT* in graph form (the
 paper's G-RRT*, §4.1) lifted to n-tuples of waypoints (§4.2): a tree whose
 vertices are joint states, grown by STEERING (the paper's GREEDY: every agent
 greedily steps toward the sampled tuple's own coordinate, one joint step at a
-time, aborting on any conflict), rewired by NEAR balls, and steered
+time, aborting on any conflict), rewired within the shrinking neighbor radius, and steered
 asymptotically to optimality by RRT*'s parent-selection/rewiring.
 
 Semantics fixed here (identical in C++/TS; paper section per decision):
@@ -111,7 +111,7 @@ class MaRrtStar(MultiAgentPlanner):
         k = len(tasks)
 
         # Two agents sharing a cell at t=0 is an unsolvable instance — no
-        # conflict-free joint trajectory can ever separate them (the same honest
+        # conflict-free joint trajectory can ever separate them (the same
         # verdict the coupled searchers give).
         if any(start[i] == start[j] for i in range(k) for j in range(i + 1, k)):
             if recorder is not None:
@@ -320,7 +320,7 @@ class MaRrtStar(MultiAgentPlanner):
         # --- result -----------------------------------------------------------
         if goal_index is None:
             # Budget exhausted before the goal tuple ever became a vertex. An
-            # honest "no solution found within budget" — MA-RRT* is only
+            # "no solution found within budget" — MA-RRT* is only
             # probabilistically complete; this is not a verdict on the instance.
             if recorder is not None:
                 recorder.planning_finished(

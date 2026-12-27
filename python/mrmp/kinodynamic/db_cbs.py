@@ -13,7 +13,7 @@ The lattice translation (pinned here, mirrored in every language):
 * STATE = (cell, velocity). Velocity is an integer pair, per-axis bounded by the
   agent's vmax (the same AgentTask field MAPF-POST reads; db-CBS requires integer
   values — the lattice only quantizes integers). Acceleration is bounded by 1
-  cell/step^2 per axis: from state (x, v) the ideal landings are exactly (x + u, u)
+  cell/step^2 per axis: from state (x, v) the ideal next states are exactly (x + u, u)
   for actions u with |u - v| <= 1 per axis and |u| <= vmax per axis. At vmax = 1 every
   8-neighbor move plus wait is legal from rest, but reversing an axis still takes one
   step at velocity 0 on it. Swaps are NOT conflicts here — sampled point robots pass
@@ -22,8 +22,8 @@ The lattice translation (pinned here, mirrored in every language):
   arithmetic on the state distance max(Manhattan(position), |velocity delta|): a
   transition is legal iff SOME action u has |u - v| <= 1 per axis, |u| <= vmax, and
   lands within Manhattan floor(delta) of x' with velocity within floor(delta) of v'.
-  At delta < 1 (floor = 0) both slack terms vanish and motion is the exact double
-  integrator. At delta >= 1 a transition may miss the ideal landing by a cell and the
+  At delta < 1 (floor = 0) both discontinuity terms vanish and motion is the exact double
+  integrator. At delta >= 1 a transition may miss the ideal next cell by a cell and the
   commanded velocity by one per axis. The ladder runs [delta_start, delta_end] =
   [1.5, 0.5] by default, loose first and exact last; the LAST rung that succeeds
   supplies the answer and metrics record its delta. Looser is NOT simply easier: a
@@ -134,7 +134,7 @@ class DbCbs(MultiAgentPlanner):
 
         # The capability stays the plain discrete grid, but this planner never reads
         # its 4-connected move model — the lattice needs only the map's vertex set:
-        # the passable cells every landing must lie on (row-major order is irrelevant
+        # the passable cells every next cell must lie on (row-major order is irrelevant
         # here; membership is what matters).
         free = frozenset(space.cells())
 
@@ -200,7 +200,7 @@ class DbCbs(MultiAgentPlanner):
         delta boundary — the paper re-initializes per iteration). Returns the
         conflict-free joint state-path or None (verdict/budget), plus how many
         low-level expansions it cost."""
-        f = math.floor(delta)  # lattice slack: <1 -> exact, >=1 that many cells
+        f = math.floor(delta)  # lattice discontinuity: <1 -> exact, >=1 that many cells
         expanded = 0
         root_paths: list[list[Cell]] = []
         for k, task in enumerate(tasks):
@@ -298,7 +298,7 @@ class DbCbs(MultiAgentPlanner):
             expanded += 1
             if recorder is not None:
                 recorder.node_expanded(list(cell), float(t), agent, t)
-            # Goal guard: after arrival the agent occupies `goal` forever, so the
+            # Goal test: after arrival the agent occupies `goal` forever, so the
             # pop counts only when NO constraint binds the goal cell at any t' >= t.
             if cell == goal and all(
                 not (c.t >= t and _manhattan(c.cell, goal) <= f) for c in constraints
@@ -358,13 +358,13 @@ class DbCbs(MultiAgentPlanner):
         out: set[tuple[Cell, tuple[int, int]]] = set()
         for ur in range(max(-vmax, v[0] - 1), min(vmax, v[0] + 1) + 1):
             for uc in range(max(-vmax, v[1] - 1), min(vmax, v[1] + 1) + 1):
-                # Landing cells within Manhattan f of the ideal landing x+u.
+                # Next cells within Manhattan f of the ideal next cell x+u.
                 for dr in range(-f, f + 1):
                     for dc in range(-(f - abs(dr)), (f - abs(dr)) + 1):
                         land: Cell = (cell[0] + ur + dr, cell[1] + uc + dc)
                         if land not in free:
                             continue
-                        # Landing states carry any velocity within f of the action.
+                        # Next states carry any velocity within f of the action.
                         for vr in range(max(-vmax, ur - f), min(vmax, ur + f) + 1):
                             for vc in range(max(-vmax, uc - f), min(vmax, uc + f) + 1):
                                 out.add((land, (vr, vc)))
@@ -374,7 +374,7 @@ class DbCbs(MultiAgentPlanner):
     def _reachable(free: frozenset[Cell], start: Cell, reach_r: int) -> set[Cell]:
         """Flood fill over the move relation itself: from a reached cell every
         passable cell within PER-AXIS distance reach_r = vmax + floor(delta) is one
-        transition's landing away. At floor 0 and vmax 1 that is exactly the
+        transition away. At floor 0 and vmax 1 that is exactly the
         8-neighborhood; wider bounds hop cells (and walls — sampled point robots
         only ever ARE at sampled endpoints, overflying is legal by construction)."""
         seen: set[Cell] = {start}

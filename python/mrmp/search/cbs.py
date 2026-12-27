@@ -10,7 +10,7 @@ the first agent from that collision, the other forbids the second. Optimal like
 joint-space search without ever touching |V|^k — agents are coupled only at the
 exact cell and step where they actually collide.
 
-One honest caveat about termination, which is why this planner has a parameter
+One caveat about termination, which is why this planner has a parameter
 where its two siblings have none: CBS is OPTIMAL and COMPLETE (a solution, if one
 exists, sits under every live branch's cost bound, so best-first eventually pops
 it) — but it is only SEMI-decidable. On an unsolvable instance the tree never
@@ -18,11 +18,11 @@ dies: each branch merely pushes the conflict to a later step, forever. So the
 search runs on a budget of constraint-tree expansions (`max_ct_expansions`, the
 root counting as the first). A queue that empties before the budget is spent IS a
 verdict (every branch died on its own constraints); hitting the budget instead is
-honestly "no solution found within budget", never a proof of unsolvability.
+"no solution found within budget", never a proof of unsolvability.
 
 Semantics fixed here (identical in C++/TS):
 
-* Occupancy is stay-at-goal everywhere: occ_k(t) = path_k[min(t, T_k)]. A VERTEX
+* Occupancy is stay-at-target everywhere: occ_k(t) = path_k[min(t, T_k)]. A VERTEX
   conflict at step t means occ_i(t) == occ_j(t); an EDGE conflict at step t means
   a pair swapped cells across the step (t-1 -> t). Both kinds are keyed by the
   ARRIVAL step — the same convention wave 1's reservation checks used.
@@ -35,7 +35,7 @@ Semantics fixed here (identical in C++/TS):
 * A constraint (vertex c@t) forbids occupying c at t; a constraint (edge {c,d}@τ)
   forbids the swap across that step in either direction. The low level accepts a
   goal pop only when no vertex constraint on the goal cell binds at any t' >= t
-  (stay-at-goal occupancy persists forever after arrival).
+  (stay-at-target occupancy persists forever after arrival).
 * High level: best-first over CT nodes keyed by (sum-of-costs, creation seq).
   The root expands at construction — every agent planned unconstrained in index
   order; any sub-search failing fails the whole instance right there (a goal no
@@ -43,12 +43,12 @@ Semantics fixed here (identical in C++/TS):
   Popping a node scans its solution: no conflict means success (best-first makes
   that first conflict-free node optimal), otherwise the node branches into both
   children in pair order. A child whose low level fails dies and is never pushed;
-  an empty queue is the honest verdict that no joint plan exists at all.
+  an empty queue is the verdict that no joint plan exists at all.
 * Trace chronology: root expansions come first (agent-index order); each pop
   emits `conflict_found` before its children's `constraint_added` + re-plan
   expansions; `path_found` events appear ONLY for the final solution paths in
   agent-index order. expanded_nodes counts every low-level pop across ALL
-  sub-searches, dead branches included — that is the honest price of optimality.
+  sub-searches, discarded children included — that is the price of optimality.
 """
 
 from __future__ import annotations
@@ -190,7 +190,7 @@ class Cbs(MultiAgentPlanner):
         # Queue exhausted before the budget: every branch died on its own
         # constraints. A joint plan would satisfy at least one constraint on every
         # branch point it disagrees with, so a live branch always survives for it —
-        # exhaustion is an honest unsolvability verdict. (Budget exhaustion, by
+        # exhaustion is an unsolvability verdict. (Budget exhaustion, by
         # contrast, is only "no solution found within budget" — see the module doc.)
         return self._fail(expanded, recorder)
 
@@ -221,7 +221,7 @@ class Cbs(MultiAgentPlanner):
         A move into succ at step t+1 is legal only if no vertex constraint binds
         (succ, t+1) and no edge constraint canonical-matches {cell, succ} at t+1;
         popping the goal counts only when no vertex constraint on the goal cell
-        binds at any step >= t (stay-at-goal occupancy persists). Finiteness:
+        binds at any step >= t (stay-at-target occupancy persists). Finiteness:
         past the last constrained step nothing binds anymore, so every feasible
         plan has an equivalent one of length <= max(constrained t) + |reachable|;
         states past that horizon cannot matter (A* pops by f before reaching it).
@@ -252,7 +252,7 @@ class Cbs(MultiAgentPlanner):
             expanded += 1
             if recorder is not None:
                 recorder.node_expanded(list(cell), float(t), agent, t)
-            # Goal guard: after arrival the agent occupies `goal` forever, so the
+            # Goal test: after arrival the agent occupies `goal` forever, so the
             # pop counts only when NO vertex constraint on goal binds at any t' >= t.
             if cell == goal and all(
                 not (c.kind == "vertex" and c.cell == goal and c.t >= t) for c in constraints

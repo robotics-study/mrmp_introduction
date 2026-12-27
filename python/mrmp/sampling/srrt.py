@@ -40,7 +40,7 @@ Semantics fixed here (identical in C++/TS; paper section per decision):
   fixed neighbor order; at its target the wait self-loop is the unique minimum).
   All robots move in lockstep until every free robot has arrived. The walk needs
   no cost budget: a free robot's strict-min step strictly decreases its Manhattan
-  distance to its target (or the walk gets stuck and honestly fails), so it ends
+  distance to its target (or the walk gets stuck and fails), so it ends
   in at most that distance steps; a pinned robot arrives after one step. Robot-
   obstacle collisions cannot occur by construction — every local path step moves
   over passable cells only, which is why no collision check here tests obstacles.
@@ -61,10 +61,10 @@ Semantics fixed here (identical in C++/TS; paper section per decision):
   informed sampling): with probability p_goal the sample IS the goal tuple. The
   paper draws uniform samples only; on a grid, an un-biased joint goal tuple has
   probability ~|W|^-k per draw, so biasing is what makes the coupled regime reach
-  the goal at finite budget (documented honestly on the page).
+  the goal at finite budget (documented on the page).
 * Termination: the loop stops the moment the goal tuple becomes a vertex — sRRT
   has no optimality to refine (the paper explicitly leaves even probabilistic
-  completeness unproven; this repo's honest verdict for an unsolvable instance
+  completeness unproven; this repo's verdict for an unsolvable instance
   within budget is "no solution found", never "unsolvable").
 
 Determinism: the PRNG is the same MINSTD Lehmer generator as MA-RRT* (s ←
@@ -127,7 +127,7 @@ class Srrt(MultiAgentPlanner):
         k = len(tasks)
 
         # Two agents sharing a cell at t=0 is an unsolvable instance — no
-        # conflict-free joint trajectory can ever separate them (the same honest
+        # conflict-free joint trajectory can ever separate them (the same
         # verdict every other planner here gives).
         if any(start[i] == start[j] for i in range(k) for j in range(i + 1, k)):
             if recorder is not None:
@@ -225,7 +225,7 @@ class Srrt(MultiAgentPlanner):
             # --- LOCAL PLANNER (formula (2) + the lockstep walk). Pinned robots
             # take exactly their policy step; free robots greedy-step toward their
             # sampled cell and wait on arrival. A robot stuck at a Manhattan local
-            # minimum of its target can never arrive — that expansion honestly
+            # minimum of its target can never arrive — that expansion
             # fails instead of looping forever.
             colset = colsets[nearest_idx]
             targets = tuple(
@@ -316,7 +316,7 @@ class Srrt(MultiAgentPlanner):
         # --- result -----------------------------------------------------------
         if goal_index is None:
             # Budget exhausted before the goal tuple ever became a vertex. An
-            # honest "no solution found within budget" — sRRT's completeness is
+            # "no solution found within budget" — sRRT's completeness is
             # unproven (the paper says so); this is not an instance verdict.
             if recorder is not None:
                 recorder.planning_finished(

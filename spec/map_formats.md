@@ -21,15 +21,15 @@ free_thresh: 0.196         # (1 - pixel/255) <= 이 값 → free (사이 값은 
 ```
 
 - capability: `DiscreteSpace` — 이동은 4-connected + wait(self-loop), 모든 action 비용 1 스텝.
-  대각선 이동은 없으므로 corner-cut 규칙도 없다. 휴리스틱은 Manhattan.
+  대각선 이동은 없으므로 corner-cut 규칙도 없다. heuristic은 Manhattan.
 - 같은 래스터가 `ContinuousSpace` 도 제공한다 (disc 로봇용 연속 free space):
-  - configuration q 가 free ⟺ 반지름 r 원판이 obstacle 셀과 겹치지 않음 — 장애물 셀은 닫힌 정사각형이고,
+  - configuration q 가 free ⟺ 반지름 r disc가 obstacle 셀과 겹치지 않음 — 장애물 셀은 닫힌 정사각형이고,
     중심에서 셀까지 거리가 r **보다 strictly 작을 때만** blocked. 정확히 r 만큼 닿는 것(grazing)은 free.
     점 로봇(r=0)은 셀 위/안에 있을 때(거리 0)만 blocked.
-  - segment free ⟺ 쓸려 지나가는 원판이 clear — segment 와 각 obstacle 셀의 거리가 r 이상.
+  - segment free ⟺ 쓸려 지나가는 disc가 clear — segment 와 각 obstacle 셀의 거리가 r 이상.
   - 판정식은 전부 고정 순서의 exact float 연산 (양 언어 비트 단위 동일). 부동소수 비교는 알고리즘 내부에서
     `<` / `>=` 로만 하고 재직렬화하지 않는다.
-  - 연속 샘플링은 맵의 world footprint `[x_min, y_min, x_max, y_max]` 위에서 균일하게 이뤄진다.
+  - 연속 sampling은 맵의 world footprint `[x_min, y_min, x_max, y_max]` 위에서 균일하게 이뤄진다.
 
 ## scenario (`maps/scenarios/`)
 

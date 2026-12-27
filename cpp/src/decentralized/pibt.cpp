@@ -77,11 +77,11 @@ bool Pibt::decide(Sim& sim, int i, std::optional<int> from_agent) {
     for (const auto& nxt : sim.nxt) {
       if (nxt.has_value() && *nxt == v) claimed = true;
     }
-    if (claimed) continue;  // already claimed this step — vertex conflict by definition
+    if (claimed) continue;  // already reserved this step — vertex conflict by definition
     if (from_agent.has_value() && v == sim.pos[static_cast<size_t>(*from_agent)]) {
-      continue;  // the claimant's own cell: taking it would be a swap
+      continue;  // the reserving agent's own cell: taking it would be a swap
     }
-    sim.nxt[static_cast<size_t>(i)] = v;  // tentative claim BEFORE recursing
+    sim.nxt[static_cast<size_t>(i)] = v;  // tentative reservation BEFORE recursing
     std::optional<int> occ;
     for (size_t j = 0; j < sim.pos.size(); ++j) {
       if (sim.pos[j] == v) {
@@ -91,7 +91,7 @@ bool Pibt::decide(Sim& sim, int i, std::optional<int> from_agent) {
     }
     if (occ.has_value() && *occ != i && !sim.nxt[static_cast<size_t>(*occ)].has_value()) {
       if (decide(sim, *occ, i)) return true;
-      sim.nxt[static_cast<size_t>(i)] = std::nullopt;  // backtracked — never claimed
+      sim.nxt[static_cast<size_t>(i)] = std::nullopt;  // backtracked — never reserved
       continue;
     }
     return true;  // unoccupied, or its occupant already vacates: settled
@@ -101,7 +101,7 @@ bool Pibt::decide(Sim& sim, int i, std::optional<int> from_agent) {
 }
 
 core::MultiPlanResult Pibt::fail(core::TraceRecorder* recorder, int calls) const {
-  // Honest failure (the branch's convention): no paths emitted, the decision count up
+  // Failure (the branch's convention): no paths emitted, the decision count up
   // to the budget is still reported.
   if (recorder != nullptr) {
     recorder->planning_finished(false, {{"expanded_nodes", static_cast<double>(calls)},
@@ -126,7 +126,7 @@ core::MultiPlanResult Pibt::plan(const DiscreteSpace& space,
   }
   // The paper's instance is well-formed by definition (unique starts AND unique goals
   // on passable cells). A violating input is not an instance of this problem — report
-  // it honestly, no plan.
+  // it with no plan.
   {
     std::set<Cell> s_starts(starts.begin(), starts.end());
     std::set<Cell> s_goals(goals.begin(), goals.end());
@@ -165,7 +165,7 @@ core::MultiPlanResult Pibt::plan(const DiscreteSpace& space,
   int t = 0;
   while (!all_at_goal()) {
     if (t >= max_steps) {
-      // Honest budget exhaustion — not a proof of unsolvability.
+      // Budget exhaustion — not a proof of unsolvability.
       return fail(recorder, sim.calls);
     }
     // Priority update (paper line 7): on goal → reset to ε; travelling → +1.

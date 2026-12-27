@@ -2,10 +2,10 @@
 agent holds a provisional space-time path, secures its steps one by one in priority
 order, and pulls parked occupants forward (retroactively) before stepping onto their
 cell. The pinned numbers ARE the algorithm and the window IS the axis: at w = 1 the
-negotiation is per-cell again and reproduces PIBT's pinned totals on every shared
+priority inheritance is per-cell again and reproduces PIBT's pinned totals on every shared
 scenario; at w = 2 lookahead already buys a step PIBT could not get; at w ≥ 3 the
 greedy reservation of the highest-priority agent walls off the pocket entrance and the
-swap that PIBT negotiates becomes an honest deadlock — prioritized planning's failure
+swap that PIBT solves becomes a deadlock — prioritized planning's failure
 mode arriving continuously as the window grows. Head-on width-1 corridors deadlock at
 every window (an edge on no cycle defeats every member of this branch)."""
 
@@ -119,7 +119,7 @@ def test_duplicate_assignment_is_not_an_instance() -> None:
 def test_open01_cross_the_window_changes_nothing_here() -> None:
     # The crossing where PIBT pinned [16, 17]: agent 1 yields at the crossing here too.
     # Nobody ever needs more lookahead on this map, so every window from 1 up pins the
-    # same totals — the window is inert when negotiation alone suffices.
+    # same totals — the window is inert when priority inheritance alone suffices.
     grid, tasks = _scenario("open01_cross")
     result = Winpibt(config("winpibt")).plan(grid, tasks)
     assert result.success
@@ -131,7 +131,7 @@ def test_open01_cross_the_window_changes_nothing_here() -> None:
 
 
 def test_open01_swap_the_window_buys_one_step(tmp_path: Path) -> None:
-    # The head-on swap on row 10. At w = 1 the negotiation is per-cell and replays
+    # The head-on swap on row 10. At w = 1 the priority inheritance is per-cell and replays
     # PIBT's run exactly (makespan 17, same [14, 16] split). At the default w = 2 agent
     # 1 sees agent 0's reservation arriving two steps ahead and ducks into row 9 one
     # step earlier — same 30 moves, makespan 16. The window buys foresight, not speed:
@@ -181,7 +181,7 @@ def test_the_window_is_the_knife_edge(tmp_path: Path) -> None:
     # three cells deep on the first round — (1,2),(1,3),(1,4) all secured by step 3 —
     # and the pocket entrance is gone before agent 1 can reach it. Agent 1 stays pinned
     # at (1,5); every later inheritance fails because vacating means swapping with a
-    # move that is already secured. Honest deadlock: the greedy window IS prioritized
+    # move that is already secured. Deadlock: the greedy window IS prioritized
     # planning, and this is prioritized planning's failure on a tight swap. Same map,
     # same priorities as the passing test above — only the window moved.
     grid, tasks = _scenario("pocket01_swap")
@@ -195,8 +195,8 @@ def test_the_window_is_the_knife_edge(tmp_path: Path) -> None:
 
 def test_head_on_corridor_swap_is_honestly_unsolvable() -> None:
     # One-wide corridor, agents swapping ends: no cell has two free neighbors at all,
-    # so the retreating agent is always cornered against the wall and every claim on
-    # its cell backtracks. Honest failure at every window — the same edge-on-no-cycle
+    # so the retreating agent is always cornered against the wall and every reservation on
+    # its cell backtracks. Failure at every window — the same edge-on-no-cycle
     # condition that defeats PIBT; widening the window changes greediness, not topology.
     planner = Winpibt(config("winpibt"))
     grid = grid_from(["#######", "#.....#", "#######"])
@@ -245,5 +245,5 @@ def test_trace_events_and_metrics() -> None:
     assert finished["metrics"]["makespan"] == 7.0
     assert finished["metrics"]["sum_of_costs"] == 10.0
     # one top-level call per extension round (t = 0, 2, 4, 6) and no inheritance here:
-    # the ducking agent moves before its cell is ever claimed
+    # the ducking agent moves before its cell is ever reserved
     assert finished["metrics"]["expanded_nodes"] == 9.0

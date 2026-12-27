@@ -16,7 +16,7 @@ const REPO = "https://github.com/robotics-study/mrmp_introduction"
 
 // 라이브 sandbox의 엔진 — 모듈 상수여야 identity가 안정적이라 SandboxScene이
 // map/agents 변경에만 재실행한다. 파라미터는 저장소의 configs/sampling/ma_rrt_star.yaml
-// 기본값과 동일: seed 42, γ=5, goal biasing 0.5, greedy 예산 1000, 반복 예산 2500.
+// 기본값과 동일: seed 42, γ=5, goal biasing 0.5, greedy budget 1000, 반복 budget 2500.
 const runLive = (map: GridMap, tasks: Array<[Cell, Cell]>): TraceEvent[] =>
     runMaRrtStar(map, tasks, {
         seed: 42, gamma: 5, goal_sampling_probability: 0.5,
@@ -24,7 +24,7 @@ const runLive = (map: GridMap, tasks: Array<[Cell, Cell]>): TraceEvent[] =>
     })
 
 // 시나리오 preset — cell 좌표는 데모/parity와 동일한 좌표계다. agent 상한은 4:
-// 표본이 여전히 통째로 joint 상태라는 사실(차원의 저주)은 페이지의 논지이고,
+// sample이 여전히 통째로 joint 상태라는 사실(curse of dimensionality)은 페이지의 논지이고,
 // 반복당 비용은 트리에만 선형이라 라이브 실행은 실시간으로 남는다.
 const PRESETS: ScenarioPreset[] = [
     {name: "maze01_two", map: "maze01", agents: [[[17, 1], [5, 16]], [[17, 16], [5, 1]]]},
@@ -51,24 +51,24 @@ const MaRrtStar = () => {
                     each other. Karaman and Frazzoli added <em>rewiring</em> to this idea, and the resulting RRT* is
                     asymptotically optimal as well as probabilistically complete. MA-RRT* by Čáp, Novák, Vokřínek and
                     Pěchouček extends RRT* to k agents by growing one tree over the joint state space. It is the coupled
-                    method of the sampling branch and the counterpart of joint-space A*. The paper runs RRT* on a grid
+                    method of the sampling section and the counterpart of joint-space A*. The paper runs RRT* on a grid
                     graph instead of continuous space (the graph version is called G-RRT*), so this page uses the same
-                    motion graph as the search branch. Only the way of exploring it differs. States are not enumerated
+                    motion graph as the search pages. Only the way of exploring it differs. States are not enumerated
                     but added by <em>sampling</em>, and the path cost is improved by <em>rewiring</em>.
                 </p>}
                 ko={<p>
                     CBS는 가능한 한 joint 공간을 피하지만 여전히 상태를 하나씩 열거한다. 단일 robot 계획에서 흔히 쓰는
-                    대안은 공간에서 표본을 무작위로 뽑고 서로 보이는 것끼리 잇는 방법이다. Karaman과 Frazzoli는 여기에{" "}
-                    <em>rewiring</em>을 더했고, 그 결과인 RRT*는 확률적으로 완전할 뿐 아니라 점근적으로 최적이다. Čáp, Novák,
+                    대안은 공간에서 sample을 무작위로 뽑고 충돌 없는 선분으로 이어지는 것끼리 연결하는 방법이다. Karaman과 Frazzoli는 여기에{" "}
+                    <em>rewiring</em>을 더했고, 그 결과인 RRT*는 probabilistically complete할 뿐 아니라 asymptotically optimal이다. Čáp, Novák,
                     Vokřínek, Pěchouček의 MA-RRT*는 joint 상태 공간 위에 트리 하나를 키워 RRT*를 k대의 agent로 확장한다.
-                    sampling 갈래의 coupled 방식이며 joint-space A*에 대응한다. 논문은 연속 공간 대신 격자 그래프 위에서
-                    RRT*를 돌린다(그래프 버전을 G-RRT*라고 부른다). 그래서 이 페이지도 search 갈래와 같은 motion graph를 쓴다.
-                    다른 점은 탐색 방법이다. 상태를 열거하지 않고 <em>표본</em>으로 추가하며, 경로 비용은{" "}
+                    sampling 섹션의 coupled 방식이며 joint-space A*에 대응한다. 논문은 연속 공간 대신 격자 그래프 위에서
+                    RRT*를 돌린다(그래프 버전을 G-RRT*라고 부른다). 그래서 이 페이지도 search 섹션과 같은 motion graph를 쓴다.
+                    다른 점은 탐색 방법이다. 상태를 열거하지 않고 <em>sample</em>로 추가하며, 경로 비용은{" "}
                     <em>rewiring</em>으로 줄여 나간다.
                 </p>}
             />
 
-            <h2>{t("From Joint States to Random Trees", "joint 상태에서 random tree로")}</h2>
+            <h2>{t("RRT* on the Joint State Space", "Joint 상태 공간의 RRT*")}</h2>
             <T
                 en={<>
                     <p>
@@ -119,21 +119,21 @@ const MaRrtStar = () => {
                         agent마다 waypoint를 하나씩 갖는다. motion graph <InlineMath math="G_M = (V, E)"/>의 vertex는 자유
                         셀이고 primitive는 단위 이동과 wait self-loop이다. 자기 goal에서 기다리는 primitive의 비용은 0, 나머지는
                         1이다. 따라서 경로의 비용은 agent들이 goal 밖에서 보낸 시간의 합이다. goal에 도착한 agent가 다시 떠나지
-                        않는다면 이 값은 도착 시각의 합과 같다. joint-space A*는 이 상태들을 열거하고 MA-RRT*는 샘플링한다.
+                        않는다면 이 값은 도착 시각의 합과 같다. joint-space A*는 이 상태들을 열거하고 MA-RRT*는 sampling한다.
                     </p>
                     <p>
-                        plain RRT는 각 표본을 가장 가까운 트리 vertex에 연결하고 그 선택을 다시 고치지 않는다. 확률적으로
-                        완전하지만 경로 비용이 최적으로 수렴하지는 않는다. RRT*는 새 vertex에서 <em>점점 줄어드는</em> 반지름
+                        plain RRT는 각 sample을 가장 가까운 트리 vertex에 연결하고 그 선택을 다시 고치지 않는다. probabilistically
+                        complete하지만 경로 비용이 최적으로 수렴하지는 않는다. RRT*는 새 vertex에서 <em>점점 줄어드는</em> 반지름
                         안에 있는 트리 vertex를 모두 살핀다. 그중 새 vertex에 가장 적은 비용으로 도달하는 것을 parent로 고르고,
                         새 vertex를 거치는 편이 더 싼 주변 vertex는 그쪽으로 경로를 바꾼다. 반지름은 다음과 같다.
                     </p>
                     <BlockMath math="r_n = \max\left\{\gamma \left(\frac{\log n}{n}\right)^{1/d},\; m\right\}"/>
                     <Terms items={[
                         ["x", <>joint 상태. joint-space 페이지와 같은 tuple이고 각 좌표는 motion graph{" "}
-                            <InlineMath math="G_M"/>의 자유 셀이다</>],
+                            <InlineMath math="G_M"/>의 free 셀이다</>],
                         ["r_n", <>트리 node가 n개일 때 rewiring 후보를 고르는 반지름. n이 커지면 줄어들지만 m 아래로는
                             내려가지 않는다</>],
-                        ["\\gamma", <>반지름의 크기를 정하는 상수. 자유 파라미터이고 여기서는 5.0을 쓴다. 크게 잡으면 더 많은
+                        ["\\gamma", <>반지름의 크기를 정하는 상수. 조정 파라미터이고 여기서는 5.0을 쓴다. 크게 잡으면 더 많은
                             vertex를 rewire한다</>],
                         ["d", <>joint 상태 공간의 차원 <InlineMath math="2k"/>. agent 하나의 평면 waypoint가 두 차원을 더한다.
                             d가 커지면 지수 <InlineMath math="1/d"/> 때문에 n이 늘어도 반지름이 더 천천히 줄어든다</>],
@@ -141,10 +141,10 @@ const MaRrtStar = () => {
                             짧아지면 rewire할 vertex가 남지 않는다</>],
                     ]}/>
                     <p>
-                        MA-RRT*는 이 단계들을 모두 joint 상태에 적용한다. 표본은 tuple 전체다. 확률{" "}
+                        MA-RRT*는 이 단계들을 모두 joint 상태에 적용한다. sample은 tuple 전체다. 확률{" "}
                         <InlineMath math="p_{\text{goal}}"/>로 goal tuple을 뽑고(goal biasing), 아니면 agent 순서대로 각
-                        waypoint를 <InlineMath math="V"/>에서 균일하게 뽑는다. 조향에는 논문의 GREEDY를 쓴다. 모든 agent가
-                        표본의 자기 좌표를 향해 동시에 한 칸씩 움직이고, 충돌이 생기는 스텝 직전에서 구간을 끝낸다. NEAREST와
+                        waypoint를 <InlineMath math="V"/>에서 균일하게 뽑는다. steering에는 논문의 GREEDY를 쓴다. 모든 agent가
+                        sample의 자기 좌표를 향해 동시에 한 칸씩 움직이고, 충돌이 생기는 스텝 직전에서 구간을 끝낸다. NEAREST와
                         NEAR은 joint 거리 <InlineMath math="\sum_i \lVert x_i - y_i \rVert"/>를 쓴다. 이 거리는 한 joint
                         상태에서 다른 joint 상태로 가는 비용의 하한이다. 트리의 vertex는 joint 상태이고 edge는 conflict-free한
                         구간이다. goal tuple이 vertex가 되면 root에서 그곳까지의 경로가 해가 된다. 이를 agent별로 이어 붙이고 각
@@ -167,7 +167,7 @@ const MaRrtStar = () => {
                             returns 118 where the optimum is 66.
                         </li>
                         <li>
-                            <strong>Its costs are comparable with the search branch.</strong> Each step costs 1 except waiting
+                            <strong>Its costs are comparable with the search pages.</strong> Each step costs 1 except waiting
                             at one's own goal, so when agents stay at their goals the cost is the sum of arrival times{" "}
                             <InlineMath math="\sum_k T_k"/> reported on the search pages. The numbers 118 and 66 above are in
                             the same unit.
@@ -179,30 +179,30 @@ const MaRrtStar = () => {
                             matters. Each added agent raises d by 2 in{" "}
                             <InlineMath math="(\log n/n)^{1/2k}"/>, so far more samples are needed to cover the joint space at
                             the same density. In the paper's experiments, sampling scales better than forward search on large
-                            and sparse maps, at the price of slightly worse solutions.
+                            and sparse maps, with slightly worse solutions.
                         </li>
                     </ul>
                 </>}
                 ko={<>
                     <ul>
                         <li>
-                            <strong>확률적으로 완전하고 점근적으로 최적이다.</strong> RRT*의 보장을 joint 공간에 적용한 것이다.
+                            <strong>probabilistically complete하고 asymptotically optimal이다.</strong> RRT*의 보장을 joint 공간에 적용한 것이다.
                             해가 존재하면 찾을 확률이 1로 수렴하고, 반복 횟수가 무한히 커지면 비용이 최적으로 수렴한다. 둘 다
-                            유한한 실행에 대해서는 아무것도 말해 주지 않는다. 해 없이 예산이 끝나면 “예산 안에서 해를 찾지
+                            유한한 실행에 대한 보장은 아니다. 해 없이 budget이 끝나면 “budget 안에서 해를 찾지
                             못했다”는 뜻이고, 해가 없다는 증명은 아니다. <code>open01_cross</code>에서는 비용 33을 찾는데, 이는
                             joint-space A*의 최적값과 같다. <code>maze01_two</code>에서는 최적값이 66인데 118을 반환한다.
                         </li>
                         <li>
-                            <strong>비용을 search 갈래와 비교할 수 있다.</strong> 자기 goal에서 기다리는 스텝을 빼면 스텝당 비용이
+                            <strong>비용을 search 섹션과 비교할 수 있다.</strong> 자기 goal에서 기다리는 스텝을 빼면 스텝당 비용이
                             1이다. 따라서 agent가 goal에 머무는 한 비용은 search 페이지들이 보고하는 도착 시각의 합{" "}
                             <InlineMath math="\sum_k T_k"/>와 같다. 위의 118과 66도 같은 단위의 값이다.
                         </li>
                         <li>
                             <strong>비용은 차원에 좌우된다.</strong> 각 반복은 지금까지 자란 트리만 다루고{" "}
-                            <InlineMath math="|V|^k"/> 전체를 건드리지 않는다. <code>maze01_two</code>에서 예산이 끝났을 때 트리의
+                            <InlineMath math="|V|^k"/> 전체를 건드리지 않는다. <code>maze01_two</code>에서 budget이 끝났을 때 트리의
                             joint 상태는 700개이고, joint-space A*는 10,344개를 확장한다. 그래도 차원의 영향은 남는다. agent가 하나
                             늘 때마다 <InlineMath math="(\log n/n)^{1/2k}"/>에서 d가 2씩 커지고, joint 공간을 같은 밀도로 덮는 데
-                            필요한 표본이 훨씬 많아진다. 논문의 실험에서 샘플링은 크고 sparse한 맵에서 forward search보다 잘
+                            필요한 sample이 훨씬 많아진다. 논문의 실험에서 sampling은 크고 sparse한 맵에서 forward search보다 잘
                             확장되며, 대신 해의 품질이 조금 떨어진다.
                         </li>
                     </ul>
@@ -214,15 +214,15 @@ const MaRrtStar = () => {
                 en={<p>
                     The algorithm is a single loop, and two of its steps are specific to multiple agents. SAMPLE draws a
                     whole joint state, and GREEDY steers all agents at once. The rest is RRT* on joint states with joint
-                    distances: nearest vertex, near ball, parent selection and rewiring. The steps below also fix three
+                    distances: nearest vertex, neighbors within the shrinking radius, parent selection and rewiring. The steps below also fix three
                     details the paper leaves unclear: where GREEDY starts during rewiring, what to do with a duplicate
                     sample, and how GREEDY breaks ties.
                 </p>}
                 ko={<p>
                     알고리즘은 루프 하나이고, multi-agent에 특화된 단계는 둘이다. SAMPLE은 joint 상태 전체를 뽑고, GREEDY는
-                    모든 agent를 동시에 조향한다. 나머지는 joint 상태와 joint 거리 위에서 도는 RRT*로, nearest vertex, near ball,
+                    모든 agent를 동시에 움직인다. 나머지는 joint 상태와 joint 거리 위에서 도는 RRT*로, nearest vertex, 반지름 안의 이웃,
                     parent 선택, rewiring으로 이루어진다. 논문에 분명히 나와 있지 않은 세 가지도 아래 단계에서 정했다.
-                    rewiring에서 GREEDY가 어디서 시작하는지, 중복 표본을 어떻게 처리하는지, GREEDY의 동률을 어떻게 정하는지다.
+                    rewiring에서 GREEDY가 어디서 시작하는지, 중복 sample을 어떻게 처리하는지, GREEDY의 동률을 어떻게 정하는지다.
                 </p>}
             />
             <Pseudocode code={`# T = (V, E): V = joint states in insertion order, root = start tuple            # 1
@@ -277,7 +277,7 @@ repeat max_iterations times:                                                    
                         순서도 정한다. root는 start tuple이고 비용은 0이다.</li>
                     <li>루프는 “중단될 때까지” 대신 정해진 횟수만큼 반복한다. 찾은 해의 비용은 늘어나지 않으므로(12단계) 반복을
                         늘려도 해가 나빠지지 않는다.</li>
-                    <li>SAMPLE: 난수 하나로 bias를 정한다. 확률 p_goal로 goal tuple을 표본으로 쓰고, 아니면 agent 순서대로 각
+                    <li>SAMPLE: 난수 하나로 bias를 정한다. 확률 p_goal로 goal tuple을 sample로 쓰고, 아니면 agent 순서대로 각
                         waypoint를 V에서 따로 균일하게 뽑는다.</li>
                     <li>NEAREST는 joint 거리로 트리 전체를 훑는다. 동률이면 삽입 index가 가장 낮은 것을 고른다.</li>
                     <li>GREEDY: 모든 agent가 target의 자기 좌표와 Euclidean 거리가 가장 가까운 이웃으로 동시에 움직인다. 동률은
@@ -285,7 +285,7 @@ repeat max_iterations times:                                                    
                     <li>두 agent가 같은 셀에 들어가거나(vertex conflict) 서로 셀을 맞바꾸는(edge conflict) 스텝이 나오면 그 직전에서
                         구간을 끝낸다. 모든 agent가 wait을 고른 경우에도 상태가 더는 바뀌지 않으므로 끝낸다. 누적 비용의 상한은
                         c_max다.</li>
-                    <li>빈 구간은 표본이 이미 vertex라는 뜻이다. 구간이 기존 vertex에서 끝나는 경우도 똑같이 처리한다. 두 경우 모두
+                    <li>빈 구간은 sample이 이미 vertex라는 뜻이다. 구간이 기존 vertex에서 끝나는 경우도 똑같이 처리한다. 두 경우 모두
                         아무것도 추가하지 않으며, 그래야 T가 트리로 유지된다.</li>
                     <li>NEAR은 x_new에서 r_n 이내인 vertex를 삽입 순서로 모두 반환한다. n은 삽입하기 전의 |V|다. 언어마다 log와
                         pow의 결과가 미세하게 달라도 영향을 받지 않도록 반지름을 1/64의 배수로 내림한다.</li>
@@ -295,7 +295,7 @@ repeat max_iterations times:                                                    
                     <li>Pruning: 새 vertex의 비용에 goal tuple까지의 거리 하한을 더한 값이 지금까지 찾은 최선의 해(incumbent)를
                         넘으면 그 vertex를 추가하지 않는다. 첫 해를 찾기 전에는 incumbent가 무한대이므로 아무것도 버리지 않는다.</li>
                     <li>Rewiring: 주변 vertex는 비용이 strict하게 줄어들 때만 새 vertex를 parent로 삼는다. 논문의 pseudocode는 이
-                        단계에서 GREEDY에 표본 x를 넘긴다. rewiring은 새 vertex를 거쳐 x_near에 도달하는 것이므로 이 구현에서는
+                        단계에서 GREEDY에 sample x를 넘긴다. rewiring은 새 vertex를 거쳐 x_near에 도달하는 것이므로 이 구현에서는
                         x_new로 읽는다.</li>
                     <li>goal tuple이 vertex가 된 뒤에는 매 반복이 끝날 때 경로의 구간 비용을 더해 incumbent를 다시 계산한다. 답은
                         root → goal 경로다. 구간마다 중복되는 첫 상태를 빼고 agent별로 이어 붙인 뒤 각 agent의 마지막 이동 이후를
@@ -303,11 +303,11 @@ repeat max_iterations times:                                                    
                 </ol>}
             />
 
-            <h2>{t("What It Guarantees, What It Cannot", "보장하는 것, 못 하는 것")}</h2>
+            <h2>{t("Guarantees and Limitations", "보장과 한계")}</h2>
             <T
                 en={<>
                     <p>
-                        MA-RRT* inherits probabilistic completeness and asymptotic optimality from RRT*. It promises nothing
+                        MA-RRT* inherits probabilistic completeness and asymptotic optimality from RRT*. It guarantees nothing
                         about a finite run. If the budget ends before the goal tuple becomes a vertex, the result is “no
                         solution found within budget”, not “unsolvable”. Two properties do hold for every run. Every returned
                         plan is valid, and pruning never discards a better solution. Both proofs are below.
@@ -315,8 +315,8 @@ repeat max_iterations times:                                                    
                 </>}
                 ko={<>
                     <p>
-                        MA-RRT*는 RRT*의 확률적 완전성과 점근 최적성을 물려받는다. 유한한 실행에 대해서는 아무것도 약속하지
-                        않는다. goal tuple이 vertex가 되기 전에 예산이 끝나면 “예산 안에서 해를 찾지 못했다”는 뜻이지
+                        MA-RRT*는 RRT*의 probabilistic completeness와 asymptotic optimality를 이어받는다. 유한한 실행에 대해서는
+                        보장이 없다. goal tuple이 vertex가 되기 전에 budget이 끝나면 “budget 안에서 해를 찾지 못했다”는 뜻이지
                         “unsolvable”이라는 뜻이 아니다. 다만 모든 실행에서 성립하는 성질이 둘 있다. 반환하는 계획은 항상 유효하고,
                         pruning은 더 나은 해를 버리지 않는다. 증명은 아래에 있다.
                     </p>
@@ -397,7 +397,7 @@ repeat max_iterations times:                                                    
             <h2>Demo</h2>
             <T
                 en={<p>
-                    The sandbox below runs the planner in your browser. The presets are the scenarios the search branch
+                    The sandbox below runs the planner in your browser. The presets are the scenarios the search pages
                     solves optimally, so the solution quality can be compared directly. On <code>open01_cross</code> the
                     first iteration samples the goal tuple and GREEDY reaches it without a conflict. The run ends with two
                     tree nodes and cost 33, the same as the optimum of joint-space A*. On <code>maze01_two</code> the tree
@@ -407,12 +407,12 @@ repeat max_iterations times:                                                    
                     budget ends.
                 </p>}
                 ko={<p>
-                    아래 sandbox는 planner를 브라우저에서 직접 실행한다. preset은 search 갈래가 최적으로 푸는 시나리오들이라 해의
-                    품질을 바로 비교할 수 있다. <code>open01_cross</code>에서는 첫 반복에서 goal tuple이 표본으로 뽑히고 GREEDY가
+                    아래 sandbox는 planner를 브라우저에서 직접 실행한다. preset은 search 섹션이 최적으로 푸는 시나리오들이라 해의
+                    품질을 바로 비교할 수 있다. <code>open01_cross</code>에서는 첫 반복에서 goal tuple이 sample로 뽑히고 GREEDY가
                     충돌 없이 거기에 도달한다. 트리 node 2개, 비용 33으로 끝나며 joint-space A*의 최적값과 같다.{" "}
                     <code>maze01_two</code>에서는 트리가 joint 상태 700개까지 자라고 비용은 118이다. 최적값은 66이고 joint-space
                     A*는 상태 10,344개를 확장한다. endpoint를 끌거나 agent를 추가해 다른 경우도 볼 수 있다. 확장할 때마다 joint
-                    상태 하나가 추가되므로 agent마다 셀이 하나씩 동시에 표시된다. 첫 해를 찾은 뒤에도 rewiring은 예산이 끝날 때까지
+                    상태 하나가 추가되므로 agent마다 셀이 하나씩 동시에 표시된다. 첫 해를 찾은 뒤에도 rewiring은 budget이 끝날 때까지
                     계속된다.
                 </p>}
             />
@@ -479,10 +479,10 @@ repeat max_iterations times:                                                    
             <h2>References</h2>
             <T en={<p>
                 MA-RRT* was presented by Čáp, Novák, Vokřínek and Pěchouček as an extended abstract at AAMAS 2013. The
-                shrinking near ball, rewiring and the proof of asymptotic optimality come from Karaman and Frazzoli's RRT*.
+                shrinking neighbor radius, rewiring and the proof of asymptotic optimality come from Karaman and Frazzoli's RRT*.
             </p>} ko={<p>
-                MA-RRT*는 Čáp, Novák, Vokřínek, Pěchouček이 AAMAS 2013에서 extended abstract로 발표했다. 점점 줄어드는 near ball,
-                rewiring, 점근 최적성 증명은 Karaman과 Frazzoli의 RRT*에서 왔다.
+                MA-RRT*는 Čáp, Novák, Vokřínek, Pěchouček이 AAMAS 2013에서 extended abstract로 발표했다. 점점 줄어드는 이웃 반지름,
+                rewiring, asymptotic optimality 증명은 Karaman과 Frazzoli의 RRT*에서 왔다.
             </p>} />
             <ol>
                 <li>

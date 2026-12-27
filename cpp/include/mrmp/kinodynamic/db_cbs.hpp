@@ -28,7 +28,7 @@ namespace mrmp::kinodynamic {
 // * STATE = (cell, velocity). Velocity is an integer pair, per-axis bounded by the
 //   agent's vmax (the same AgentTask field MAPF-POST reads; db-CBS requires integer
 //   values — the lattice only quantizes integers). Acceleration is bounded by 1
-//   cell/step^2 per axis: from state (x, v) the ideal landings are exactly (x + u, u)
+//   cell/step^2 per axis: from state (x, v) the ideal next states are exactly (x + u, u)
 //   for actions u with |u - v| <= 1 per axis and |u| <= vmax per axis. At vmax = 1 every
 //   8-neighbor move plus wait is legal from rest, but reversing an axis still takes one
 //   step at velocity 0 on it. Swaps are NOT conflicts here — sampled point robots pass
@@ -37,8 +37,8 @@ namespace mrmp::kinodynamic {
 //   arithmetic on the state distance max(Manhattan(position), |velocity delta|): a
 //   transition is legal iff SOME action u has |u - v| <= 1 per axis, |u| <= vmax, and
 //   lands within Manhattan floor(delta) of x' with velocity within floor(delta) of v'.
-//   At delta < 1 (floor = 0) both slack terms vanish and motion is the exact double
-//   integrator. At delta >= 1 a transition may miss the ideal landing by a cell and the
+//   At delta < 1 (floor = 0) both discontinuity terms vanish and motion is the exact double
+//   integrator. At delta >= 1 a transition may miss the ideal next cell by a cell and the
 //   commanded velocity by one per axis. The ladder runs [delta_start, delta_end] =
 //   [1.5, 0.5] by default, loose first and exact last; the LAST rung that succeeds
 //   supplies the answer and metrics record its delta. Looser is NOT simply easier: a
@@ -133,7 +133,7 @@ class DbCbs final : public core::MultiAgentPlanner {
                                                                 int f);
 
   // Flood fill over the move relation itself: from a reached cell every passable cell
-  // within PER-AXIS distance reach_r is one transition's landing away. The result is a
+  // within PER-AXIS distance reach_r is one transition away. The result is a
   // set — flood order never matters — but it stays FIFO for determinism anyway.
   static std::set<core::Cell> reachable(const std::set<core::Cell>& free, const core::Cell& start,
                                         int reach_r);

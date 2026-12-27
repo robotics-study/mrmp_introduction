@@ -1,7 +1,7 @@
 // sRRT: seeded determinism (the PRNG is part of the algorithm's identity), valid
-// conflict-free joint paths on every scenario, honest sub-optimality where
+// conflict-free joint paths on every scenario, sub-optimality where
 // coupling forces detours above the coupled optimum, both failure verdicts (an
-// instant instance verdict for an unreachable goal, an honest budget failure
+// instant instance verdict for an unreachable goal, a budget failure
 // that is NOT a verdict on the instance), and the trace shape of tree growth
 // (joint-state node_expanded without cost/agent/t). Mirrors
 // python/tests/test_srrt.py case for case.
@@ -25,7 +25,7 @@ using namespace mrmp;
 
 namespace {
 
-// Stay-at-goal occupancy of a finished path (same rule as the planner).
+// Stay-at-target occupancy of a finished path (same rule as the planner).
 core::Cell occ(const std::vector<core::Cell>& p, int t) {
   return static_cast<size_t>(t) < p.size() ? p[static_cast<size_t>(t)] : p.back();
 }
@@ -162,7 +162,7 @@ TEST(Srrt, Open01SwapCouplesAndSolvesHonestlySuboptimally) {
   // into each other, so the first head-on step fires an informative collision,
   // both robots join every ancestor's collision set, and from there sRRT IS a
   // plain joint-space RRT steered by samples. The search branch proves 30 is
-  // optimal; this seeded run lands above it — the honest price of sampling with
+  // optimal; this seeded run lands above it — the price of sampling with
   // an unproven guarantee (the paper leaves even probabilistic completeness
   // unproven).
   ScenarioSampling s = scenario_sampling("open01_swap");
@@ -212,7 +212,7 @@ TEST(Srrt, BudgetExhaustionIsNotAnInstanceVerdict) {
 
 TEST(Srrt, DuplicateStartFailsImmediately) {
   // Two agents on one cell at t=0 is no joint state at all — the tree never
-  // grows past a root that cannot exist (same honest verdict as the search side).
+  // grows past a root that cannot exist (same verdict as the search side).
   auto grid = test::make_grid({"..", ".."});
   std::vector<core::AgentTask> tasks{{core::Cell{0, 0}, core::Cell{1, 1}},
                                      {core::Cell{0, 0}, core::Cell{1, 0}}};

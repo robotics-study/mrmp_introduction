@@ -15,7 +15,7 @@
 namespace mrmp::decentralized {
 
 // winPIBT — Okumura, Tamura & Défago (IJCAI 2019). The decentralized branch's second
-// member: PIBT generalized along the TIME WINDOW. PIBT negotiates one cell per
+// member: PIBT generalized along the TIME WINDOW. PIBT decides one cell per
 // timestep; winPIBT lets every agent hold a whole provisional space-time path Π_i and
 // extend it w steps ahead at a time, securing the steps one by one in priority order.
 // The paper's Algorithm 1/2, mirrored here line for line (hard mode — §4.2.2's
@@ -44,7 +44,7 @@ namespace mrmp::decentralized {
 //   still occupies a cell on the incoming path gets pulled forward by inheritance before
 //   that step is ever secured. Rotations need no special case: an agent whose own path
 //   already covers the contested step simply is not an inheritance target (ℓ_j ≥ τ).
-// * w = 1 collapses to PIBT's per-cell negotiation; large w approaches prioritized
+// * w = 1 collapses to PIBT's per-cell priority inheritance; large w approaches prioritized
 //   planning. The window is this branch's coupling axis as a single parameter.
 //
 // Pinned degrees of freedom (the paper leaves these free or random; identical here in
@@ -58,7 +58,7 @@ namespace mrmp::decentralized {
 // has no analogue here — nothing is random.
 //
 // The run stops when every agent simultaneously stands on its goal (makespan = that
-// step) or at the max_steps budget — an honest "no solution found within budget", never
+// step) or at the max_steps budget — "no solution found within budget", never
 // a proof of unsolvability. Reachability (paper Theorem 4.3): on dodgeable graphs
 // (every adjacent pair of free cells on a simple cycle) and finite window, every agent
 // reaches its goal in finite time — the same condition PIBT needed, for the same reason:
@@ -109,7 +109,7 @@ class Winpibt final : public core::MultiAgentPlanner {
   // The paper's Algorithm 1. Extend agent i's provisional path to step alpha; secure the
   // new steps one at a time, forcing anyone parked on a secured cell out of it
   // (retroactive inheritance). Invalid → copeStuck (pin waits to alpha) and report
-  // invalid so the claimant backtracks.
+  // invalid so the reserving agent backtracks.
   bool winpibt(Sim& sim, int i, int alpha) const;
 
   // First agent (index order) whose path ENDS on v strictly before t — the one that

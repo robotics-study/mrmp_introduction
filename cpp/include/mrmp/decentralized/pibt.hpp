@@ -23,22 +23,22 @@ namespace mrmp::decentralized {
 // picking its next cell from Neigh(current) ∪ {current} sorted by BFS distance to its
 // own goal (ties: unoccupied first — an occupied candidate would force inheritance
 // nobody needs yet — then fixed row-major cell order); (3) a cell another agent still
-// occupies is not taken but CLAIMED: the occupant inherits the claimant's priority and
-// must vacate into one of its own candidates, and if it cannot, the claim backtracks.
+// occupies is not taken but RESERVED: the occupant inherits the reserving agent's priority and
+// must vacate into one of its own candidates, and if it cannot, the reservation is undone.
 // A swap is structurally impossible — an inheriting agent may never move into its
-// claimant's current cell — and a vertex conflict is impossible because every claimed
+// reserving agent's current cell — and a vertex conflict is impossible because every reserved
 // cell is excluded from every later choice. The top-level call can never fail: whoever
 // decides with nobody above them always keeps their own cell, so the group never
 // deadlocks by construction; what kills PIBT instead is topology — an edge on no cycle
 // (a width-1 corridor) gives the blocked agent nowhere to vacate to, and the run
-// deadlocks honestly there.
+// deadlocks there.
 //
 // Completeness (paper Theorem 1): if every pair of adjacent free cells lies on a simple
 // cycle of length ≥ 3 (the same sufficient condition Push and Swap needed, for the same
 // reason), every agent reaches its goal within diam(G)·|A| steps regardless of
 // priorities. Where the graph violates that condition there is no guarantee — head-on
-// swaps in width-1 corridors deadlock at the budget and fail honestly, exactly like the
-// priority branch's honest failures on tree-shaped maps.
+// swaps in width-1 corridors deadlock at the budget and fail, exactly like the
+// priority branch's failures on tree-shaped maps.
 //
 // Pinned degrees of freedom (the paper leaves all of these free or random; identical
 // here in Python, C++ and TS by construction): ε_i = (k-1-i)/k — distinct values in
@@ -50,7 +50,7 @@ namespace mrmp::decentralized {
 // paper's own suggestion against the on-demand-A* bottleneck); cells unreachable from a
 // goal sort after every reachable one, still in fixed order. The run stops when every
 // agent simultaneously stands on its goal (makespan = that step) or at the max_steps
-// budget — an honest "no solution found within budget", never a proof of unsolvability.
+// budget — "no solution found within budget", never a proof of unsolvability.
 //
 // Paths are full-horizon like the priority branch: paths[k][t] is agent k's cell at
 // step t for every agent up to the makespan, because a parked agent CAN be pushed off
@@ -96,8 +96,8 @@ class Pibt final : public core::MultiAgentPlanner {
 
   // The paper's recursive procedure. Agent i picks its next cell; a candidate still
   // occupied by an UNDECIDED agent k triggers inheritance (decide(k, i): k inherits i's
-  // claim and must vacate or make this claim fail), and the parent's current cell is
-  // excluded from i's candidates so a swap can never form. A candidate already claimed
+  // reservation and must vacate or make this reservation fail), and the parent's current cell is
+  // excluded from i's candidates so a swap can never form. A candidate already reserved
   // by anyone is skipped outright — vertex conflicts are structurally impossible.
   static bool decide(Sim& sim, int i, std::optional<int> from_agent);
 

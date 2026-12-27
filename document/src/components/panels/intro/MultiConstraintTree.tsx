@@ -32,13 +32,13 @@ const Scene = () => {
     const left: NodeSpec = {
         x: 20, y: 130, w: 150, h: 52,
         title: t("agent 1 ⊘ (v, t=3)", "agent 1 ⊘ (v, t=3)"),
-        sub: t("replanned · cost 15 · clear", "재계획 · 비용 15 · 충돌 없음"),
+        sub: t("replanned · cost 15 · clear", "replanning · 비용 15 · 충돌 없음"),
         solved: true,
     }
     const right: NodeSpec = {
         x: W - 170, y: 130, w: 150, h: 52,
         title: t("agent 2 ⊘ (v, t=3)", "agent 2 ⊘ (v, t=3)"),
-        sub: t("replanned · cost 14 · new conflict", "재계획 · 비용 14 · 새 충돌"),
+        sub: t("replanned · cost 14 · new conflict", "replanning · 비용 14 · 새 충돌"),
     }
     const rightChild: NodeSpec = {
         x: W - 170, y: 232, w: 150, h: 46,

@@ -207,7 +207,7 @@ export function cbsPlan(
         return null;
     };
 
-    // Root 확장(예산의 첫 번째): 모든 agent를 제약 없이 index 순서로 계획한다.
+    // Root 확장(budget의 첫 번째): 모든 agent를 제약 없이 index 순서로 계획한다.
     let expanded = 0;
     const rootPaths: Cell[][] = [];
     for (let k = 0; k < tasks.length; k++) {
@@ -258,7 +258,7 @@ export function cbsPlan(
         });
 
         // 분기: 충돌한 agent마다 자식 하나, pair 순서대로. 각 자식은 자기 agent만
-        // 이번 충돌에서 금지하고 재계획하며, 서브 탐색이 실패한 자식은 죽고 push되지 않는다.
+        // 이번 충돌에서 금지하고 replanning하며, 서브 탐색이 실패한 자식은 죽고 push되지 않는다.
         for (const agent of [conflict.agents[0], conflict.agents[1]]) {
             const childConstraints = node.constraints.map((c) => c.slice());
             childConstraints[agent].push({
@@ -281,8 +281,8 @@ export function cbsPlan(
         }
     }
 
-    // 예산 소진 전 큐가 비면: 모든 가지가 자기 제약으로 죽었다 — 진짜 unsolvability
-    // 판정이다. (예산 소진은 "예산 내 해 없음"일 뿐 — 모듈 문서 참조.)
+    // budget 소진 전 큐가 비면: 모든 가지가 자기 제약으로 죽었다 — 진짜 unsolvability
+    // 판정이다. (budget 소진은 "budget 내 해 없음"일 뿐 — 모듈 문서 참조.)
     emit?.({
         event: "planning_finished", success: false,
         metrics: {expanded_nodes: expanded, makespan: 0, sum_of_costs: 0},

@@ -16,11 +16,11 @@ interface Sim extends PushSim {
 
 // 알고리즘 2(PUSH): r을 A[r]에서 T[r]까지 정적 최단경로를 따라 걷히고, 경로를 막는
 // 점유자는 chain-push로 가장 가까운 빈 셀에 밀어 넣는다. hole 찾기 BFS의 blocked 집합은
-// 정확히 {A[r]} ∪ U — 주차된 agent는 결코 밀릴 수 없다.
+// 정확히 {A[r]} ∪ U — goal에 도착한 agent는 결코 밀릴 수 없다.
 const push = (sim: Sim, r: number): boolean => {
     if (cellEq(sim.A[r], sim.T[r])) return true;  // 공리적 완료 (방어적 — 호출자가 A[r] != T[r]에서 루프)
     const pStar = pathTo(sim, sim.A[r], sim.T[r]);
-    if (pStar === null) return false;  // 정적으로 도달 불가 → 상류에서 정직한 실패
+    if (pStar === null) return false;  // 정적으로 도달 불가 → 상류에서 실패
     let idx = 1;
     while (!cellEq(sim.A[r], sim.T[r])) {
         // r은 p_star[idx-1] 위에 서 있고 ≠ T[r] == p_star[last] — 다음 셀은 존재한다.
@@ -30,7 +30,7 @@ const push = (sim: Sim, r: number): boolean => {
             idx += 1;
             continue;
         }
-        // v에서 막혔다. 주차된(U) 점유자는 자기 자신을 blocked로 표시하므로 BFS가 시작조차
+        // v에서 막혔다. U에 있는 점유자는 자기 자신을 blocked로 표시하므로 BFS가 시작조차
         // 못 한다. 아니면 인입 순서상 첫 빈 셀이 hole이고 chain의 점유자들이 r에서 먼 쪽부터
         // 한 칸씩 hole을 향해 밀린다.
         const blocked = new Set<string>(sim.U);
@@ -88,7 +88,7 @@ const swap = (sim: Sim, r: number): boolean => {
         const segment: Move[] = [];
         if (!multipush(sim, segment, r, s, v)) {
             sim.A = before;
-            sim.Pi.length = piLen;  // 투기적 이동들을 trace에서도 되돌린다
+            sim.Pi.length = piLen;  // 시도한 이동들을 trace에서도 되돌린다
             continue;
         }
         if (!clearAndSwap(sim, segment, r, s)) {
@@ -98,7 +98,7 @@ const swap = (sim: Sim, r: number): boolean => {
         }
         // 성공. 순방향 segment는 이미 Pi에 이동 단위로 쌓였고 EXECUTE_SWAP 이동들은
         // 직행했다. 거꾸로 replay한 segment가 r/s 역할을 바꿔 모든 밀려난 agent —
-        // U의 주차된 agent 포함 — 를 제자리에 되돌린다.
+        // goal에 도착한 agent 포함 — 를 제자리에 되돌린다.
         for (let i = segment.length - 1; i >= 0; i--) {
             const [agent, frm, to] = segment[i];
             const who = agent === r ? s : (agent === s ? r : agent);
@@ -114,7 +114,7 @@ const swap = (sim: Sim, r: number): boolean => {
 
 // 복합 짝 이동(논문의 MULTIPUSH): r이 p = SHORTEST_PATH(A[r], v)를 따라 lead하고 s가
 // 비워진 셀을 follow로 채운다. 경로 위 제3자 점유자는 chain-push로 치우되 U는 무시한다
-// — swap은 주차된 agent도 건드릴 수 있고 replay가 되돌린다. 그 BFS에서는 짝의 셀 둘 다 blocked.
+// — swap은 goal에 도착한 agent도 건드릴 수 있고 replay가 되돌린다. 그 BFS에서는 짝의 셀 둘 다 blocked.
 const multipush = (sim: Sim, segment: Move[], r: number, s: number, v: Cell): boolean => {
     const p = pathTo(sim, sim.A[r], v);  // p는 A[lead]에서 시작 — lead는 항상 r
     if (p === null || p.length < 2) return false;
@@ -191,7 +191,7 @@ const clearCell = (sim: Sim, segment: Move[], x: Cell): boolean => {
 
 // 맞바꿔 쫓겨난 s가 이미 goal에 도착해 있던 agent였던 경우(논문 case 1/2): r을
 // T[s]에서 밀어내고 같은 방식으로 s를 집으로 보낸다. 여기서 swap이 실패하면 원래
-// swap까지 무효화된다 — 정직한 실패.
+// swap까지 무효화된다 — 실패.
 const resolve = (sim: Sim, r: number, s: number): boolean => {
     while (cellEq(sim.A[r], sim.T[s])) {
         if (!push(sim, r) && !swap(sim, r)) return false;
@@ -218,8 +218,8 @@ export function runPushAndSwap(
 
     const starts = tasks.map(([s]) => [s[0], s[1]] as Cell);
     const goals = tasks.map(([, g]) => [g[0], g[1]] as Cell);
-    // 배정은 정의상 단사이고 모든 관련 셀은 통과 가능해야 한다. 위반 입력은 이 문제의
-    // 인스턴스가 아니다 — 계획 없음으로 정직하게 보고한다.
+    // assignment는 정의상 단사이고 모든 관련 셀은 통과 가능해야 한다. 위반 입력은 이 문제의
+    // 인스턴스가 아니다 — 계획 없음으로 보고한다.
     if (new Set(starts.map(cellKey)).size < starts.length
         || new Set(goals.map(cellKey)).size < goals.length
         || [...starts, ...goals].some((c) => !free(c))) {
@@ -231,11 +231,11 @@ export function runPushAndSwap(
     const sim: Sim = {free, A: [...starts], T: goals, U: new Set<string>(), Pi: [[...starts]], expandedNodes: 0};
 
     // 알고리즘 1: agent를 index 순서로. PUSH가 먼저고, push가 길을 못 열 때만 SWAP,
-    // 둘 다 실패하면 정직한 실패다.
+    // 둘 다 실패하면 실패다.
     for (let r = 0; r < tasks.length; r++) {
         while (!cellEq(sim.A[r], sim.T[r])) {
             if (!push(sim, r) && !swap(sim, r)) {
-                // 정직한 실패(prioritized 갈래의 관행): 경로 없음, 비용 0. 그때까지 센
+                // 실패(prioritized 갈래의 관행): 경로 없음, 비용 0. 그때까지 센
                 // BFS 확장은 그대로 보고한다.
                 emit({event: "planning_finished", success: false,
                     metrics: {expanded_nodes: sim.expandedNodes, makespan: 0, sum_of_costs: 0}});
@@ -245,7 +245,7 @@ export function runPushAndSwap(
         sim.U.add(cellKey(sim.T[r]));
     }
 
-    // full-horizon 시공간 경로: paths[k][t]는 시각 t에 agent k가 차지하는 셀. U의
+    // full-horizon space-time 경로: paths[k][t]는 시각 t에 agent k가 차지하는 셀. U의
     // agent들은 뒤늦은 swap 중에 밀려나고 replay로 집으로 돌아타니 자른 경로는 실체를 왜곡한다.
     const paths: Cell[][] = [];
     let cost = 0;

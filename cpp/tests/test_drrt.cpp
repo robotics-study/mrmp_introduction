@@ -3,7 +3,7 @@
 // joint paths on both disc scenarios, and the two FAILURE verdicts dRRT gives —
 // an instant instance verdict (a start/goal disc overlapping an obstacle cell, or
 // two discs overlapping at BOTH starts or BOTH goals: no valid initial/final
-// configuration exists at all), and an honest budget failure that is NOT a
+// configuration exists at all), and a budget failure that is NOT a
 // verdict. Mirrors python/tests/test_drrt.py case for case.
 
 #include <gtest/gtest.h>
@@ -197,7 +197,7 @@ TEST(Drrt, UnreachableGoalIsABudgetFailureNotAVerdict) {
   // The wall separates start from goal for the single agent — but free_point
   // holds at both endpoints, so this is NOT an instance verdict: every roadmap
   // edge crossing the wall is segment-blocked, the tree grows on the start's
-  // side and CONNECT_TO_TARGET never reaches vertex 1. Honest "no solution
+  // side and CONNECT_TO_TARGET never reaches vertex 1. "No solution
   // found within budget" — with a grown tree (expanded_nodes > 0).
   auto grid = unit_grid({"#.#.#"});
   std::vector<core::ContinuousAgentTask> tasks{

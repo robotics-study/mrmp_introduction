@@ -29,7 +29,7 @@ export const freeNeighbors = (free: (c: Cell) => boolean, c: Cell): Cell[] => {
     return out;
 };
 
-// goal에서 모든 자유 셀까지의 정적 BFS 거리. 도달할 수 없는 셀은 key가 없다.
+// goal에서 모든 free 셀까지의 정적 BFS 거리. 도달할 수 없는 셀은 key가 없다.
 export const distancesTo = (free: (c: Cell) => boolean, goal: Cell): Map<string, number> => {
     const dist = new Map<string, number>([[cellKey(goal), 0]]);
     const queue: Cell[] = [goal];

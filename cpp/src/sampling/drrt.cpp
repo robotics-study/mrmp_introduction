@@ -292,7 +292,7 @@ core::ContinuousPlanResult Drrt::plan(const core::ContinuousSpace& space,
 
     // Priority DAG. π_i hitting D(v_j) → i moves AFTER j; π_i hitting D(t_j) →
     // i moves BEFORE j. Both directions for one pair is a cycle — the candidate
-    // honestly fails. deps[i]: robots that must move before i.
+    // fails. deps[i]: robots that must move before i.
     std::vector<std::set<int>> deps(m);
     for (size_t i = 0; i < m; ++i) {
       for (size_t j = i + 1; j < m; ++j) {

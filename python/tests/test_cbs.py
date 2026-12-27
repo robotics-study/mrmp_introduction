@@ -1,5 +1,5 @@
 """CBS: joint-optimal costs on every solvable scenarios (the same optima
-joint-space A* proved reachable), honest failures on the unsolvable ones, and
+joint-space A* proved reachable), failures on the unsolvable ones, and
 the trace shape of constraint-tree search (conflict_found -> constraint_added ->
 re-plan expansions; path_found only for the final solution).
 
@@ -26,7 +26,7 @@ from mrmp.search import Cbs
 
 
 def _occ(path: list[Cell], t: int) -> Cell:
-    """Stay-at-goal occupancy of a finished path (same rule as the planner)."""
+    """Stay-at-target occupancy of a finished path (same rule as the planner)."""
     return path[t] if t < len(path) else path[-1]
 
 
@@ -137,7 +137,7 @@ def test_corridor_swap_budget_stop(tmp_path: Path) -> None:
     # One-wide corridor, agents swapping ends: no joint plan exists — but CBS
     # cannot SEE that. Every branch just pushes the crossing later (each new
     # constraint is satisfiable by waiting longer), so the tree is infinite and
-    # only max_ct_expansions stops it. The verdict is honest: "no solution found
+    # only max_ct_expansions stops it. The result is "no solution found
     # within budget", pinned here to exactly 8 CT expansions' worth of work —
     # deterministic in every language, which is why this is a count not a clock.
     planner = Cbs(_budget_config(tmp_path, 8))

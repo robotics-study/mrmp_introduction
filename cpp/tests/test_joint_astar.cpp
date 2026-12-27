@@ -1,5 +1,5 @@
 // Joint-space A*: joint-optimal costs on every solvable scenario (including the
-// head-on corridor swap prioritized honestly fails), duplicate-start failure,
+// head-on corridor swap prioritized fails), duplicate-start failure,
 // and the trace shape of joint-state expansion (no agent/t fields). Mirrors
 // python/tests/test_joint_astar.py case for case.
 
@@ -22,7 +22,7 @@ using namespace mrmp;
 
 namespace {
 
-// Stay-at-goal occupancy of a finished path (same rule as the planner).
+// Stay-at-target occupancy of a finished path (same rule as the planner).
 core::Cell occ(const std::vector<core::Cell>& p, int t) {
   return static_cast<size_t>(t) < p.size() ? p[static_cast<size_t>(t)] : p.back();
 }
@@ -147,7 +147,7 @@ TEST(JointAStar, Open01SwapDetoursAroundTheMovingWall) {
 
 TEST(JointAStar, HeadOnCorridorSwapIsUnsolvable) {
   // One-wide corridor, agents swapping ends: no wait or detour exists anywhere,
-  // so the complete search exhausts its state space and honestly reports
+  // so the complete search exhausts its state space and reports
   // failure — this is exactly where prioritized's incompleteness was a limit.
   auto grid = test::make_grid({"#####", ".....", "#####"});
   std::vector<core::AgentTask> tasks{{core::Cell{1, 0}, core::Cell{1, 4}},
@@ -174,7 +174,7 @@ TEST(JointAStar, PocketYieldMakesTheSwapSolvable) {
 
 TEST(JointAStar, ParkedGoalBlocksTheOnlyLane) {
   // Agent 0's goal is the corridor cell agent 1 must pass through to reach its
-  // own goal. Stay-at-goal semantics are shared across both planners: once
+  // own goal. Stay-at-target semantics are shared across both planners: once
   // agent 0 parks there forever, no joint plan exists — the complete search
   // exhausts and says so (after actually searching, unlike the duplicate start).
   auto grid = test::make_grid({"#####", ".....", "#####" });

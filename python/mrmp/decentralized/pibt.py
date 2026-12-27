@@ -9,21 +9,21 @@ always outranks any parked one and within each group the pinned index order rule
 Neigh(current) ∪ {current} sorted by BFS distance to its own goal (ties: unoccupied
 first — an occupied candidate would force inheritance nobody needs yet — then fixed
 row-major cell order); (3) a cell another agent still occupies is not taken but
-CLAIMED: the occupant inherits the claimant's priority and must vacate into one of
-its own candidates, and if it cannot, the claim backtracks. A swap is structurally
-impossible — an inheriting agent may never move into its claimant's current cell —
-and a vertex conflict is impossible because every claimed cell is excluded from every
+RESERVED: the occupant inherits the reserving agent's priority and must vacate into one of
+its own candidates, and if it cannot, the reservation is undone. A swap is structurally
+impossible — an inheriting agent may never move into its reserving agent's current cell —
+and a vertex conflict is impossible because every reserved cell is excluded from every
 later choice. The top-level call can never fail: whoever decides with nobody above
 them always keeps their own cell, so the group never deadlocks by construction; what
 kills PIBT instead is topology — an edge on no cycle (a width-1 corridor) gives the
-blocked agent nowhere to vacate to, and the run deadlocks honestly there.
+blocked agent nowhere to vacate to, and the run deadlocks there.
 
 Completeness (paper Theorem 1): if every pair of adjacent free cells lies on a simple
 cycle of length ≥ 3 (the same sufficient condition Push and Swap needed, for the same
 reason), every agent reaches its goal within diam(G)·|A| steps regardless of priorities.
 Where the graph violates that condition there is no guarantee — head-on swaps in
-width-1 corridors deadlock at the budget and fail honestly, exactly like the priority
-branch's honest failures on tree-shaped maps.
+width-1 corridors deadlock at the budget and fail, exactly like the priority
+branch's failures on tree-shaped maps.
 
 Pinned degrees of freedom (the paper leaves all of these free or random; identical
 here in Python, C++ and TS by construction):
@@ -37,7 +37,7 @@ here in Python, C++ and TS by construction):
   setup (the paper's own suggestion against the on-demand-A* bottleneck). Cells
   unreachable from a goal sort after every reachable one, still in fixed order.
 * The run stops when every agent simultaneously stands on its goal (makespan = that
-  step) or at the max_steps budget — an honest "no solution found within budget",
+  step) or at the max_steps budget — "no solution found within budget",
   never a proof of unsolvability (same convention as CBS's tree budget).
 
 Paths are full-horizon like the priority branch: paths[k][t] is agent k's cell at
@@ -108,7 +108,7 @@ class Pibt(MultiAgentPlanner):
         goals = [t.goal for t in tasks]
         # The paper's instance is well-formed by definition (unique starts AND unique
         # goals on passable cells). A violating input is not an instance of this
-        # problem — report it honestly, no plan.
+        # problem — report it with no plan.
         if (
             len(set(starts)) < len(starts)
             or len(set(goals)) < len(goals)
@@ -137,7 +137,7 @@ class Pibt(MultiAgentPlanner):
         t = 0
         while any(pos != g for pos, g in zip(sim.pos, goals, strict=True)):
             if t >= max_steps:
-                # Honest budget exhaustion — not a proof of unsolvability.
+                # Budget exhaustion — not a proof of unsolvability.
                 return self._fail(recorder, sim.calls)
             # Priority update (paper line 7): on goal → reset to ε; travelling → +1.
             p = [eps[i] if sim.pos[i] == goals[i] else p[i] + 1.0 for i in range(k)]
@@ -168,7 +168,7 @@ class Pibt(MultiAgentPlanner):
         return MultiPlanResult(True, paths, float(cost), PlanStats(expanded_nodes=sim.calls))
 
     def _fail(self, recorder: TraceRecorder | None, calls: int) -> MultiPlanResult:
-        """Honest failure (the branch's convention): no paths emitted, the decision
+        """Failure (the branch's convention): no paths emitted, the decision
         count up to the budget is still reported."""
         if recorder is not None:
             recorder.planning_finished(
@@ -195,9 +195,9 @@ class Pibt(MultiAgentPlanner):
     def _decide(self, sim: _Sim, i: int, from_agent: int | None) -> bool:
         """The paper's recursive procedure. Agent i picks its next cell; a candidate
         still occupied by an UNDECIDED agent k triggers inheritance (PIBT(k, i): k
-        inherits i's claim and must vacate or make this claim fail), and the parent's
+        inherits i's reservation and must vacate or make this reservation fail), and the parent's
         current cell is excluded from i's candidates so a swap can never form. A
-        candidate already claimed by anyone is skipped outright — vertex conflicts are
+        candidate already reserved by anyone is skipped outright — vertex conflicts are
         structurally impossible."""
         sim.calls += 1
         cur = sim.pos[i]
@@ -210,17 +210,17 @@ class Pibt(MultiAgentPlanner):
         candidates = sorted([cur] + _nbrs(sim.free, cur), key=rank)
         for v in candidates:
             if any(nxt == v for nxt in sim.nxt):
-                continue  # already claimed this step — vertex conflict by definition
+                continue  # already reserved this step — vertex conflict by definition
             if from_agent is not None and v == sim.pos[from_agent]:
-                continue  # the claimant's own cell: taking it would be a swap
-            # tentative claim BEFORE recursing — that is what forces an occupant to vacate
+                continue  # the reserving agent's own cell: taking it would be a swap
+            # tentative reservation BEFORE recursing — that is what forces an occupant to vacate
             sim.nxt[i] = v
             occ = next((k for k, pos in enumerate(sim.pos) if pos == v), None)
             if occ is not None and occ != i and sim.nxt[occ] is None:
                 if self._decide(sim, occ, i):
                     return True
-                sim.nxt[i] = None  # backtracked — the claim never happened
+                sim.nxt[i] = None  # backtracked — the reservation never happened
                 continue
             return True  # unoccupied, or its occupant already vacates: settled
-        sim.nxt[i] = cur  # stuck: stay put and report invalid to whoever claimed me
+        sim.nxt[i] = cur  # stuck: stay put and report invalid to whoever reserved me
         return False

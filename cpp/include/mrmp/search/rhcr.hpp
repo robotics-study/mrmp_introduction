@@ -38,7 +38,7 @@ namespace mrmp::search {
 // CURRENT position; no old path segment stays reserved. NOT optimal, NOT complete by
 // design: a collision beyond w is invisible forever, and every windowed instance is
 // satisfiable (parking past the horizon always fits), so the tree NEVER empties and the
-// only failure mode is the honest budget stop. When w covers an instance's whole
+// only failure mode is the budget stop. When w covers an instance's whole
 // horizon the single episode IS plain CBS with identical tie-breaks. Execution stops at
 // the first step where every agent simultaneously stands on its final goal; cost sums
 // each agent's FIRST arrival (flowtime) and paths are the executed trajectories padded
@@ -114,7 +114,7 @@ class Rhcr final : public core::MultiAgentPlanner {
                                const std::vector<core::Cell>& goals, int done_at, int calls,
                                core::TraceRecorder* recorder) const;
 
-  // Honest budget exhaustion (or a sub-search that died on its constraints).
+  // Budget exhaustion (or a sub-search that died on its constraints).
   core::MultiPlanResult fail(core::TraceRecorder* recorder, int calls) const;
 };
 

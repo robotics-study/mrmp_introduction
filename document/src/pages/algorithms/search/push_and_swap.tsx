@@ -13,8 +13,7 @@ import cppHeader from "../../../../../cpp/include/mrmp/search/push_and_swap.hpp?
 import cppImpl from "../../../../../cpp/src/search/push_and_swap.cpp?raw";
 
 // 라이브 sandbox의 엔진 — 모듈 상수여야 identity가 안정적이라 SandboxScene이
-// map/agents 변경에만 재실행한다. 이 planner는 파라미터가 없다 (파라미터 무 dependence가
-// 논문의 판매 포인트).
+// map/agents 변경에만 재실행한다. 이 planner는 파라미터가 없다.
 const runLive = (map: GridMap, tasks: Array<[Cell, Cell]>): TraceEvent[] =>
     runPushAndSwap(map, tasks, {})
 
@@ -43,7 +42,7 @@ const PushAndSwap = () => {
         <>
             <T
                 en={<p>
-                    Prioritized planning can fail when an earlier agent parks on its goal and a later agent's
+                    Prioritized planning can fail when an earlier agent stays on its goal and a later agent's
                     only route runs through that cell. Push and Swap (Luna and Bekris, 2011) still handles agents
                     one at a time, but finished agents are no longer fixed in place. When agent{" "}
                     <InlineMath math="r"/> finds another agent in its way, it first tries to{" "}
@@ -54,7 +53,7 @@ const PushAndSwap = () => {
                     a window size.
                 </p>}
                 ko={<p>
-                    우선순위 계획은 앞선 agent가 goal에 자리를 잡고, 뒤 agent의 유일한 경로가 그 셀을 지날 때
+                    prioritized planning은 앞선 agent가 goal에 자리를 잡고, 뒤 agent의 유일한 경로가 그 셀을 지날 때
                     실패한다. Push and Swap(Luna & Bekris, 2011)도 agent를 한 대씩 처리하지만, 끝난 agent를 제자리에
                     고정해 두지 않는다. agent <InlineMath math="r"/>의 길을 다른 agent가 막고 있으면 먼저{" "}
                     <strong>push</strong>를 시도한다. 막고 있는 agent와, 거기서 가장 가까운 빈 셀까지 늘어선 agent들을
@@ -64,7 +63,7 @@ const PushAndSwap = () => {
                 </p>}
             />
 
-            <h2>{t("From Frozen Reservations to Push and Swap", "고정된 예약에서 Push and Swap으로")}</h2>
+            <h2>{t("The Push and Swap Operations", "Push와 swap 연산")}</h2>
             <T
                 en={<>
                     <p>
@@ -83,7 +82,7 @@ const PushAndSwap = () => {
                     <p>
                         PUSH moves <InlineMath math="r"/> along its shortest path. When the next cell is occupied,
                         a BFS from the blocker (with <InlineMath math="\{A[r]\} \cup U"/> as walls) finds
-                        the nearest reachable empty cell, called the hole, and every occupant on the way steps one
+                        the nearest reachable empty cell, and every occupant on the way steps one
                         cell toward it, farthest from <InlineMath math="r"/> first. SWAP is used when push cannot
                         clear the way. That happens when the blocker has already finished (it is in{" "}
                         <InlineMath math="U"/>), or when no empty cell can be reached from it.
@@ -98,26 +97,26 @@ const PushAndSwap = () => {
                 </>}
                 ko={<>
                     <p>
-                        우선순위 계획은 끝난 agent의 시공간 경로 전체를 예약으로 남긴다. Push and Swap에서 남는 것은
+                        prioritized planning은 끝난 agent의 space-time 경로 전체를 예약으로 남긴다. Push and Swap에서 남는 것은
                         순서뿐이다. agent는 여전히 index 순서로 한 대씩 처리하고, 각자 현재 셀에서 goal까지의 정적
-                        BFS 최단 경로를 따라간다. 상태는 배정 <InlineMath math="A"/>(agent마다 셀 하나)와, 끝난
+                        BFS 최단 경로를 따라간다. 상태는 assignment <InlineMath math="A"/>(agent마다 셀 하나)와, 끝난
                         agent들의 goal 셀 집합 <InlineMath math="U"/>로 이루어진다:
                     </p>
                     <BlockMath math="A \in V^{n} \text{ injective}, \qquad U = \{\, T_k : \text{agent } k \text{ has reached its goal}\,\, \}"/>
                     <Terms items={[
-                        ["A", <>현재 배정. agent index에서 셀로 가는 단사 함수이고, 이동할 때마다 갱신된다</>],
-                        ["T", <>목표 배정. 역시 단사다</>],
+                        ["A", <>현재 assignment. agent index에서 셀로 가는 injective 함수이고, 이동할 때마다 갱신된다</>],
+                        ["T", <>goal assignment. 역시 injective하다</>],
                         ["U", <>이미 도착한 agent들의 goal 셀 집합. push가 빈 셀을 찾을 때 쓰는 BFS는 이 셀들을 벽으로 본다. 따라서 push는 끝난 agent를 움직이지 않는다</>],
                     ]}/>
                     <p>
                         PUSH는 <InlineMath math="r"/>을 최단 경로를 따라 움직인다. 다음 셀이 점유돼 있으면 그 agent의
                         위치에서 BFS를 돌려(<InlineMath math="\{A[r]\} \cup U"/>는 벽으로 본다) 도달할 수 있는 가장
-                        가까운 빈 셀, 즉 hole을 찾는다. 그 사이에 있는 agent들은 <InlineMath math="r"/>에서 먼 쪽부터 한
-                        칸씩 hole 쪽으로 옮긴다. push로 길을 열지 못하면 SWAP을 쓴다. 막고 있는 agent가 이미
+                        가까운 빈 셀을 찾는다. 그 사이에 있는 agent들은 <InlineMath math="r"/>에서 먼 쪽부터 한
+                        칸씩 빈 셀 쪽으로 옮긴다. push로 길을 열지 못하면 SWAP을 쓴다. 막고 있는 agent가 이미
                         끝나서 <InlineMath math="U"/>에 있거나, 그 자리에서 도달할 수 있는 빈 셀이 없는 경우다.
                     </p>
                     <p>
-                        논문의 swap은 degree가 3 이상이고, 상대 agent가 있는 셀 말고도 빈 이웃이 둘 있는 정점이면
+                        논문의 swap은 degree가 3 이상이고, 상대 agent가 있는 셀 말고도 빈 이웃이 둘 있는 vertex이면
                         어디서든 할 수 있다. 이 페이지의 구현은 그보다 좁은 조건을 쓴다. 두 agent가 빈 2×2 block을 돌며
                         자리를 바꾸는 방식이다. 열린 격자에는 이런 block이 흔하지만, 폭 1 통로에 붙은 T자 갈림길에는
                         없다. 그런 맵에서는 논문의 swap은 가능해도 이 구현은 실패한다.
@@ -151,14 +150,14 @@ const PushAndSwap = () => {
                             <strong>Cost:</strong> every primitive is a BFS over free cells and every move is
                             one step, so the joint space is never searched. The algorithm has no search frontier of
                             its own, so <code>expanded_nodes</code> counts the BFS dequeues over all shortest-path
-                            and hole searches.
+                            and empty-cell searches.
                         </li>
                     </ul>
                 </>}
                 ko={<>
                     <ul>
                         <li>
-                            <strong>파라미터가 없다.</strong> window도 없고 조정할 값도 없다. swap 정점을 시도하는
+                            <strong>파라미터가 없다.</strong> window도 없고 조정할 값도 없다. swap vertex를 시도하는
                             순서처럼 논문이 정하지 않은 부분은 코드에서 고정했다.
                         </li>
                         <li>
@@ -167,15 +166,15 @@ const PushAndSwap = () => {
                             <code>maze01_two</code>에서는 66에 대해 74를 쓴다.
                         </li>
                         <li>
-                            <strong>완전성.</strong> 논문은 agent 수가 <InlineMath math="|V|-2"/> 이하이면 어떤
+                            <strong>completeness.</strong> 논문은 agent 수가 <InlineMath math="|V|-2"/> 이하이면 어떤
                             그래프에서든 풀 수 있는 instance를 모두 푼다고 주장한다. 이후 de Wilde 등이 이 주장이
-                            성립하지 않음을 보였다. 그래프가 사이클 하나로만 이루어진 경우가 한 예다. 이를 보완한
+                            성립하지 않음을 보였다. 그래프가 cycle 하나로만 이루어진 경우가 한 예다. 이를 보완한
                             것이 Push and Rotate다. 여기의 구현은 2×2 block swap만 쓰므로 풀 수 있는 범위가 더 좁다.
                         </li>
                         <li>
-                            <strong>비용:</strong> 모든 primitive가 자유 셀 위의 BFS이고 이동은 한 번에 한 스텝이므로
+                            <strong>비용:</strong> 모든 primitive가 free 셀 위의 BFS이고 이동은 한 번에 한 스텝이므로
                             joint 공간을 탐색하는 일은 없다. 이 알고리즘에는 별도의 탐색 frontier가 없어서,{" "}
-                            <code>expanded_nodes</code>는 최단 경로와 hole을 찾는 모든 BFS의 dequeue 횟수를 센 값이다.
+                            <code>expanded_nodes</code>는 최단 경로와 빈 셀을 찾는 모든 BFS의 dequeue 횟수를 센 값이다.
                         </li>
                     </ul>
                 </>}
@@ -198,7 +197,7 @@ const PushAndSwap = () => {
             p* ← BFS shortest path from A[r] to T[r]             # 3
             walk r along p*; when the next cell v is occupied:   # 4
                 BFS from the blocker avoiding {A[r]} ∪ U;        # 5
-                first empty cell in enqueue order = hole, and    #
+                first empty cell in enqueue order, and           #
                 the chain's occupants shift toward it            #
         if PUSH failed → SWAP(r):                                # 6
             s ← occupant of p*[1] (the blocker of r's first step)
@@ -221,8 +220,8 @@ const PushAndSwap = () => {
                         right). Waiting is not an action here.</li>
                     <li>r advances while the next cell is empty. If it is occupied, r stays where it is while the
                         agents ahead are shifted.</li>
-                    <li>The hole is the first empty cell in BFS enqueue order from the blocker. The occupants
-                        between the blocker and the hole move farthest-first, so each target cell is already empty
+                    <li>The target is the first empty cell in BFS enqueue order from the blocker. The occupants
+                        between the blocker and that empty cell move farthest-first, so each target cell is already empty
                         when an agent steps into it.</li>
                     <li>SWAP exchanges r with s, the agent on the first step of{" "}
                         <InlineMath math="p^*"/>. The moves of a candidate are recorded separately and undone if
@@ -249,11 +248,11 @@ const PushAndSwap = () => {
                         <InlineMath math="U"/>에 들어가고, 이후 push로는 그 agent를 움직일 수 없다.</li>
                     <li>항상 push를 먼저 시도한다. 막고 있는 agent가 <InlineMath math="U"/>에 있거나, 그 위치에서{" "}
                         <InlineMath math="\{A[r]\} \cup U"/>를 지나지 않고 갈 수 있는 빈 셀이 없으면 실패한다.</li>
-                    <li>최단 경로는 자유 셀 위의 BFS로 구하며 이웃 순서는 up/down/left/right로 고정한다. 여기서 대기는
+                    <li>최단 경로는 free 셀 위의 BFS로 구하며 이웃 순서는 up/down/left/right로 고정한다. 여기서 대기는
                         행동에 포함되지 않는다.</li>
                     <li>다음 셀이 비어 있는 동안 r은 전진한다. 점유돼 있으면 앞의 agent들을 밀어내는 동안 제자리에
                         머문다.</li>
-                    <li>막고 있는 agent의 위치에서 BFS를 돌려 enqueue 순서로 처음 나오는 빈 셀이 hole이다. 그 사이의
+                    <li>막고 있는 agent의 위치에서 BFS를 돌려 enqueue 순서로 처음 나오는 빈 셀을 고른다. 그 사이의
                         agent들은 r에서 먼 쪽부터 움직이므로, 각자 들어갈 셀은 항상 미리 비어 있다.</li>
                     <li>SWAP은 r과 s를 맞바꾼다. s는 <InlineMath math="p^*"/>의 첫 스텝을 막고 있는 agent다. 후보를
                         시도하며 한 이동은 따로 기록해 두고, 실패하면 되돌린다.</li>
@@ -275,7 +274,7 @@ const PushAndSwap = () => {
                 </ol>}
             />
 
-            <h2>{t("What It Guarantees, What It Cannot", "보장하는 것, 못 하는 것")}</h2>
+            <h2>{t("Guarantees and Limitations", "보장과 한계")}</h2>
             <T
                 en={<p>
                     When the planner returns a plan, the plan is valid, since every action moves one agent into an
@@ -322,9 +321,9 @@ const PushAndSwap = () => {
                             격자에서 이 네 셀은 2×2 block을 이룬다.
                         </p>
                         <p>
-                            <strong>증명.</strong> r의 경로는 간선 v–w2, w2–w4, w4–w1을 쓰는데 이것이 위의 조건이고,
-                            s는 간선 w1–v를 쓴다. 거꾸로 두 셀이 존재하고 비어 있으면 네 이동을 이 순서대로 실행할 수
-                            있다. 이 간선들을 합치면 길이 4의 사이클이고, 4-connected 격자에서 그런 사이클은 모두 2×2
+                            <strong>증명.</strong> r의 경로는 edge v–w2, w2–w4, w4–w1을 쓰는데 이것이 위의 조건이고,
+                            s는 edge w1–v를 쓴다. 거꾸로 두 셀이 존재하고 비어 있으면 네 이동을 이 순서대로 실행할 수
+                            있다. 이 edge들을 합치면 길이 4의 cycle이고, 4-connected 격자에서 그런 cycle은 모두 2×2
                             block <InlineMath math="\{v, w_1, w_2, w_4\}"/>이다. <InlineMath math="\blacksquare"/>
                         </p>
                         <p>
@@ -344,7 +343,7 @@ const PushAndSwap = () => {
                         solvable instances only.
                     </p>}
                     ko={<p>
-                        <code>corridor01_head_on</code>에서는 자유 셀이 한 줄로 이어져 있다. 한 줄 위의 두 agent는 서로의
+                        <code>corridor01_head_on</code>에서는 free 셀이 한 줄로 이어져 있다. 한 줄 위의 두 agent는 서로의
                         순서를 바꿀 수 없으므로, <InlineMath math="n \le |V|-2"/>가 성립하더라도 이 instance는 어떤
                         알고리즘으로도 풀 수 없다. 논문의 주장은 풀 수 있는 instance에 대한 것이므로 모순은 아니다.
                     </p>}
@@ -406,14 +405,14 @@ const PushAndSwap = () => {
             <T
                 en={<p>
                     The planner is implemented in Python and C++, and the sandbox above runs a TypeScript version.
-                    All three use the same neighbor order, the same BFS enqueue-order tie-breaks for holes and swap
+                    All three use the same neighbor order, the same BFS enqueue-order tie-breaks for empty cells and swap
                     candidates, and the same rollback rules, so they produce the same trace on the same scenario. In
                     Python the BFS parent dict also records the enqueue order, because dicts preserve insertion
                     order. The C++ version keeps a separate order vector for this. The code below is the repository
                     source.
                 </p>}
                 ko={<p>
-                    Python과 C++로 구현했고, 위 sandbox는 TypeScript 버전을 실행한다. 셋 모두 이웃 순서, hole과 swap
+                    Python과 C++로 구현했고, 위 sandbox는 TypeScript 버전을 실행한다. 셋 모두 이웃 순서, 빈 셀과 swap
                     후보를 고르는 BFS enqueue 순서, rollback 규칙이 같아서 같은 시나리오에서 같은 trace를 낸다. Python의
                     dict는 삽입 순서를 유지하므로 BFS의 parent dict가 enqueue 순서도 함께 기록한다. C++에서는 이를 위해
                     순서 벡터를 따로 둔다. 아래 코드는 저장소의 실제 소스다.

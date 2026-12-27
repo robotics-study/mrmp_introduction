@@ -6,12 +6,12 @@ import {cellEq, cellKey, freeNeighbors} from "./cells";
 export type Move = [number, Cell, Cell];
 
 export interface PushSim {
-    // 자유 셀 판정. 맵 밖은 자유 셀이 아니다.
+    // free 셀 판정. 맵 밖은 free 셀이 아니다.
     free: (c: Cell) => boolean;
-    // 현재 배정(agent index → 셀)과 목표 배정.
+    // 현재 assignment(agent index → 셀)과 목표 assignment.
     A: Cell[];
     T: Cell[];
-    // 실행 기록. 이동마다 새 배정이 붙고, 실패한 swap 시도를 되돌릴 때 잘린다.
+    // 실행 기록. 이동마다 새 assignment가 붙고, 실패한 swap 시도를 되돌릴 때 잘린다.
     Pi: Cell[][];
     // 모든 BFS의 dequeue 총합. 이 알고리즘들은 탐색 frontier가 따로 없어 이 값을
     // expanded_nodes로 보고한다.
@@ -26,7 +26,7 @@ export const occupant = (sim: PushSim, c: Cell): number | null => {
     return null;
 };
 
-// agent를 비어 있는 자유 셀로 옮긴다. segment를 주면 되돌릴 수 있도록 거기에도 기록한다.
+// agent를 비어 있는 free 셀로 옮긴다. segment를 주면 되돌릴 수 있도록 거기에도 기록한다.
 // 불변식이 깨졌으면 호출자의 버그이므로 던진다.
 export const move = (sim: PushSim, segment: Move[] | null, agent: number, to: Cell): void => {
     const frm = sim.A[agent];

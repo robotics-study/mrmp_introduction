@@ -1,4 +1,4 @@
-// CBS: joint-optimal costs on every solvable scenario, honest failures on the
+// CBS: joint-optimal costs on every solvable scenario, failures on the
 // unsolvable ones (finite-tree exhaustion AND budget stop), and the trace shape
 // of constraint-tree search. Mirrors python/tests/test_cbs.py case for case.
 
@@ -21,7 +21,7 @@ using namespace mrmp;
 
 namespace {
 
-// Stay-at-goal occupancy of a finished path (same rule as the planner).
+// Stay-at-target occupancy of a finished path (same rule as the planner).
 core::Cell occ(const std::vector<core::Cell>& p, int t) {
   return static_cast<size_t>(t) < p.size() ? p[static_cast<size_t>(t)] : p.back();
 }
@@ -161,7 +161,7 @@ TEST(Cbs, DuplicateStartFailsByBranchingToDeadEnds) {
 TEST(Cbs, CorridorSwapBudgetStop) {
   // One-wide corridor, agents swapping ends: no joint plan exists — but CBS
   // cannot SEE that. Every branch just pushes the crossing later, so only
-  // max_ct_expansions stops it. The verdict is honest: "no solution found within
+  // max_ct_expansions stops it. The result is "no solution found within
   // budget", pinned here to exactly 8 CT expansions' worth of work —
   // deterministic in every language, which is why this is a count not a clock.
   auto grid = test::make_grid({"#####", ".....", "#####"});

@@ -6,7 +6,7 @@
 # by the paper's prioritized local connector. Like every sampler here the PRNG seed is
 # part of the algorithm's identity — every language replays the identical sample
 # stream from it. samples_per_robot and roadmap_k are the roadmap's own knobs (the
-# paper leaves both free): more vertices cover the space denser, a larger fanout makes
+# paper leaves both free): more vertices cover the space denser, a larger k makes
 # each individual roadmap connected at fewer samples. max_rounds bounds the main loop
 # ("until CONNECT_TO_TARGET succeeds" made finite — dRRT is probabilistically complete,
 # not complete, and has no anytime refinement to keep running for).
@@ -39,7 +39,7 @@ params:
     default: 6
     min: 1
     description: >-
-      k-nearest fanout of each individual roadmap (Euclidean distance, ties to the
+      k-nearest neighbor count of each individual roadmap (Euclidean distance, ties to the
       lower insertion index). A PRM connectivity knob: too small and G_i splits
       into components the local connector can never cross; large enough and every
       free placement is reachable along roadmap edges.
@@ -50,7 +50,7 @@ params:
     max: 30
     description: >-
       Round budget — round i runs N = 2^i EXPAND iterations (the paper's
-      parameter-free doubling schedule; the cap keeps that count inside the
+      2^i iterations per round; the cap keeps that count inside the
       int64 both languages count it in) then one CONNECT_TO_TARGET with K = i
       candidates. The loop stops the moment a connector succeeds, so on every
       solvable scenario the rounds past success cost nothing — the generous 9

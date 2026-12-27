@@ -1,5 +1,5 @@
 // Push and Swap: push-only routing at unconstrained cost, swap-solved head-on
-// swaps (and the honest failure where no 2x2 block exists), single-move validity
+// swaps (and the failure where no 2x2 block exists), single-move validity
 // of the emitted assignment sequence, and the trace shape of a search-free
 // planner. Mirrors python/tests/test_push_and_swap.py case for case.
 
@@ -125,7 +125,7 @@ TEST(PushAndSwap, AlreadyAtGoalIsVacuouslyDone) {
 TEST(PushAndSwap, DuplicateAssignmentIsNotAnInstance) {
   // The paper's assignment is injective by definition (unique starts AND unique
   // targets). A violating input is not an instance of this problem at all — the
-  // planner reports it honestly instead of running on a contradiction.
+  // planner reports it instead of running on a contradiction.
   search::PushAndSwap planner(config());
   auto grid = test::make_grid({"..", ".."});
   std::vector<core::AgentTask> tasks{{core::Cell{0, 0}, core::Cell{1, 1}},
@@ -151,7 +151,7 @@ TEST(PushAndSwap, Open01SwapSolvedByARealSwap) {
   // Head-on swap on row 10 — the instance prioritized planning cannot solve at
   // any cost. Here agent 1 is chain-pushed off the row and the pair exchanges at
   // a free 2x2 block; the maneuvers cost more than the joint optimum (30):
-  // 18 + 20 = 38 moves total, honestly suboptimal.
+  // 18 + 20 = 38 moves total, suboptimal.
   ScenarioSetup s = scenario("open01_swap");
   core::MultiPlanResult r = search::PushAndSwap(config()).plan(s.grid, s.tasks, nullptr);
   ASSERT_TRUE(r.success);
@@ -201,7 +201,7 @@ TEST(PushAndSwap, RefilledW2FailsTheAttemptNotThePlanner) {
   // clearing w4 steps its occupant into the just-cleared w2, refilling it. That
   // attempt now fails like any other clear failure (the old code moved into the
   // occupied cell and tripped the move invariant). The planner keeps exploring
-  // candidates and solves: 21 + 16 + 10 = 47 moves, honestly suboptimal.
+  // candidates and solves: 21 + 16 + 10 = 47 moves, suboptimal.
   search::PushAndSwap planner(config());
   auto grid = test::make_grid({"###..##", "#.....#", "#######"});
   std::vector<core::AgentTask> tasks{{core::Cell{1, 5}, core::Cell{1, 2}},

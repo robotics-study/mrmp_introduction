@@ -12,8 +12,8 @@ const SiteHighlights = () => {
                 "Each agent needs a path in space and time. In MAPF, no two agents may occupy the same " +
                 "cell at the same step or swap cells across an edge. The notes start with prioritized planning " +
                 "and move on to joint-space search and CBS.",
-                "agent마다 시공간(space-time) 경로를 구한다. MAPF에서는 두 agent가 같은 스텝에 같은 셀을 " +
-                "차지하거나 서로 자리를 맞바꿀 수 없다. 우선순위 계획부터 joint-space 탐색, CBS로 이어진다.",
+                "agent마다 space-time 경로를 구한다. MAPF에서는 두 agent가 같은 스텝에 같은 셀을 " +
+                "차지하거나 서로 자리를 맞바꿀 수 없다. prioritized planning부터 joint-space 탐색, CBS로 이어진다.",
             ),
         },
         {
@@ -22,7 +22,7 @@ const SiteHighlights = () => {
             desc: t(
                 "Optimality, completeness, and complexity claims come with step-by-step proofs, " +
                 "including why prioritized planning is incomplete.",
-                "최적성, 완전성, 복잡도를 단계별로 증명한다. 우선순위 계획이 왜 불완전한지도 다룬다.",
+                "최적성, completeness, 복잡도를 단계별로 증명한다. prioritized planning이 왜 incomplete한지도 다룬다.",
             ),
         },
         {

@@ -2,14 +2,14 @@
 // delta < 1 (floor 0) a move is exactly x' = x + v' with |v' - v| <= 1 per axis, so a
 // vmax=1 agent steps to any of the 8 neighbors, unlike the search branch's 4-connected
 // cousin (every axis independently steps), while a vmax=2 agent visibly ramps (the
-// first step off rest is ONE cell, never two). At delta >= 1 physics negotiates: the
-// landing may miss the ideal landing by one Manhattan unit and velocity jumps by up to
+// first step off rest is ONE cell, never two). At delta >= 1 the model is relaxed: the
+// next state may miss the ideal next cell by one Manhattan unit and velocity jumps by up to
 // one — the pinned single-agent path moves two cells on its very first step.
 //
 // The branch's conflict semantics differ from the search branch on purpose: only
 // co-presence at a sampled step is a conflict (kind "vertex" always; there is no edge
 // kind here because point robots sampled at integer steps pass through each other —
-// the corridor swap that CBS honestly fails IS SOLVABLE here and pinned so below).
+// the corridor swap that CBS fails IS SOLVABLE here and pinned so below).
 // The ladder [1.5, 0.5] runs two independent fresh trees and keeps the last rung that
 // solved; expanded_nodes accumulates across rungs, which is why the default-config
 // pins are larger than single-rung pins on the same scenario. Mirrors
@@ -35,7 +35,7 @@ using namespace mrmp;
 
 namespace {
 
-// Stay-at-goal occupancy of a finished path (same rule as the planner).
+// Stay-at-target occupancy of a finished path (same rule as the planner).
 core::Cell occ(const std::vector<core::Cell>& path, int t) {
   return static_cast<size_t>(t) < path.size() ? path[static_cast<size_t>(t)] : path.back();
 }
@@ -151,7 +151,7 @@ TEST(DbCbs, ContractMatchesConfig) {
   EXPECT_EQ(planner.name(), config().algorithm());
   EXPECT_TRUE(planner.required_capabilities().count(core::Capability::DISCRETE_SPACE) > 0);
   EXPECT_EQ(planner.required_capabilities().size(), 1u);
-  // The ladder is the axis (loose -> exact) and the budget is the honest stop.
+  // The ladder is the axis (loose -> exact) and the budget is the stop.
   EXPECT_DOUBLE_EQ(config().get_float("delta_start"), 1.5);
   EXPECT_DOUBLE_EQ(config().get_float("delta_end"), 0.5);
   EXPECT_EQ(config().get_int("max_ct_expansions"), 256);
@@ -292,7 +292,7 @@ TEST(DbCbs, PocketSwapPinsBothPaths) {
 }
 
 TEST(DbCbs, CorridorSwapIsSolvableHere) {
-  // The width-1 corridor the search branch honestly FAILS (a swap is unavoidable there
+  // The width-1 corridor the search branch FAILS (a swap is unavoidable there
   // and CBS forbids edge conflicts): with vertex-only conflicts the pair simply passes
   // through — one waits, they cross without ever sharing a step.
   ScenarioSetup s = scenario("corridor01_head_on_timed");
@@ -307,7 +307,7 @@ TEST(DbCbs, CorridorSwapIsSolvableHere) {
 TEST(DbCbs, LadderRungsAreIndependentFreshTrees) {
   // The ladder runs one fresh CT per rung and keeps the LAST rung that solved — on the
   // cross scenario both rungs solve to the SAME paths (the exact rung's answer is what
-  // the default config reports), while expanded_nodes honestly accumulates across both
+  // the default config reports), while expanded_nodes accumulates across both
   // trees.
   ScenarioSetup s = scenario("open01_cross_timed");
   core::MultiPlanResult ladder = kinodynamic::DbCbs(config()).plan(s.grid, s.tasks, nullptr);
@@ -322,7 +322,7 @@ TEST(DbCbs, LadderRungsAreIndependentFreshTrees) {
 TEST(DbCbs, DuplicateStartFailsByBranchingToDeadEnds) {
   // Two agents on one cell at t=0 is unsolvable — and the tree really does die: both
   // children constrain an agent off its own start cell (instantly dead sub-searches)
-  // and the queue empties. An honest verdict, not a budget stop; expanded 8 = the two
+  // and the queue empties. A verdict, not a budget stop; expanded 8 = the two
   // root sub-searches across both rungs, nothing more.
   kinodynamic::DbCbs planner(config());
   auto grid = test::make_grid({"..", ".."});

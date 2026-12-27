@@ -59,7 +59,7 @@ core::MultiPlanResult Srrt::plan(const DiscreteSpace& space,
   const size_t k = tasks.size();
 
   // Two agents sharing a cell at t=0 is an unsolvable instance — no
-  // conflict-free joint trajectory can ever separate them (the same honest
+  // conflict-free joint trajectory can ever separate them (the same
   // verdict every other planner here gives).
   for (size_t i = 0; i < k; ++i) {
     for (size_t j = i + 1; j < k; ++j) {
@@ -185,7 +185,7 @@ core::MultiPlanResult Srrt::plan(const DiscreteSpace& space,
     // --- LOCAL PLANNER (formula (2) + the lockstep walk). Pinned robots take
     // exactly their policy step; free robots greedy-step toward their sampled
     // cell and wait on arrival. A robot stuck at a Manhattan local minimum of
-    // its target can never arrive — that expansion honestly fails instead of
+    // its target can never arrive — that expansion fails instead of
     // looping forever (a strict-min step strictly decreases the distance, so a
     // walk without such a step is already at its target).
     std::set<int> colset = colsets[nearest_idx];
@@ -305,7 +305,7 @@ core::MultiPlanResult Srrt::plan(const DiscreteSpace& space,
 
   // --- result -----------------------------------------------------------------
   if (!goal_found) {
-    // Budget exhausted before the goal tuple ever became a vertex. An honest
+    // Budget exhausted before the goal tuple ever became a vertex. A
     // "no solution found within budget" — sRRT's completeness is unproven (the
     // paper says so); this is not an instance verdict.
     if (recorder != nullptr) {
