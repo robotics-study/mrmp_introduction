@@ -149,7 +149,7 @@ const HOME_DESC: Record<Lang, string> = {
         "joint-space search, CBS), sampling-based (MA-RRT*, sRRT, dRRT*), decentralized (PIBT) and " +
         "kinodynamic (MAPF-POST, db-CBS) planners, with interactive visualizations and C++/Python implementations.",
     ko:
-        "Multi-agent motion planning 학습 노트. search 기반 MAPF(우선순위 계획, joint-space 탐색, CBS), " +
+        "Multi-agent motion planning 학습 노트. search 기반 MAPF(prioritized planning, joint-space 탐색, CBS), " +
         "sampling 기반(MA-RRT*, sRRT, dRRT*), decentralized(PIBT), kinodynamic(MAPF-POST, db-CBS) " +
         "알고리즘을 시각화와 C++/Python 구현으로 다룬다.",
 }

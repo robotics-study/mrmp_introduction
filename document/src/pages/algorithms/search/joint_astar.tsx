@@ -42,8 +42,8 @@ const JointAStar = () => {
         <>
             <T
                 en={<p>
-                    The previous page took a single-robot planner and added an <em>order</em>. The price
-                    was that a fixed priority is neither optimal nor complete. This page gives up planning
+                    The previous page took a single-robot planner and added an <em>order</em>. However,
+                    a fixed priority is neither optimal nor complete. This page gives up planning
                     agents one at a time. It treats <InlineMath math="k"/> positions as <em>one</em> state,
                     runs the same A* once over that product space, and lets the search decide who waits and
                     who moves. This is <em>joint-space A*</em>. It returns sum-of-costs optimal plans, but its
@@ -53,7 +53,7 @@ const JointAStar = () => {
                 </p>}
                 ko={<p>
                     이전 페이지는 단일 로봇 planner에 <strong>순서</strong>를 더해 여러 대를 계획했다. 대신
-                    우선순위가 고정되므로 최적도 아니고 완전하지도 않았다. 이 페이지에서는 agent를 한 대씩 계획하지
+                    우선순위가 고정되므로 최적도 아니고 complete하지도 않았다. 이 페이지에서는 agent를 한 대씩 계획하지
                     않는다. <InlineMath math="k"/>개의 위치를 <em>하나</em>의 상태로 묶고, 그 product space에서
                     A*를 한 번 돌린다. 누가 기다리고 누가 움직일지는 탐색이 정한다. 이것이{" "}
                     <strong>joint-space A*</strong>다. sum-of-costs 최적해를 주지만 상태 공간의 크기가{" "}
@@ -63,7 +63,7 @@ const JointAStar = () => {
                 </p>}
             />
 
-            <h2>{t("From Priorities to the Joint State", "우선순위에서 joint 상태로")}</h2>
+            <h2>{t("The Joint State Space", "Joint 상태 공간")}</h2>
             <T
                 en={<>
                     <p>
@@ -80,7 +80,7 @@ const JointAStar = () => {
                             the state space has size <InlineMath math="|V|^k"/></>],
                         ["\\text{goal}", <>Goal tuple <InlineMath math="(g_0, \dots, g_{k-1})"/>. An agent on its
                             own goal is <em>arrived</em>, and from then on its only action is the self-loop
-                            (stay-at-goal)</>],
+                            (stay-at-target)</>],
                         ["\\delta_i", <>Action of agent <InlineMath math="i"/>. One of up/down/left/right/wait
                             before arrival, and only the self-loop on its cell after arrival</>],
                     ]}/>
@@ -110,7 +110,7 @@ const JointAStar = () => {
                             <InlineMath math="|V|^k"/>이다</>],
                         ["\\text{goal}", <>goal tuple <InlineMath math="(g_0, \dots, g_{k-1})"/>. 자기 goal에
                             도달한 agent는 <em>arrived</em>이고, 그 뒤로는 self-loop만 할 수 있다
-                            (stay-at-goal)</>],
+                            (stay-at-target)</>],
                         ["\\delta_i", <>agent <InlineMath math="i"/>의 행동. 도착 전이면 up/down/left/right/wait
                             중 하나, 도착한 뒤에는 제자리 self-loop 하나</>],
                     ]}/>
@@ -118,11 +118,11 @@ const JointAStar = () => {
                         무엇을 최적이라 부를지는 비용 정의에 달려 있다. 매 스텝 아직 도착하지 않은 agent는 비용
                         1을 내고, 도착한 agent는 내지 않는다. 따라서 joint 스텝 하나의 비용은 아직 도착하지 않은
                         agent의 수다. 이를 전체 스텝에 대해 더하면 개별 도착 시간의 합{" "}
-                        <InlineMath math="\sum_k T_k"/>가 되고, 이는 우선순위 계획 페이지에서 쓴 목적함수와 같다.
+                        <InlineMath math="\sum_k T_k"/>가 되고, 이는 prioritized planning 페이지에서 쓴 목적함수와 같다.
                     </p>
                     <p>
                         이 정식화에서 agent는 goal에 처음 닿는 순간 고정된다. goal을 거쳐 지나가거나, 다른 agent를
-                        위해 goal에서 잠시 비켜 주는 계획은 표현할 수 없다. 아래의 최적성과 완전성은 이 모델
+                        위해 goal에서 잠시 비켜 주는 계획은 표현할 수 없다. 아래의 최적성과 completeness는 이 모델
                         안에서 성립한다.
                     </p>
                 </>}
@@ -166,16 +166,16 @@ const JointAStar = () => {
                         </li>
                         <li>
                             <strong>Sum-of-costs 최적.</strong> admissible heuristic을 쓰는 A*는 product graph에서
-                            가장 짧은 합법 경로를 반환한다. 위에서 본 비용 관계에 따라 그 비용은{" "}
-                            <InlineMath math="\sum_k T_k"/>의 최솟값이다. 데모의 세 시나리오에서는 우선순위 계획과
-                            비용이 같다. 그 세 경우에는 우선순위 계획의 해도 이미 최적이었다는 뜻이다.
+                            가장 짧은 허용되는 경로를 반환한다. 위에서 본 비용 관계에 따라 그 비용은{" "}
+                            <InlineMath math="\sum_k T_k"/>의 최솟값이다. 데모의 세 시나리오에서는 prioritized planning과
+                            비용이 같다. 그 세 경우에는 prioritized planning의 해도 이미 최적이었다는 뜻이다.
                         </li>
                         <li>
                             <strong>agent 수에 지수적.</strong> 상태 공간의 크기는 <InlineMath math="|V|^k"/>다. 이
-                            사이트의 20×20 맵에서는 agent가 두 대만 되어도 자유 셀 수백 개의 제곱이다. Manhattan
+                            사이트의 20×20 맵에서는 agent가 두 대만 되어도 free 셀 수백 개의 제곱이다. Manhattan
                             heuristic이 실제 거리와 일치하는 <code>open01_cross</code>에서는 coupled 탐색이 두 번의
                             순차 탐색보다 적게 확장한다(18 vs 35). 반면 미로에서는 같은 비용 66을 얻는 데 joint
-                            상태를 <em>10,344</em>개 확장한다. 우선순위 계획은 1,375개였다.
+                            상태를 <em>10,344</em>개 확장한다. prioritized planning은 1,375개였다.
                         </li>
                     </ul>
                 </>}
@@ -190,7 +190,7 @@ const JointAStar = () => {
                     field.
                 </p>}
                 ko={<p>
-                    절차는 joint 상태 위에서 도는 A* 루프 하나다. 단일 agent 탐색과 다른 점은 상태와 합법 전이의
+                    절차는 joint 상태 위에서 도는 A* 루프 하나다. 단일 agent 탐색과 다른 점은 상태와 허용되는 전이의
                     정의뿐이다. 시간은 상태에 들어가지 않는다. 도착 시간은 재구성한 경로에서만 나타나므로, trace의
                     확장 이벤트에도 시각 필드가 없다.
                 </p>}
@@ -201,7 +201,7 @@ while OPEN not empty:
     s ← pop_min(OPEN); if s ∈ CLOSED skip, else CLOSED += {s}       # 3
     emit node_expanded(flatten(s), g[s])                             # 4
     if s = (goal_0, …, goal_{k−1}): reconstruct chain, return paths  # 5
-    actions_i ← {c_i}          if c_i = goal_i   (arrived: pin)      # 6
+    actions_i ← {c_i}          if c_i = goal_i   (arrived: stay)      # 6
               ← neighbors(c_i) otherwise         (up/down/left/right/wait)
     for δ ∈ actions_0 × ⋯ × actions_{k−1} in product order           # 7
         skip δ on vertex or edge conflict                            # 8
@@ -225,7 +225,7 @@ while OPEN not empty:
                         path, and agent <InlineMath math="k"/>’s space-time path is its coordinate sequence up
                         to its first arrival.</li>
                     <li>An arrived agent's action list contains only the self-loop on its goal cell. This is
-                        how stay-at-goal is enforced, so no separate check is needed.</li>
+                        how stay-at-target is enforced, so no separate check is needed.</li>
                     <li>Successors are the cartesian product of the per-agent action lists, enumerated in
                         a fixed order with the last agent varying fastest.</li>
                     <li>A combination that repeats a cell (vertex) or swaps a pair across the step (edge)
@@ -244,24 +244,24 @@ while OPEN not empty:
                         <InlineMath math="(f, \text{seq})"/> 기준 min-heap이며 동률은 push 순서로 깬다.</li>
                     <li>lazy deletion을 쓴다. 상태는 처음 pop될 때 한 번만 확장한다. heuristic이 consistent하므로
                         첫 pop의 <InlineMath math="g"/>가 이미 최적이다 (증명은 아래).</li>
-                    <li>확장할 때마다 평면화한 joint 상태를 담은 trace 이벤트를 하나 낸다. joint 상태에는 agent
+                    <li>확장할 때마다 flatten한 joint 상태를 담은 trace 이벤트를 하나 낸다. joint 상태에는 agent
                         번호도 시각도 없으므로 이벤트에도 그 필드가 없다.</li>
                     <li>goal tuple을 pop하면 탐색이 끝난다. parent chain을 뒤집으면 joint 경로가 되고, agent{" "}
-                        <InlineMath math="k"/>의 시공간 경로는 첫 도착까지의 좌표 수열이다.</li>
-                    <li>도착한 agent의 행동 목록에는 goal 셀 위의 self-loop만 있다. stay-at-goal이 이렇게
+                        <InlineMath math="k"/>의 space-time 경로는 첫 도착까지의 좌표 수열이다.</li>
+                    <li>도착한 agent의 행동 목록에는 goal 셀 위의 self-loop만 있다. stay-at-target이 이렇게
                         보장되므로 따로 검사할 필요가 없다.</li>
-                    <li>후속 상태는 agent별 행동 목록의 cartesian product이고, 마지막 agent가 가장 빨리 바뀌는
+                    <li>successor는 agent별 행동 목록의 cartesian product이고, 마지막 agent가 가장 빨리 바뀌는
                         고정 순서로 열거한다.</li>
                     <li>두 agent가 같은 셀에 들어가는 조합(vertex)이나 한 스텝에 셀을 맞바꾸는 조합(edge)은 product
-                        graph의 간선이 아니므로 건너뛴다.</li>
+                        graph의 edge가 아니므로 건너뛴다.</li>
                     <li>스텝 비용은 아직 도착하지 않은 agent의 수다. 이를 스텝마다 더한 값이 sum-of-costs다.</li>
-                    <li>지금까지 알려진 <InlineMath math="g"/>보다 나아질 때만 후속 상태를 push한다. 같은 상태의 더
+                    <li>지금까지 알려진 <InlineMath math="g"/>보다 나아질 때만 successor를 push한다. 같은 상태의 더
                         나쁜 <InlineMath math="g"/>를 가진 이전 항목이 frontier에 남아 있을 수 있는데, 3단계처럼
                         pop할 때 건너뛴다.</li>
                 </ol>}
             />
 
-            <h2>{t("What It Guarantees, What It Cannot", "보장하는 것, 못 하는 것")}</h2>
+            <h2>{t("Guarantees and Limitations", "보장과 한계")}</h2>
             <T
                 en={<p>
                     The guarantees are those of A* on a finite graph, and the limitation is scalability. The
@@ -274,7 +274,7 @@ while OPEN not empty:
                     도착 시간의 합이 되는지 보인다.
                 </p>}
             />
-            <Proof title={t("Theorem (optimality and completeness)", "정리 (최적성과 완전성)")}>
+            <Proof title={t("Theorem (optimality and completeness)", "정리 (최적성과 completeness)")}>
                 <T
                     en={<>
                         <p>
@@ -285,7 +285,7 @@ while OPEN not empty:
                         <p>
                             <strong>Proof.</strong> The legal transitions define an implicit graph on{" "}
                             <InlineMath math="V^k"/> whose edges carry the step costs above. Joint plans of the
-                            claimed kind correspond to paths from the start tuple to the goal tuple. Each agent
+                            kind in the claim correspond to paths from the start tuple to the goal tuple. Each agent
                             contributes 1 per step until it arrives and 0 after, so such a path costs{" "}
                             <InlineMath math="\sum_k T_k"/>.
                         </p>
@@ -314,7 +314,7 @@ while OPEN not empty:
                             실패를 보고한다.
                         </p>
                         <p>
-                            <strong>증명.</strong> 합법 전이는 <InlineMath math="V^k"/> 위에 위의 스텝 비용을 가진
+                            <strong>증명.</strong> 허용되는 전이는 <InlineMath math="V^k"/> 위에 위의 스텝 비용을 가진
                             그래프를 정의한다. 주장에서 말한 joint 계획은 시작 tuple에서 goal tuple까지 가는 경로에
                             대응한다. 각 agent는 도착할 때까지 스텝당 1을, 그 뒤로는 0을 내므로 이런 경로의 비용은{" "}
                             <InlineMath math="\sum_k T_k"/>다.
@@ -326,7 +326,7 @@ while OPEN not empty:
                             줄어들고, 그 agent는 그 스텝에 비용 1을 낸다. heuristic이 consistent하면 A*는 모든 상태를
                             처음 pop할 때 최적 <InlineMath math="g"/>를 갖는다. 나중에 더 작은 값이 발견될 수 없으므로
                             재확장이 필요 없다. 따라서 goal tuple을 pop하면 최적 joint 경로를 얻고, parent chain을
-                            따라가면 비용이 같은 agent별 시공간 경로가 나온다.
+                            따라가면 비용이 같은 agent별 space-time 경로가 나온다.
                         </p>
                         <p>
                             반대로 frontier가 비었다면 도달 가능한 모든 joint 상태를 확장한 것이다. 계획이
@@ -349,11 +349,11 @@ while OPEN not empty:
                     exact along both straight paths, and the coupled search is cheaper (18 vs 35).
                 </p>}
                 ko={<p>
-                    우선순위 계획 페이지와 같은 세 시나리오다. 상태 공간이 <InlineMath math="|V|^k"/>로 커지므로 이
+                    prioritized planning 페이지와 같은 세 시나리오다. 상태 공간이 <InlineMath math="|V|^k"/>로 커지므로 이
                     sandbox는 agent를 두 대로 제한했다. 확장되는 것이 joint 상태이므로 확장 표시는 두 agent에
-                    동시에 나타난다. 비용은 우선순위 계획 페이지와 같다(66 / 33 / 30). 이 시나리오들에서는 고정된
+                    동시에 나타난다. 비용은 prioritized planning 페이지와 같다(66 / 33 / 30). 이 시나리오들에서는 고정된
                     우선순위 순서로도 이미 최적이었다는 뜻이다. 차이는 확장 수에 있다. <code>maze01_two</code>는
-                    joint 확장이 10,344개이고 우선순위 계획은 1,375개였다. <code>open01_cross</code>에서는 두 직선
+                    joint 확장이 10,344개이고 prioritized planning은 1,375개였다. <code>open01_cross</code>에서는 두 직선
                     경로 모두 Manhattan heuristic이 실제 거리와 같아서 coupled 탐색의 확장이 더 적다(18 vs 35).
                 </p>}
             />

@@ -1,7 +1,7 @@
 // MA-RRT*: seeded determinism (the PRNG is part of the algorithm's identity),
 // valid conflict-free joint paths on every scenario the sampler can solve within
-// budget, honest sub-optimality where finite budgets cannot converge, honest
-// failure when the budget dies before the goal tuple becomes a tree vertex, and
+// budget, sub-optimality where finite budgets cannot converge,
+// failure when the budget runs out before the goal tuple becomes a tree vertex, and
 // the trace shape of tree growth (joint-state node_expanded without agent/t).
 // Mirrors python/tests/test_ma_rrt_star.py case for case.
 
@@ -24,7 +24,7 @@ using namespace mrmp;
 
 namespace {
 
-// Stay-at-goal occupancy of a finished path (same rule as the planner).
+// Stay-at-target occupancy of a finished path (same rule as the planner).
 core::Cell occ(const std::vector<core::Cell>& p, int t) {
   return static_cast<size_t>(t) < p.size() ? p[static_cast<size_t>(t)] : p.back();
 }
@@ -62,7 +62,7 @@ core::ParamSet seed_config(int seed) {
       "    description: test gamma\n"
       "  - name: goal_sampling_probability\n    type: float\n    default: 0.5\n    min: 0.0\n"
       "    max: 1.0\n    description: test bias\n"
-      "  - name: greedy_cost_budget\n    type: int\n    default: 1000\n    min: 1\n"
+      "  - name: c_max\n    type: int\n    default: 1000\n    min: 1\n"
       "    description: test budget\n"
       "  - name: max_iterations\n    type: int\n    default: 2500\n    min: 1\n"
       "    description: test iterations\n"));
@@ -158,11 +158,11 @@ TEST(MaRrtStar, Open01CrossHitsTheJointOptimum) {
   EXPECT_EQ(makespan, 17);
 }
 
-TEST(MaRrtStar, Open01SwapSolvesHonestlySuboptimally) {
+TEST(MaRrtStar, Open01SwapIsSuboptimal) {
   // Head-on swap: greedy walks collide head-on, so the tree must grow through
   // intermediate joint states before any chain reaches the goal tuple. The
   // search branch proves 30 is optimal; a seeded sampler at its default budget
-  // lands above it — the honest price of sampling with a finite iteration
+  // lands above it because it samples with a finite iteration
   // budget (asymptotic optimality is a limit statement, not a budget one).
   ScenarioSampling s = scenario_sampling("open01_swap");
   core::MultiPlanResult r = sampling::MaRrtStar(config()).plan(s.grid, s.tasks, nullptr);
@@ -173,7 +173,7 @@ TEST(MaRrtStar, Open01SwapSolvesHonestlySuboptimally) {
 
 TEST(MaRrtStar, Maze01TwoFindsACorridorPassBy) {
   // The corridor swap the search branch solves at cost 66: MA-RRT* finds A pass-
-  // by solution within budget on the default seed (the paper's own honest finding
+  // by solution within budget on the default seed (the paper's own finding
   // is that sampling scales worse in tight mazes — the cost here sits far above
   // the coupled optimum, and that is the point of the branch).
   ScenarioSampling s = scenario_sampling("maze01_two");
@@ -183,12 +183,12 @@ TEST(MaRrtStar, Maze01TwoFindsACorridorPassBy) {
   EXPECT_GT(r.cost, 66.0);
 }
 
-TEST(MaRrtStar, WalledOffGoalFailsHonestlyOnBudget) {
+TEST(MaRrtStar, WalledOffGoalExhaustsTheBudget) {
   // A goal behind a wall is unreachable by any greedy walk: the tree grows and
-  // grows but the goal tuple never becomes a vertex, so the budget dies first.
-  // That is "no solution found within budget" — NOT a verdict on the instance
+  // grows but the goal tuple never becomes a vertex, so the budget runs out first.
+  // That is "no solution found within budget" — not a proof that the instance is unsolvable
   // (MA-RRT* is only probabilistically complete; unlike joint-space A*, an
-  // unsolvable instance never gets a closed-set verdict).
+  // unsolvable instance never exhausts its closed set).
   auto grid = test::make_grid({"######", "#.#..#", "######"});
   std::vector<core::AgentTask> tasks{{core::Cell{1, 1}, core::Cell{1, 4}}};
   core::MultiPlanResult r = sampling::MaRrtStar(config()).plan(grid, tasks, nullptr);
@@ -199,7 +199,7 @@ TEST(MaRrtStar, WalledOffGoalFailsHonestlyOnBudget) {
 
 TEST(MaRrtStar, DuplicateStartFailsImmediately) {
   // Two agents on one cell at t=0 is no joint state at all — the tree never
-  // grows past a root that cannot exist (same honest verdict as the search side).
+  // grows past a root that cannot exist (same result as the search side).
   auto grid = test::make_grid({"..", ".."});
   std::vector<core::AgentTask> tasks{{core::Cell{0, 0}, core::Cell{1, 1}},
                                      {core::Cell{0, 0}, core::Cell{1, 0}}};

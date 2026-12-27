@@ -1,7 +1,7 @@
 import {ComponentType, lazy} from "react";
 import {AlgoSection, Localized} from "../../../types/global";
 
-// 대분류 소개 페이지 레지스트리. 알고리즘 각론 전에 "이 갈래가 무엇인가"류의 개념
+// 대분류 소개 페이지 레지스트리. 알고리즘 각론 전에 "이 섹션이 무엇인가"류의 개념
 // 설명을 담는다. sections의 en/ko 문자열은 렌더된 본문 h2 헤딩과 정확히 일치해야
 // TOC/검색 앵커(slug)가 맞는다. 집필된 페이지는 멀티라인 리터럴로 쓴다 (스크립트
 // 파싱 규약).
@@ -18,8 +18,8 @@ const data: ISectionIntro[] = [
         sections: [
             {en: "The Problem", ko: "문제 정의"},
             {en: "Why It Is Hard", ko: "왜 어려운가"},
-            {en: "Decoupled, Coupled, and In Between", ko: "Decoupled, Coupled, 그리고 그 사이"},
-            {en: "All Three Poles, in Reading Order", ko: "세 가지 접근, 읽는 순서"},
+            {en: "Decoupled, Coupled, and Hybrid Methods", ko: "Decoupled, coupled, hybrid 방법"},
+            {en: "Reading Order", ko: "읽는 순서"},
         ],
     },
     {
@@ -28,31 +28,31 @@ const data: ISectionIntro[] = [
         sections: [
             {en: "The Problem", ko: "문제 정의"},
             {en: "Why Sample", ko: "왜 sampling인가"},
-            {en: "The Same Coupling Axis, Again", ko: "다시 나타난 결합의 축"},
-            {en: "All Four, in Reading Order", ko: "네 알고리즘을 읽는 순서"},
+            {en: "Degree of Coupling", ko: "Coupling 정도"},
+            {en: "Reading Order", ko: "읽는 순서"},
         ],
     },
-    // 세 번째 갈래 — 계획(plan)이라는 매개체 자체를 버린다. search 갈래의 우선순위
-    // 계보가 완성한 규율을 실행 시간의 협상으로만 다시 세운다 (PIBT).
+    // 세 번째 섹션 — 계획(plan)이라는 매개체 자체를 버린다. search 섹션의 우선순위
+    // 계보의 우선순위를 실행 중 스텝마다 다시 적용한다 (PIBT).
     {
         key: "decentralized",
         contents: lazy(() => import("./DecentralizedPlanning")),
         sections: [
-            {en: "The Problem, Rebuilt at the Time Step", ko: "스텝 단위로 본 문제 정의"},
-            {en: "Why Drop the Plan", ko: "미리 계획하지 않는 이유"},
-            {en: "What Survives Without a Plan", ko: "계획 없이 남는 것"},
-            {en: "What Is Written, and What Comes Next", ko: "이 섹션의 알고리즘"},
+            {en: "The Problem at Each Timestep", ko: "스텝 단위의 문제 정의"},
+            {en: "Why Not Plan Complete Paths", ko: "전체 경로를 미리 계획하지 않는 이유"},
+            {en: "Priorities and Distances Instead of Paths", ko: "경로 대신 쓰는 우선순위와 거리"},
+            {en: "Algorithms in This Section", ko: "이 섹션의 알고리즘"},
         ],
     },
-    // 네 번째 갈래 — 속도 한계를 다룬다. MAPF-POST는 CBS의 계획을 TPG → STN으로 바꿔 가장
+    // 네 번째 섹션 — 속도 한계를 다룬다. MAPF-POST는 CBS의 계획을 TPG → STN으로 바꿔 가장
     // 이른 실행 스케줄을 구하고, db-CBS는 속도를 탐색 상태에 넣는다.
     {
         key: "kinodynamic",
         contents: lazy(() => import("./KinodynamicPlanning")),
         sections: [
-            {en: "The Problem, With a Clock", ko: "시간이 들어간 문제"},
+            {en: "The Problem in Continuous Time", ko: "연속 시간에서의 문제 정의"},
             {en: "Why Post-Process", ko: "왜 후처리인가"},
-            {en: "What the Search Branch Hands Over", ko: "search 갈래가 넘겨주는 것"},
+            {en: "Input from the Search-Based Planner", ko: "Search 기반 planner에서 받는 입력"},
             {en: "The Two Algorithms", ko: "두 알고리즘"},
         ],
     },

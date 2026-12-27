@@ -235,7 +235,7 @@ def draw(ax: Axes, scene: Scene, cutoff: float, exec_step: float | None) -> None
     u = (x - origin_x)/res, v = h - (y - origin_y)/res — so both modes land on
     identical pixels for a cell center. When exec_step is not None, each agent's
     disc also sits at step exec_step of its space-time path (linear interpolation
-    between waypoints in world mode and in timed traces; frozen at the path end after
+    between waypoints in world mode and in timed traces; held at the path end after
     arrival). Schedules are replayed under the uniform velocity model at time
     τ = exec_step (timed_position).
     """

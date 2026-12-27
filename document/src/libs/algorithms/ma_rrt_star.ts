@@ -3,7 +3,7 @@ import {Cell, TraceEvent} from "../trace/types";
 import {cellEq, jointEq, jointKey} from "./cells";
 
 // 브라우저 라이브 데모용 MA-RRT*. python/mrmp/sampling/ma_rrt_star.py의 정확한 미러 —
-// MINSTD Lehmer PRNG(16807·s mod 2³¹−1)가 같은 seed에서 byte-단위로 동일한 표본 열을
+// MINSTD Lehmer PRNG(16807·s mod 2³¹−1)가 같은 seed에서 byte-단위로 동일한 sample 열을
 // 뽑고, GREEDY 조향의 고정 이웃 순서(up/down/left/right/wait)와 첫 strict-min tie-break,
 // 삽입 순서가 NEAREST/NEAR scan 순서를 겸하는 것까지 그대로 옮긴다. r_n은 1/64 격자로
 // 양자화해 libm log/pow의 ULP 차이를 무력화한다. 시각화용이 아니라 parity 검증의 한 축이다
@@ -34,7 +34,7 @@ export function runMaRrtStar(
     const seed = params.seed as number;
     const gamma = params.gamma as number;
     const pGoalProb = params.goal_sampling_probability as number;
-    const cMax = params.greedy_cost_budget as number;
+    const cMax = params.c_max as number;
     const maxIterations = params.max_iterations as number;
     emit({event: "planning_started", algorithm: "ma_rrt_star", params});
 
@@ -261,7 +261,7 @@ export function runMaRrtStar(
 
     // --- 결과 ----------------------------------------------------------------
     if (goalIndex === null) {
-        // 예산 소진 — MA-RRT*는 probabilistically complete일 뿐, instance의 판정이 아니다.
+        // budget 소진 — MA-RRT*는 probabilistically complete일 뿐, instance의 판정이 아니다.
         emit({
             event: "planning_finished", success: false,
             metrics: {expanded_nodes: states.length, makespan: 0, sum_of_costs: 0},

@@ -1,6 +1,6 @@
 // Exact float geometry (core/geometry) + the ContinuousSpace capability — the
 // exact mirrors of python/tests/test_geometry.py. Every predicate here is a fixed
-// IEEE-754 expression; these tests pin exact bit values, not approximations,
+// IEEE-754 expression; these tests check exact bit values, not approximations,
 // because cross-language parity of every continuous planner rests on identical
 // decisions at boundary cases. Collision semantics: obstacle cells are CLOSED
 // squares; blocked iff distance < radius (strict), and a point robot (radius 0)

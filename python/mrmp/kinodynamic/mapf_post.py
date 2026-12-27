@@ -16,7 +16,7 @@ The conversion (the paper's Algorithm 1):
   the plan's collision-freeness as precedence: for every location two agents both
   enter, an edge runs from the EARLIER visitor's event to the LATER one (the scan
   stops at the first later visit — later ones are implied by transitivity). The
-  earlier visitor always has an outgoing move edge, since an agent parked there
+  earlier visitor always has an outgoing move edge, since an agent located there
   would collide with the later one, and the later visitor arrives at a step >= 1
   and so has an incoming one.
 * Augmentation. Every Type-1 edge e (length l(e) = 1 here, always — retained
@@ -29,7 +29,7 @@ The conversion (the paper's Algorithm 1):
   following it.
 * STN. Every augmented edge becomes a simple temporal constraint [LB, inf] with
   LB = its length / v_k (that agent's own velocity limit) and Type-2 edges get
-  [0, inf]; each agent's first event is pinned to t = 0 ([0, 0] from X_S). The
+  [0, inf]; each agent's first event is fixed to t = 0 ([0, 0] from X_S). The
   graph stays acyclic (Type-2 edges always point forward in discrete step), so the
   STN is always consistent (paper Theorem 1) and the EARLIEST schedule exists. It
   is computed as max-relaxation Bellman-Ford on the constraint edges, which yields
@@ -160,8 +160,8 @@ class MapfPost(KinodynamicPlanner):
 
         Vertex ids ascend agent by agent (each agent's events in step order), then
         markers take the remaining ids in chain order — identical enumeration in
-        Python, C++ and TS. A parked agent (single retained cell) contributes just
-        its pinned source vertex: nobody can visit that cell later without a
+        Python, C++ and TS. A stationary agent (single retained cell) contributes just
+        its fixed source vertex: nobody can visit that cell later without a
         discrete conflict, so it has no outgoing edge to attach anything to."""
         n_agents = len(routes)
         # Event vertices first: ids assigned per agent in step order.
@@ -186,8 +186,8 @@ class MapfPost(KinodynamicPlanner):
                 edges.append(_Edge(ids[i], m1, delta / v_j))
                 edges.append(_Edge(m1, m2, (1.0 - 2.0 * delta) / v_j))
                 edges.append(_Edge(m2, ids[i + 1], delta / v_j))
-        # Type-2 precedence: for every retained event of j (except a final parked
-        # one — see above), scan each other agent's RAW path beyond that step; the
+        # Type-2 precedence: for every retained event of j (except a final one at the goal
+        # — see above), scan each other agent's RAW path beyond that step; the
         # first later visit wins (later ones are implied by transitivity through
         # it). The found occurrence is a retained arrival by construction: the step
         # before it held a different cell, or j would have collided with k there.
@@ -219,7 +219,7 @@ def _relax(labels: list[float], edges: list[_Edge]) -> int:
     """Max-relaxation Bellman-Ford on the constraint edges — the DAG's unique fixed
     point. Every pass reads every edge in construction order; a pass that improves
     nothing stops the loop (the graph is acyclic, so labels are finite everywhere:
-    every vertex chains from some pinned source). -inf + lb stays -inf, so an edge
+    every vertex chains from some fixed source). -inf + lb stays -inf, so an edge
     out of an unrelaxed vertex never fires. Returns the count of relaxations that
     strictly improved a label — the algorithm's expanded_nodes."""
     expanded = 0

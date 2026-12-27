@@ -41,7 +41,7 @@ const PrioritizedAStar = () => {
             <T
                 en={<p>
                     A single-robot planner plans one robot on one map. With several robots, paths that are
-                    optimal one by one collide with each other. The cheapest way to keep using the
+                    optimal one by one collide with each other. The simplest way to keep using the
                     single-robot planner is to impose an <strong>order</strong>. The first agent plans as if it
                     were alone, and every later agent treats the finished paths as moving obstacles and routes
                     around them. Erdmann and Lozano-Pérez formulated this in 1987 as{" "}
@@ -50,21 +50,21 @@ const PrioritizedAStar = () => {
                 </p>}
                 ko={<p>
                     단일 로봇 planner는 로봇 한 대의 경로만 계획한다. 로봇이 여러 대면 각자에게 최적인 경로끼리
-                    부딪힌다. 단일 로봇 planner를 그대로 쓰는 가장 저렴한 방법은 <strong>순서</strong>를 정하는
+                    부딪힌다. 단일 로봇 planner를 그대로 쓰는 가장 간단한 방법은 <strong>순서</strong>를 정하는
                     것이다. 첫 agent는 혼자 있는 것처럼 계획하고, 뒤의 agent는 이미 완성된 경로를 움직이는
                     장애물로 보고 피해 간다. Erdmann과 Lozano-Pérez가 1987년에 이 방법을 정식화했고, 이를{" "}
-                    <em>prioritized planning</em>(우선순위 계획)이라 부른다. 이 사이트의 search 기반 planner 가운데
+                    <em>prioritized planning</em>이라 부른다. 이 사이트의 search 기반 planner 가운데
                     출발점이며, decoupled 방식의 대표다.
                 </p>}
             />
 
-            <h2>{t("From A* to Prioritized Planning", "A*에서 우선순위 계획으로")}</h2>
+            <h2>{t("Prioritized Planning with Space-Time A*", "Space-time A*를 이용한 prioritized planning")}</h2>
             <T
                 en={<>
                     <p>
                         Once agent <InlineMath math="j"/> has finished planning, its path becomes a{" "}
                         <em>time-parameterized obstacle</em>. At every step <InlineMath math="t"/> it occupies
-                        one cell, and after arriving it stands on its goal forever (stay-at-goal):
+                        one cell, and after arriving it stands on its goal forever (stay-at-target):
                     </p>
                     <BlockMath math="O_j(t) \;=\; p_j\bigl[\min(t,\; T_j)\bigr], \qquad T_j = \operatorname{len}(p_j) - 1"/>
                     <Terms items={[
@@ -92,11 +92,11 @@ const PrioritizedAStar = () => {
                     <p>
                         agent <InlineMath math="j"/>가 계획을 마치면 그 경로는 뒤의 agent에게{" "}
                         <em>시간에 따라 움직이는 장애물</em>이 된다. 매 스텝 <InlineMath math="t"/>에 셀 하나를
-                        차지하고, 도착한 뒤에는 goal에 계속 서 있다 (stay-at-goal):
+                        차지하고, 도착한 뒤에는 goal에 계속 서 있다 (stay-at-target):
                     </p>
                     <BlockMath math="O_j(t) \;=\; p_j\bigl[\min(t,\; T_j)\bigr], \qquad T_j = \operatorname{len}(p_j) - 1"/>
                     <Terms items={[
-                        ["p_j", <>agent <InlineMath math="j"/>의 완성된 시공간 경로. <InlineMath math="p_j[t]"/>는 시각 <InlineMath math="t"/>에 차지하는 셀</>],
+                        ["p_j", <>agent <InlineMath math="j"/>의 완성된 space-time 경로. <InlineMath math="p_j[t]"/>는 시각 <InlineMath math="t"/>에 차지하는 셀</>],
                         ["T_j", <>도착 시각, 즉 경로의 스텝 수. 그 뒤에도 agent는 goal에 서 있으므로 경로가 끝난 다음에도 점유는 계속된다</>],
                         ["O_j(t)", <>시각 <InlineMath math="t"/>에 agent <InlineMath math="j"/>가 점유하는 셀. 뒤의 agent는 이 셀을 피해야 한다</>],
                     ]}/>
@@ -105,7 +105,7 @@ const PrioritizedAStar = () => {
                         줄어든다. 상태는 셀과 시각의 쌍 <InlineMath math="(c, t)"/>이다. 모든 행동(4방향 이동과
                         대기)의 비용이 한 스텝이므로 항상 <InlineMath math="g = t"/>이고, heuristic은 Manhattan
                         거리다. 탐색 자체는 격자 × 시간 위에서 도는 보통의 A*다. 앞선 agent가{" "}
-                        <InlineMath math="O_j(t+1) = c'"/>로 점유한 셀이라면 후속 상태{" "}
+                        <InlineMath math="O_j(t+1) = c'"/>로 점유한 셀이라면 successor{" "}
                         <InlineMath math="(c', t{+}1)"/>는 존재하지 않는다. 두 agent가 한 스텝에 셀을 맞바꾸는
                         이동도 마찬가지로 제외된다.
                     </p>
@@ -131,7 +131,7 @@ const PrioritizedAStar = () => {
                             optimum because an earlier agent never detours to help a later one.
                         </li>
                         <li>
-                            <strong>Not complete.</strong> A fixed order can box a later agent in even
+                            <strong>Not complete.</strong> A fixed order can leave a later agent without a path even
                             when a joint plan exists, for example when an earlier path blocks the only
                             pocket. The planner then returns{" "}
                             <InlineMath math="\text{success} = \text{false}"/>.
@@ -149,8 +149,8 @@ const PrioritizedAStar = () => {
                 ko={<>
                     <ul>
                         <li>
-                            <strong>개별 최적 (individually optimal).</strong> 각 agent의 경로는 앞선 agent들의
-                            예약이 고정되어 있을 때 가능한 <em>최단</em> 시공간 경로다. 하위 탐색은 가중치 없는
+                            <strong>Individually optimal.</strong> 각 agent의 경로는 앞선 agent들의
+                            예약이 고정되어 있을 때 가능한 <em>최단</em> space-time 경로다. 하위 탐색은 가중치 없는
                             보통의 A*다.
                         </li>
                         <li>
@@ -158,15 +158,15 @@ const PrioritizedAStar = () => {
                             전체 비용이 최적보다 클 수 있다.
                         </li>
                         <li>
-                            <strong>불완전 (not complete).</strong> joint 계획이 존재해도 고정된 순서 때문에 뒤의
-                            agent가 갇힐 수 있다. 앞선 경로가 하나뿐인 pocket을 막는 경우가 그렇다. 이때 planner는{" "}
+                            <strong>incomplete (not complete).</strong> joint 계획이 존재해도 고정된 순서 때문에 뒤의
+                            agent가 경로를 찾지 못할 수 있다. 앞선 경로가 하나뿐인 pocket을 막는 경우가 그렇다. 이때 planner는{" "}
                             <InlineMath math="\text{success} = \text{false}"/>를 반환한다.
                         </li>
                         <li>
-                            <strong>비용:</strong> agent마다 A*를 한 번 돌린다. 시공간 상태는 최대{" "}
+                            <strong>비용:</strong> agent마다 A*를 한 번 돌린다. space-time 상태는 최대{" "}
                             <InlineMath math="|V| \times T"/>개이고, <InlineMath math="T"/>의 상한은 아래의 유한
                             horizon 보조정리에서 나온다. 탐색 횟수가 agent 수에 선형이므로 지수적으로 커지는
-                            joint 공간 <InlineMath math="|V|^k"/>는 나타나지 않는다. 그 대신 joint 최적성과 완전성을
+                            joint 공간 <InlineMath math="|V|^k"/>는 나타나지 않는다. 그 대신 joint 최적성과 completeness를
                             포기한다.
                         </li>
                     </ul>
@@ -176,13 +176,13 @@ const PrioritizedAStar = () => {
             <h2>{t("The Algorithm", "알고리즘")}</h2>
             <T
                 en={<p>
-                    The procedure is one loop over agents, with a textbook A* on the space-time lattice inside
+                    The procedure is one loop over agents, with an ordinary A* on the space-time lattice inside
                     each iteration. The other agents affect only which successors <em>exist</em>. The search
                     itself is unchanged.
                 </p>}
                 ko={<p>
-                    절차는 agent를 차례로 도는 루프 하나이고, 각 반복에서 시공간 격자 위의 A*를 돌린다. 다른
-                    agent는 어떤 후속 상태가 <em>존재하는지</em>에만 영향을 준다. 탐색 방법은 단일 로봇일 때와
+                    절차는 agent를 차례로 도는 루프 하나이고, 각 반복에서 space-time 격자 위의 A*를 돌린다. 다른
+                    agent는 어떤 successor가 <em>존재하는지</em>에만 영향을 준다. 탐색 방법은 단일 로봇일 때와
                     같다.
                 </p>}
             />
@@ -211,16 +211,16 @@ const PrioritizedAStar = () => {
                     <li>A flood fill over free cells detects static unreachability up front. Its size is used
                         for the horizon bound in step 5.</li>
                     <li>If the goal isn't statically reachable there is nothing to search.</li>
-                    <li>The time axis has to be made finite. Once every reservation has parked
+                    <li>The time axis has to be made finite. Once every earlier agent has reached its goal
                         (after <InlineMath math="\max_j T_j"/>), simple static paths suffice, so no
                         minimal feasible plan needs states beyond{" "}
-                        <InlineMath math="T_{\text{frozen}} + |R|"/>.</li>
+                        <InlineMath math="\max_j T_j + |R|"/>.</li>
                     <li>The frontier is a min-heap on <InlineMath math="(f, \text{seq})"/> with{" "}
                         <InlineMath math="f = t + h"/>. Ties are broken by push order.</li>
                     <li>Every pop is an expansion. Since <InlineMath math="g = t"/>, the cost of a discovered
                         state never improves, so each state is pushed once and neither relaxation nor lazy
                         deletion is needed.</li>
-                    <li>Popping the goal isn't enough. Under stay-at-goal semantics the finished agent
+                    <li>Popping the goal isn't enough. Under stay-at-target semantics the finished agent
                         occupies its goal forever, so the pop counts only when no earlier path visits the
                         goal at any step ≥ <InlineMath math="t"/>.</li>
                     <li>Successors are generated in a fixed order (up/down/left/right, then wait), which
@@ -235,20 +235,20 @@ const PrioritizedAStar = () => {
                         않는다.</li>
                     <li><InlineMath math="t=0"/>에 앞선 경로가 이 agent의 시작 셀 위에 있으면 어떤 이동으로도
                         충돌을 피할 수 없으므로 실패를 반환한다.</li>
-                    <li>자유 셀에 flood fill을 돌려 정적으로 도달할 수 없는 경우를 먼저 걸러낸다. 이때 얻은 크기는
+                    <li>free 셀에 flood fill을 돌려 정적으로 도달할 수 없는 경우를 먼저 걸러낸다. 이때 얻은 크기는
                         5단계의 horizon 상한에 쓴다.</li>
                     <li>goal에 정적으로 도달할 수 없으면 탐색하지 않는다.</li>
-                    <li>시간축을 유한하게 만들어야 한다. 모든 예약이 멈춘 뒤(<InlineMath math="\max_j T_j"/> 이후)에는
+                    <li>시간축을 유한하게 만들어야 한다. 앞선 agent가 모두 도착한 뒤(<InlineMath math="\max_j T_j"/> 이후)에는
                         단순한 정적 경로만 고려해도 충분하므로, 최소 길이의 feasible 계획은{" "}
-                        <InlineMath math="T_{\text{frozen}} + |R|"/>를 넘는 상태를 쓰지 않는다.</li>
+                        <InlineMath math="\max_j T_j + |R|"/>를 넘는 상태를 쓰지 않는다.</li>
                     <li>frontier는 <InlineMath math="(f, \text{seq})"/> 기준 min-heap이고{" "}
                         <InlineMath math="f = t + h"/>다. 동률은 push 순서로 깬다.</li>
                     <li>pop이 곧 확장이다. <InlineMath math="g = t"/>이므로 한번 발견한 상태의 비용은 더 나아지지
                         않는다. 그래서 상태마다 한 번만 push하며 relaxation도 lazy deletion도 필요 없다.</li>
-                    <li>goal을 pop했다고 바로 끝나지 않는다. stay-at-goal이므로 도착한 agent는 goal을 계속
+                    <li>goal을 pop했다고 바로 끝나지 않는다. stay-at-target이므로 도착한 agent는 goal을 계속
                         점유한다. 따라서 앞선 경로가 시각 ≥ <InlineMath math="t"/>에 goal을 방문하지 않을 때만 그
                         pop을 받아들인다.</li>
-                    <li>후속 상태는 고정 순서(up/down/left/right, 마지막에 wait)로 생성한다. 결과를 결정론적으로
+                    <li>successor는 고정 순서(up/down/left/right, 마지막에 wait)로 생성한다. 결과를 결정론적으로
                         만들기 위해서다.</li>
                     <li><InlineMath math="t+1"/>에 <InlineMath math="c'"/>로 가는 이동은 어떤 예약도{" "}
                         <InlineMath math="c'"/>를 <InlineMath math="t+1"/>에 점유하지 않고(vertex conflict), 현재
@@ -256,7 +256,7 @@ const PrioritizedAStar = () => {
                 </ol>}
             />
 
-            <h2>{t("What It Guarantees, What It Cannot", "보장하는 것, 못 하는 것")}</h2>
+            <h2>{t("Guarantees and Limitations", "보장과 한계")}</h2>
             <T
                 en={<p>
                     The planner guarantees per-agent optimality and that the returned paths are jointly
@@ -270,7 +270,7 @@ const PrioritizedAStar = () => {
                     함께, 유한 horizon이 해를 잃지 않는 이유를 다룬다.
                 </p>}
             />
-            <Proof title={t("Theorem (individual optimality, joint validity)", "정리 (개별 최적성, joint 타당성)")}>
+            <Proof title={t("Theorem (individual optimality, joint validity)", "정리 (individual optimality, joint 타당성)")}>
                 <T
                     en={<>
                         <p>
@@ -282,12 +282,12 @@ const PrioritizedAStar = () => {
                             conflict-free.
                         </p>
                         <p>
-                            <strong>Optimality.</strong> Fix <InlineMath math="i"/> and freeze all earlier
+                            <strong>Optimality.</strong> Fix <InlineMath math="i"/> and fix all earlier
                             paths. What remains is an ordinary static graph with states{" "}
                             <InlineMath math="(c, t)"/> and edges to legal successors at{" "}
                             <InlineMath math="t+1"/>. The Manhattan heuristic is admissible on this graph,
                             because every real step costs 1 and Manhattan distance never overestimates the
-                            remaining steps. The goal guard accepts a pop of{" "}
+                            remaining steps. The goal test accepts a pop of{" "}
                             <InlineMath math="(goal, t)"/> only if the path stays legal after arrival. Suppose
                             a cheaper legal path of cost <InlineMath math="C^*"/> existed. At pop time some state
                             on that path would be in OPEN with{" "}
@@ -296,7 +296,7 @@ const PrioritizedAStar = () => {
                         </p>
                         <p>
                             <strong>Validity.</strong> A move into a reserved cell (vertex) or a swap across an
-                            edge is pruned at expansion, and the goal guard rules out conflicts after arrival.
+                            edge is pruned at expansion, and the goal test rules out conflicts after arrival.
                             So no pair of returned paths shares a cell at any step or swaps cells across one.{" "}
                             <InlineMath math="\blacksquare"/>
                         </p>
@@ -306,22 +306,22 @@ const PrioritizedAStar = () => {
                             <strong>주장.</strong> 각 agent <InlineMath math="i"/>에 대해, 반환되는 경로는 고정된 예약{" "}
                             <InlineMath math="O_0, \dots, O_{i-1}"/>과 충돌하지 않는 경로 중{" "}
                             <InlineMath math="\text{start}_i"/>에서 <InlineMath math="\text{goal}_i"/>까지의 최단
-                            시공간 경로다. 또한 반환된 경로들은 어느 두 개를 골라도 서로 충돌하지 않는다.
+                            space-time 경로다. 또한 반환된 경로들은 어느 두 개를 골라도 서로 충돌하지 않는다.
                         </p>
                         <p>
                             <strong>최적성.</strong> <InlineMath math="i"/>를 고정하고 앞선 경로를 모두 고정한다.
-                            남는 것은 상태가 <InlineMath math="(c, t)"/>이고 간선이{" "}
-                            <InlineMath math="t+1"/>의 합법 후속으로 이어지는 정적 그래프다. 실제 스텝의 비용은
+                            남는 것은 상태가 <InlineMath math="(c, t)"/>이고 edge가{" "}
+                            <InlineMath math="t+1"/>의 허용되는 successor로 이어지는 정적 그래프다. 실제 스텝의 비용은
                             항상 1이고 Manhattan 거리는 남은 스텝 수를 과대평가하지 않으므로 heuristic은
-                            admissible하다. goal 가드는 도착한 뒤에도 충돌이 없을 때만{" "}
+                            admissible하다. goal test는 도착한 뒤에도 충돌이 없을 때만{" "}
                             <InlineMath math="(goal, t)"/>의 pop을 받아들인다. 비용이 <InlineMath math="C^*"/>인 더 싼
-                            합법 경로가 있다고 하자. 그러면 pop 시점에 그 경로 위의 어떤 상태가{" "}
+                            허용되는 경로가 있다고 하자. 그러면 pop 시점에 그 경로 위의 어떤 상태가{" "}
                             <InlineMath math="f \le C^* < t"/>로 OPEN에 있고, A*는 그 상태를 먼저 pop했어야 하므로
                             모순이다. 따라서 반환된 경로는 가능한 최단 경로다.
                         </p>
                         <p>
-                            <strong>타당성.</strong> 예약된 셀로 들어가는 이동(vertex)과 간선을 가로질러 맞바꾸는
-                            이동(edge)은 확장할 때 제외된다. 도착 이후의 충돌은 goal 가드가 막는다. 따라서 반환된
+                            <strong>타당성.</strong> 예약된 셀로 들어가는 이동(vertex)과 edge를 가로질러 맞바꾸는
+                            이동(edge)은 확장할 때 제외된다. 도착 이후의 충돌은 goal test가 막는다. 따라서 반환된
                             어떤 두 경로도 같은 시각에 셀을 공유하거나 한 스텝에 셀을 맞바꾸지 않는다.{" "}
                             <InlineMath math="\blacksquare"/>
                         </p>
@@ -332,7 +332,7 @@ const PrioritizedAStar = () => {
                 <T
                     en={<>
                         <p>
-                            <strong>Claim.</strong> Let <InlineMath math="T_f = \max_j T_j"/> over the frozen
+                            <strong>Claim.</strong> Let <InlineMath math="T_f = \max_j T_j"/> over the fixed
                             reservations and let{" "}
                             <InlineMath math="R"/> be the static reachable set from the start. If a feasible
                             path to the goal exists, one exists of length{" "}
@@ -341,7 +341,7 @@ const PrioritizedAStar = () => {
                         </p>
                         <p>
                             <strong>Proof.</strong> After step <InlineMath math="T_f"/> every earlier agent is
-                            parked on its goal, so the constraints no longer change with time. Each cell
+                            standing on its goal, so the constraints no longer change with time. Each cell
                             is either permanently blocked or permanently free. Any feasible suffix can then be
                             simplified by deleting its waits and loops, which leaves a simple path through
                             permanently free cells. A simple path visits at
@@ -394,7 +394,7 @@ const PrioritizedAStar = () => {
                 ko={<p>
                     아래 sandbox는 이 planner를 브라우저에서 실행한다. 벽을 그리거나, 번호가 적힌 점이나 링을 끌어
                     agent의 start/goal을 옮기거나, agent를 추가할 수 있다. 편집할 때마다 다시 계획하고 스텝 0부터
-                    재생한다. 먼저 각 agent의 확장이 자기 색으로 표시되고(시공간 탐색을 격자에 투영한 것), 이어서
+                    재생한다. 먼저 각 agent의 확장이 자기 색으로 표시되고(space-time 탐색을 격자에 투영한 것), 이어서
                     완성된 경로가 스텝별로 재생된다. <code>maze01_two</code>에서는 두 agent가 한 칸짜리 틈을 서로
                     다른 시각에 지나므로 둘 다 우회하지 않고 제약이 없을 때의 최단 비용을 유지한다.{" "}
                     <code>open01_cross</code>에서는 agent 0이 교차점을 한 스텝 먼저 지나가므로 둘 다 기다리지 않고

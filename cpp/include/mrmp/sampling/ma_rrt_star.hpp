@@ -15,7 +15,7 @@ namespace mrmp::sampling {
 // in one line: RRT* run on the JOINT state space of per-agent motion graphs — a
 // tree whose vertices are joint states, grown by GREEDY steering (every agent
 // greedily steps toward the sampled tuple's own coordinate, aborting on any
-// conflict), rewired by NEAR balls, asymptotically optimal in the limit. The
+// conflict), rewired within the shrinking neighbor radius, asymptotically optimal in the limit. The
 // paper's discretization (unit primitives over the 4-neighborhood plus wait) is
 // exactly this repo's DiscreteSpace, so no new capability was needed.
 //

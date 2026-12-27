@@ -1,5 +1,5 @@
 // MAPF-POST: what a plan is worth once it has a clock. Mirrors python/tests/test_mapf_post.py
-// case for case: same pinned numbers (dyadic rationals everywhere, so the times round
+// case for case: same expected numbers (dyadic rationals everywhere, so the times round
 // nothing), same safety property checked on the executed motion, same failure report.
 
 #include <gtest/gtest.h>

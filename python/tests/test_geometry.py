@@ -1,6 +1,6 @@
 """Exact float geometry (core/geometry) + the ContinuousSpace capability.
 
-Every predicate here is a fixed IEEE-754 expression — these tests pin exact bit
+Every predicate here is a fixed IEEE-754 expression — these tests check exact bit
 values, not approximations, because cross-language parity of every continuous
 planner rests on identical decisions at boundary cases. Collision semantics:
 obstacle cells are CLOSED squares; blocked iff distance < radius (strict), and a

@@ -7,8 +7,8 @@ feasible plan-execution schedule — per-agent routes plus one arrival time per 
 location, so point robots executing at their own velocity limits provably keep a safety
 distance. db-CBS plans the motion ITSELF: CBS whose low level searches states
 (cell, velocity) on the discretized double integrator, chaining primitives under a
-discontinuity bound that tightens rung by rung — momentum enters as state, not as a
-clock laid over someone else's plan. The genealogy line: search gives the plan,
+discontinuity bound that decreases with each iteration — momentum enters as state, not as a
+clock laid over someone else's plan. In order: search gives the plan,
 kinodynamics gives it a clock — and then hands the clock back to the search."""
 
 from .db_cbs import DbCbs

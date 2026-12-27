@@ -38,7 +38,7 @@ void PushAndRotate::apply_move(Sim& sim, std::vector<Move>* segment, int agent, 
   const Cell frm = sim.A[static_cast<size_t>(agent)];
   // Invariants every call site constructs (asserted in debug builds, never
   // recovered from — the reachable failure points live at the callers, which turn
-  // them into honest attempt failures exactly like Python's caught AssertionError).
+  // them into attempt failures exactly like Python's caught AssertionError).
   assert(!(frm == to) && sim.free_cells.count(to) && !occupant(sim, to).has_value());
   sim.A[static_cast<size_t>(agent)] = to;
   sim.pi.push_back(sim.A);
@@ -148,7 +148,7 @@ bool PushAndRotate::multipush(Sim& sim, std::vector<Move>* segment, int r0, int 
   } else {
     return false;
   }
-  for (size_t i = 1; i < p.size(); ++i) {  // pinned: skip the start cell
+  for (size_t i = 1; i < p.size(); ++i) {  // fixed: skip the start cell
     const Cell vr = sim.A[static_cast<size_t>(r)];
     const Cell vs = sim.A[static_cast<size_t>(s)];
     const Cell x = p[i];
@@ -258,7 +258,7 @@ bool PushAndRotate::clear_pair(Sim& sim, std::vector<Move>* segment, int rp, int
   // Stage 4 (lines 28-36): create space behind eps by walking n's occupant through
   // v while r and s step aside, then push it away from eps for good. A stage-4
   // clear that vacates a candidate cell leaves its occupant unoccupied — Python's
-  // caught AssertionError turns that into an honest attempt failure here too.
+  // caught AssertionError turns that into an attempt failure here too.
   if (!clear_vertex(sim, segment, vp, std::set<Cell>{v})) return false;
   apply_move(sim, segment, r, vp);
   if (!clear_vertex(sim, segment, eps,
@@ -270,9 +270,9 @@ bool PushAndRotate::clear_pair(Sim& sim, std::vector<Move>* segment, int rp, int
     if (!(n == vp) && !in_e(n)) n2.push_back(n);
   }
   if (n2.empty()) return false;
-  const Cell n = n2[0];  // pinned: fixed-order first ("any vertex")
+  const Cell n = n2[0];  // fixed: fixed-order first ("any vertex")
   auto t = occupant(sim, n);
-  if (!t.has_value()) return false;  // the caught-assertion case — attempt fails honestly
+  if (!t.has_value()) return false;  // the caught-assertion case — attempt fails
   apply_move(sim, segment, *t, v);    // line 34 (through v ...)
   apply_move(sim, segment, *t, eps);  // ... to eps — two single steps
   apply_move(sim, segment, r, v);
@@ -347,12 +347,12 @@ bool PushAndRotate::swap(Sim& sim, int r0, int s0,
 
 // --- Algorithm 6: rotate -------------------------------------------------------------------
 
-void PushAndRotate::cascade(Sim& sim, const std::vector<Cell>& c, const Cell& e) const {
-  // Move EVERY rider on cycle c one step forward (cycle order = c's list order, the
-  // wrap edge closing it). The empty slot e is filled by the rider on its
+void PushAndRotate::advance_cycle(Sim& sim, const std::vector<Cell>& c, const Cell& e) const {
+  // Move EVERY agent on cycle c one step forward (cycle order = c's list order, the
+  // wrap edge closing it). The empty slot e is filled by the agent on its
   // predecessor, whose old cell is filled in turn, propagating backwards — exactly
-  // n-1 visits (every cycle cell except e itself), so every rider moves EXACTLY
-  // once; visiting c[j]=e itself would move the first moved rider a second time.
+  // n-1 visits (every cycle cell except e itself), so every agent moves EXACTLY
+  // once; visiting c[j]=e itself would move the first moved agent a second time.
   const int n = static_cast<int>(c.size());
   int j = -1;
   for (int i = 0; i < n; ++i) {
@@ -374,16 +374,16 @@ void PushAndRotate::cascade(Sim& sim, const std::vector<Cell>& c, const Cell& e)
 bool PushAndRotate::rotate(Sim& sim, const std::vector<Cell>& c,
                            const std::vector<std::optional<int>>& f,
                            const std::vector<std::set<Cell>>& s_list) const {
-  // Phase 1 (lines 1-4): an empty cell exists — cascade from it.
+  // Phase 1 (lines 1-4): an empty cell exists — advance the cycle from it.
   for (const Cell& v : c) {
     if (!occupant(sim, v).has_value()) {
-      cascade(sim, c, v);
+      advance_cycle(sim, c, v);
       return true;
     }
   }
-  // Phase 2 (lines 5-16, fully occupied): push the rider at the first clearable
+  // Phase 2 (lines 5-16, fully occupied): push the agent at the first clearable
   // cycle vertex off the cycle, step its predecessor up onto the vacated slot, SWAP
-  // the pair (rotate borrows swap's junction machinery), cascade from the new empty
+  // the pair (rotate borrows swap's junction machinery), advance the cycle from the new empty
   // cell, then replay the push-off reversed with roles exchanged.
   const int n = static_cast<int>(c.size());
   for (int idx = 0; idx < n; ++idx) {
@@ -406,8 +406,8 @@ bool PushAndRotate::rotate(Sim& sim, const std::vector<Cell>& c,
       cells = s_list[static_cast<size_t>(*f[static_cast<size_t>(r)])];
     }
     const bool swapped = swap(sim, r, rp_, cells);
-    if (!swapped) return false;  // honest failure propagates out of solve
-    cascade(sim, c, vp);         // line 14: everyone forward starting at the new empty cell
+    if (!swapped) return false;  // failure propagates out of solve
+    advance_cycle(sim, c, vp);         // line 14: everyone forward starting at the new empty cell
     for (auto it = seg.rbegin(); it != seg.rend(); ++it) {  // line 15: reversed, roles exchanged
       const int who = it->agent == r ? rp_ : (it->agent == rp_ ? r : it->agent);
       assert(sim.A[static_cast<size_t>(who)] == it->to);  // lands exactly by construction
@@ -488,7 +488,7 @@ std::vector<std::set<Cell>> PushAndRotate::find_subgraphs(const std::set<Cell>& 
     if (nbrs(free_cells, v).size() >= 3 && !covered.count(v)) comps.push_back(std::set<Cell>{v});
   }
   bool changed = true;
-  while (changed) {  // merge loop (Alg 1 lines 3-5), pinned scan order + restart
+  while (changed) {  // merge loop (Alg 1 lines 3-5), fixed scan order + restart
     changed = false;
     for (size_t i = 0; i < comps.size(); ++i) {
       std::optional<std::pair<size_t, std::vector<Cell>>> merged_found;
@@ -511,7 +511,7 @@ std::vector<std::set<Cell>> PushAndRotate::find_subgraphs(const std::set<Cell>& 
         next_comps.insert(next_comps.end(), comps.begin() + static_cast<long>(j) + 1, comps.end());
         comps = next_comps;
         changed = true;
-        break;  // restart the scan from the top (pinned)
+        break;  // restart the scan from the top (fixed)
       }
     }
   }
@@ -522,7 +522,7 @@ std::optional<std::vector<Cell>> PushAndRotate::merge_path(const std::set<Cell>&
                                                            const std::set<Cell>& si,
                                                            const std::set<Cell>& sj, int m) const {
   // Multi-source BFS seeded from Si's cells in row-major order (fixed neighbor
-  // order); the FIRST Sj cell dequeued pins the pair and their path. Returns the
+  // order); the FIRST Sj cell dequeued determines the pair and their path. Returns the
   // path cells when that distance <= m-2, else nullopt.
   std::map<Cell, Cell> par;
   std::map<Cell, int> depth;
@@ -538,7 +538,7 @@ std::optional<std::vector<Cell>> PushAndRotate::merge_path(const std::set<Cell>&
     const Cell c = q.front();
     q.pop_front();
     const int d = depth.at(c);
-    if (sj.count(c)) {  // first Sj cell in BFS order — the pinned pair, decide now
+    if (sj.count(c)) {  // first Sj cell in BFS order — the fixed pair, decide now
       if (d <= m - 2) {
         std::vector<Cell> path;
         Cell cur = c;
@@ -566,7 +566,7 @@ std::vector<std::optional<int>> PushAndRotate::assign_agents(
     const Sim& sim, const std::vector<Cell>& x, const std::vector<std::set<Cell>>& s_list,
     int m) const {
   // Alg 2: which subgraph confines each agent under assignment X (A or T). Later
-  // assignments overwrite earlier ones (pinned).
+  // assignments overwrite earlier ones (fixed).
   std::vector<std::optional<int>> f(x.size(), std::nullopt);
   auto x_inv = [&x](const Cell& c) -> std::optional<int> {
     for (size_t i = 0; i < x.size(); ++i) {
@@ -772,7 +772,7 @@ std::set<std::pair<int, int>> PushAndRotate::closure(std::vector<std::pair<int, 
 int PushAndRotate::next_agent(const std::set<int>& unfinished,
                               const std::vector<std::optional<int>>& f,
                               const std::set<std::pair<int, int>>& closure) {
-  // Pinned next-agent rule (the paper leaves it open): assigned agents go first —
+  // Fixed next-agent rule (the paper leaves it open): assigned agents go first —
   // candidates are unfinished agents whose subgraph has no ACTIVE predecessor
   // (active = subgraphs with unfinished members; transitive closure of <); lowest
   // index among candidates wins. With no assigned unfinished agent left, the
@@ -795,7 +795,7 @@ int PushAndRotate::next_agent(const std::set<int>& unfinished,
       }
       if (!has_pred) cands.push_back(i);
     }
-    return *std::min_element(cands.begin(), cands.end());  // pinned lowest index
+    return *std::min_element(cands.begin(), cands.end());  // fixed lowest index
   }
   for (int i : unfinished) {
     if (!f[static_cast<size_t>(i)].has_value()) return i;
@@ -809,7 +809,7 @@ int PushAndRotate::next_agent(const std::set<int>& unfinished,
 bool PushAndRotate::solve(Sim& sim, const std::vector<std::set<Cell>>& s_list,
                           const std::vector<std::optional<int>>& f,
                           const std::set<std::pair<int, int>>& closure) const {
-  // Alg 8 verbatim. F = finished agents; q = the trail of resolving cells; r = the
+  // Alg 8 verbatim. F = finished agents; q = the path of resolving agents; r = the
   // agent being walked (absent between walks). is_polygon gates whether finished
   // agents' cells block r's path BFS.
   const size_t n_agents = sim.A.size();
@@ -846,7 +846,7 @@ bool PushAndRotate::solve(Sim& sim, const std::vector<std::set<Cell>>& s_list,
       const Cell v = *(on_p + 1);  // line 15
       auto in_q = std::find(q.begin(), q.end(), v);
       if (in_q != q.end()) {         // line 16 — cycle of resolving agents detected
-        std::vector<Cell> c(in_q, q.end());  // get_cycle pinned: first occurrence to the end
+        std::vector<Cell> c(in_q, q.end());  // get_cycle fixed: first occurrence to the end
         q.resize(static_cast<size_t>(std::distance(q.begin(), in_q)));
         if (!rotate(sim, c, f, s_list)) return false;
       } else {
@@ -862,7 +862,7 @@ bool PushAndRotate::solve(Sim& sim, const std::vector<std::set<Cell>>& s_list,
           if (!swap(sim, r, *occ, cells)) return false;  // line 22
         }
       }
-      q.push_back(v);  // line 23 (UNCONDITIONAL — pinned)
+      q.push_back(v);  // line 23 (UNCONDITIONAL — fixed)
     }
     F.insert(r);       // line 24
     std::optional<int> handoff;  // line 25: r = None unless the unwind hands off below
@@ -886,7 +886,7 @@ bool PushAndRotate::solve(Sim& sim, const std::vector<std::set<Cell>>& s_list,
 }
 
 core::MultiPlanResult PushAndRotate::fail(core::TraceRecorder* recorder, int expanded) const {
-  // Honest failure (the prioritized branch's convention): no paths, 0 cost. BFS
+  // Failure (the prioritized branch's convention): no paths, 0 cost. BFS
   // expansions counted up to the failure are still reported.
   if (recorder != nullptr) {
     recorder->planning_finished(false, {{"expanded_nodes", static_cast<double>(expanded)},
@@ -911,7 +911,7 @@ core::MultiPlanResult PushAndRotate::plan(const DiscreteSpace& space,
   }
   // The paper's assignment is injective by definition (unique starts AND unique
   // targets) and every involved cell must be passable. A violating input is not an
-  // instance of this problem — report it honestly, no plan.
+  // instance of this problem — report it with no plan.
   {
     std::set<Cell> s_starts(starts.begin(), starts.end());
     std::set<Cell> s_goals(goals.begin(), goals.end());

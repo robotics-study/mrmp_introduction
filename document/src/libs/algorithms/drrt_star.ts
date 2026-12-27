@@ -47,7 +47,7 @@ export function runDrrtStar(
         return events;
     };
 
-    // Instance 판정(예산 아님): obstacle과 겹치는 start/goal disc, start끼리의 겹침,
+    // Instance 판정(budget 아님): obstacle과 겹치는 start/goal disc, start끼리의 겹침,
     // goal끼리의 겹침. 남의 goal과 자기 start의 겹침은 판정이 아니다 — i가 먼저 떠날 수 있다.
     for (let i = 0; i < m; i++) {
         if (!freePoint(map, starts[i], radii[i]) || !freePoint(map, goals[i], radii[i])) return fail(0);
@@ -362,7 +362,7 @@ export function runDrrtStar(
     }
 
     if (bestPaths === null) {
-        // 예산 소진 — "예산 안에서 해를 찾지 못했다"이지 "unsolvable"이 아니다.
+        // budget 소진 — "budget 안에서 해를 찾지 못했다"이지 "unsolvable"이 아니다.
         return fail(states.length);
     }
 

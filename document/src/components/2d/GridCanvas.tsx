@@ -6,7 +6,7 @@ import {AGENT_COLORS, CONFLICT_COLOR, MultiTimeline, timedPosition} from "../../
 import {Cell, Point} from "../../libs/trace/types";
 import {useCanvasColors} from "../../libs/useTheme";
 
-// agent 색은 AGENT_COLORS(공용 팔레트)를 쓰고, conflict 마커만 구분되는 빨강이다.
+// agent 색은 AGENT_COLORS(공용 팔레트)를 쓰고, conflict marker만 구분되는 빨강이다.
 // endpoint 핸들은 항상 셀에 스냅된다 — world 모드에서도 드래그는 셀 단위로 움직이고
 // 변환(cellToWorld)이 같은 픽셀을 가리킨다.
 export interface AgentMarker {
@@ -42,7 +42,7 @@ const GridCanvas = ({map, panel, timeline, step = Infinity, execStep = null,
     const world = timeline?.coords === "world";
 
     // 상태 페어 → 픽셀. discrete는 셀 중심, world는 (x-origin)/res 변환 — cell center의
-    // world 점은 정확히 같은 픽셀에 착지하므로 두 모드가 한 캔버스에서 섞이지 않아도 된다.
+    // world 점은 정확히 같은 픽셀에 놓이므로 두 모드가 한 캔버스에서 섞이지 않아도 된다.
     const toXY = (p: Point): [number, number] => {
         if (!world) return [(p[1] + 0.5) * cell, (p[0] + 0.5) * cell];
         const [rf, cf] = worldToCellFloat(map, p);
@@ -65,7 +65,7 @@ const GridCanvas = ({map, panel, timeline, step = Infinity, execStep = null,
             .map(([k, points]) => ({color: AGENT_COLORS[k], points}))
     }, [timeline, step])
 
-    // world 모드만: agent별 roadmap(간선 + 정점 점) — 트리 탐색과 개별 PRM을 구분해 그린다.
+    // world 모드만: agent별 roadmap(edge + vertex 점) — 트리 탐색과 개별 PRM을 구분해 그린다.
     const roadmapsByAgent = useMemo(() => {
         if (!world || !timeline) return []
         return timeline.roadmaps
@@ -73,7 +73,7 @@ const GridCanvas = ({map, panel, timeline, step = Infinity, execStep = null,
             .map((r) => ({color: AGENT_COLORS[r.agent % AGENT_COLORS.length], ...r}))
     }, [timeline, step, world])
 
-    // 발표된 space-time 경로와 timed route (start/goal 마커는 agents가 그리므로 여기서는 선만).
+    // 발표된 space-time 경로와 timed route (start/goal marker는 agents가 그리므로 여기서는 선만).
     const visiblePaths = useMemo(
         () => (timeline ? timeline.paths.filter((p) => p.step <= step) : []),
         [timeline, step],
@@ -92,8 +92,8 @@ const GridCanvas = ({map, panel, timeline, step = Infinity, execStep = null,
     )
 
     // 벽 페인팅: pointer down 시 첫 셀의 반전값을 붓 값으로 삼아 드래그 내내 유지한다.
-    // endpoint 가드는 셀 일치가 아니라 픽셀 거리로 잰다 — 마커가 셀 경계에 걸치면
-    // 클릭 셀과 마커 셀이 어긋나, 마커를 잡으려는 클릭이 페인팅으로 새기기 때문이다.
+    // endpoint 가드는 셀 일치가 아니라 픽셀 거리로 잰다 — marker가 셀 경계에 걸치면
+    // 클릭 셀과 marker 셀이 어긋나, marker를 잡으려는 클릭이 페인팅으로 새기기 때문이다.
     const nearMarker = (c: Cell | undefined, px: number, py: number): boolean => {
         if (!c) return false
         const [mx, my] = toXY(c)
@@ -204,7 +204,7 @@ const GridCanvas = ({map, panel, timeline, step = Infinity, execStep = null,
                     <Line key={`gh${k}`} points={[0, k * cell, stageW, k * cell]} listening={false}
                           stroke={colors.border} strokeWidth={0.5} opacity={0.6}/>
                 ))}
-                {/* world 모드: agent별 개별 roadmap — 옅은 간선 + 정점 점 (tree 탐색의 무대) */}
+                {/* world 모드: agent별 개별 roadmap — 옅은 edge + vertex 점 (tree 탐색의 무대) */}
                 {roadmapsByAgent.map((rm) => (
                     <Shape key={`re${rm.color}`} listening={false}
                            sceneFunc={(ctx, shape) => {
@@ -250,7 +250,7 @@ const GridCanvas = ({map, panel, timeline, step = Infinity, execStep = null,
                            }}
                            fill={color} opacity={world ? 0.95 : 0.28}/>
                 ))}
-                {/* 발표된 space-time 경로와 timed route (start/goal 마커는 agents가 그린다) */}
+                {/* 발표된 space-time 경로와 timed route (start/goal marker는 agents가 그린다) */}
                 {visiblePaths.map((p) => {
                     const color = AGENT_COLORS[p.agent % AGENT_COLORS.length]
                     const pts = p.path.flatMap((pt) => toXY(pt))

@@ -4,7 +4,7 @@ import {useCanvasColors} from "../../../libs/useTheme";
 import {useTr} from "../../../libs/i18n";
 
 // CBS의 개념 그림: high-level constraint tree. 뿌리는 각 agent를 따로 계획한 해다.
-// 충돌이 있으면 그 충돌 하나를 두 갈래로 나눠, 한쪽은 agent i를, 다른쪽은 agent j를
+// 충돌이 있으면 그 충돌 하나를 두 자식 노드로 나눠, 한쪽은 agent i를, 다른쪽은 agent j를
 // 그 (칸, 시각)에서 금지하는 제약을 더한다. 실제로 충돌한 agent만, 충돌한 지점에서만
 // 결합하므로 트리는 충돌이 남은 가지에서만 자란다 (Sharon et al., 2015).
 const W = 360;
@@ -32,13 +32,13 @@ const Scene = () => {
     const left: NodeSpec = {
         x: 20, y: 130, w: 150, h: 52,
         title: t("agent 1 ⊘ (v, t=3)", "agent 1 ⊘ (v, t=3)"),
-        sub: t("replanned · cost 15 · clear", "재계획 · 비용 15 · 충돌 없음"),
+        sub: t("replanned · cost 15 · clear", "replanning · 비용 15 · 충돌 없음"),
         solved: true,
     }
     const right: NodeSpec = {
         x: W - 170, y: 130, w: 150, h: 52,
         title: t("agent 2 ⊘ (v, t=3)", "agent 2 ⊘ (v, t=3)"),
-        sub: t("replanned · cost 14 · new conflict", "재계획 · 비용 14 · 새 충돌"),
+        sub: t("replanned · cost 14 · new conflict", "replanning · 비용 14 · 새 충돌"),
     }
     const rightChild: NodeSpec = {
         x: W - 170, y: 232, w: 150, h: 46,

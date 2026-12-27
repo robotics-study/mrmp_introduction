@@ -27,7 +27,7 @@ const AlgorithmContents = (algo: IAlgoData) => {
     const prev = idx > 0 ? ready[idx - 1] : undefined
     const next = idx >= 0 && idx < ready.length - 1 ? ready[idx + 1] : undefined
 
-    // eyebrow: 이 알고리즘이 속한 갈래의 이름.
+    // eyebrow: 이 알고리즘이 속한 섹션의 이름.
     const secTitle = SECTIONS.find((s) => s.key === algo.section)!.title
 
     const codeLinks = supportedExample

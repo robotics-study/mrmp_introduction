@@ -53,21 +53,21 @@ const DbCbs = () => {
                     instead of a cell, and acceleration is limited to one cell per step squared on each axis. The discontinuity
                     bound <InlineMath math="\delta"/> sets how closely consecutive motions must match. On the grid used here, motion
                     with <InlineMath math="\delta < 1"/> follows a discrete double integrator exactly, and a larger{" "}
-                    <InlineMath math="\delta"/> allows an offset in landing position and velocity. As in the paper, the planner
+                    <InlineMath math="\delta"/> allows a bounded discontinuity in position and velocity. As in the paper, the planner
                     runs repeatedly with a decreasing bound and starts a new constraint tree each time.
                 </p>}
                 ko={<p>
                     MAPF-POST는 이미 있는 계획에 시간을 붙인다. db-CBS(Discontinuity-Bounded Conflict-Based Search, Moldagalieva et
-                    al., ICRA 2024)는 robot의 동역학을 탐색 안에 넣는다. high level은 CBS다. constraint tree를 best-first로 탐색하고,
+                    al., ICRA 2024)는 robot의 dynamics를 탐색 안에 넣는다. high level은 CBS다. constraint tree를 best-first로 탐색하고,
                     가장 이른 충돌을 골라 두 agent에 각각 제약을 건 자식으로 분기한다. 달라지는 것은 low level이다. 상태가 셀이 아니라
-                    위치와 속도의 쌍 <InlineMath math="(x, v)"/>이고, 가속은 축마다 스텝²당 한 칸으로 제한된다. 불연속성 경계{" "}
+                    위치와 속도의 쌍 <InlineMath math="(x, v)"/>이고, 가속은 축마다 스텝²당 한 칸으로 제한된다. discontinuity bound{" "}
                     <InlineMath math="\delta"/>는 이어지는 두 운동이 얼마나 잘 맞아야 하는지를 정한다. 이 페이지의 격자에서{" "}
-                    <InlineMath math="\delta < 1"/>이면 운동이 이산 이중 적분자를 그대로 따르고, 더 크면 착지 위치와 속도가 어긋나는
-                    것을 허용한다. 논문처럼 경계를 줄여 가며 여러 번 실행하고, 매번 constraint tree를 새로 만든다.
+                    <InlineMath math="\delta < 1"/>이면 운동이 이산 double integrator를 그대로 따르고, 더 크면 위치와 속도의 discontinuity를
+                    허용한다. 논문처럼 bound를 줄여 가며 여러 번 실행하고, 매번 constraint tree를 새로 만든다.
                 </p>}
             />
 
-            <h2>{t("From Schedules to Motion as State", "속도를 상태에 넣기")}</h2>
+            <h2>{t("Velocity in the Search State", "속도를 포함한 탐색 상태")}</h2>
             <T
                 en={<>
                     <p>
@@ -76,10 +76,10 @@ const DbCbs = () => {
                         integer because velocities lie on an integer lattice. A transition from{" "}
                         <InlineMath math="(x, v)"/> is legal if there is an action <InlineMath math="u"/> with{" "}
                         <InlineMath math="|u - v| \le 1"/> and <InlineMath math="|u| \le v_{\max}"/> on each axis such that the
-                        landing cell is within Manhattan distance <InlineMath math="\lfloor \delta \rfloor"/> of{" "}
+                        next cell is within Manhattan distance <InlineMath math="\lfloor \delta \rfloor"/> of{" "}
                         <InlineMath math="x + u"/> and the new velocity is within <InlineMath math="\lfloor \delta \rfloor"/> of{" "}
                         <InlineMath math="u"/> on each axis. At <InlineMath math="\delta = 0.5"/> both tolerances are zero and the
-                        model is the exact double integrator (proof below): the agent lands at{" "}
+                        model is the exact double integrator (proof below): the agent moves to{" "}
                         <InlineMath math="x + v'"/>. With <InlineMath math="v_{\max} = 1"/> an agent at rest can move to any of its 8
                         neighbors or wait. A moving agent cannot reverse at once, because going from velocity 1 to −1 takes a step at
                         0 in between.
@@ -102,15 +102,15 @@ const DbCbs = () => {
                         <InlineMath math="v_{\max}"/>로 제한된다. MAPF-POST에서는 속도 한계가 양수이기만 하면 되지만, 여기서는 속도가 정수
                         격자 위에 있으므로 정수여야 한다. <InlineMath math="(x, v)"/>에서 전이가 허용되려면 축마다{" "}
                         <InlineMath math="|u - v| \le 1"/>과 <InlineMath math="|u| \le v_{\max}"/>을 만족하는 action{" "}
-                        <InlineMath math="u"/>가 있어야 한다. 그리고 착지 셀은 <InlineMath math="x + u"/>에서 Manhattan 거리{" "}
+                        <InlineMath math="u"/>가 있어야 한다. 그리고 다음 셀은 <InlineMath math="x + u"/>에서 Manhattan 거리{" "}
                         <InlineMath math="\lfloor \delta \rfloor"/> 이내, 새 속도는 축마다 <InlineMath math="u"/>에서{" "}
                         <InlineMath math="\lfloor \delta \rfloor"/> 이내여야 한다. <InlineMath math="\delta = 0.5"/>이면 두 허용치가 모두
-                        0이라 정확한 이중 적분자가 되고(증명은 아래), agent는 <InlineMath math="x + v'"/>에 착지한다.{" "}
+                        0이라 정확한 double integrator가 되고(증명은 아래), agent는 <InlineMath math="x + v'"/>로 이동한다.{" "}
                         <InlineMath math="v_{\max} = 1"/>일 때 정지한 agent는 이웃 8칸 어디로든 가거나 기다릴 수 있다. 움직이던 agent는 바로
                         방향을 뒤집지 못한다. 속도를 1에서 −1로 바꾸려면 중간에 0인 스텝을 거쳐야 하기 때문이다.
                     </p>
                     <p>
-                        이 경계는 제약의 범위도 넓힌다. 제약 <InlineMath math="\langle c, t \rangle"/>은 스텝 <InlineMath math="t"/>에 셀{" "}
+                        이 bound는 제약의 범위도 넓힌다. 제약 <InlineMath math="\langle c, t \rangle"/>은 스텝 <InlineMath math="t"/>에 셀{" "}
                         <InlineMath math="c"/>에서 Manhattan 거리로 <InlineMath math="\lfloor \delta \rfloor"/>보다 멀리 있으라는 뜻이다.{" "}
                         <InlineMath math="\delta < 1"/>이면 CBS의 vertex constraint와 같고, 더 크면 주변 셀까지 막는다. 충돌은 두 agent가 같은
                         스텝에 같은 셀에 있는 경우다. 논문은 촘촘한 시간 간격으로 robot 형상끼리의 충돌을 검사한다. 여기서는 robot이 점이고
@@ -126,7 +126,7 @@ const DbCbs = () => {
                 en={<>
                     <ul>
                         <li>
-                            <strong>The motion model differs from the search branch.</strong> With{" "}
+                            <strong>The motion model differs from the search pages.</strong> With{" "}
                             <InlineMath math="v_{\max} = 1"/> and <InlineMath math="\delta < 1"/> agents move on an 8-connected grid with
                             waits and limited acceleration, while the search pages use a 4-connected grid. Swaps are allowed. Costs are
                             therefore not directly comparable: on <code>open01_swap</code> CBS costs 30 and db-CBS 28, and{" "}
@@ -168,7 +168,7 @@ const DbCbs = () => {
                 ko={<>
                     <ul>
                         <li>
-                            <strong>search 갈래와 운동 모델이 다르다.</strong> <InlineMath math="v_{\max} = 1"/>,{" "}
+                            <strong>search 섹션과 motion model이 다르다.</strong> <InlineMath math="v_{\max} = 1"/>,{" "}
                             <InlineMath math="\delta < 1"/>이면 agent는 대기가 있고 가속이 제한된 8-connected 격자에서 움직인다. search
                             페이지들은 4-connected 격자를 쓴다. 셀을 맞바꾸는 것도 허용된다. 그래서 비용을 그대로 비교할 수는 없다.{" "}
                             <code>open01_swap</code>에서 CBS의 비용은 30, db-CBS는 28이고, <code>corridor01_head_on</code>은 여기서만 해가
@@ -180,20 +180,20 @@ const DbCbs = () => {
                             스텝부터 갈 수 있다. <code>open01_cross_timed</code>에서 볼 수 있다.
                         </li>
                         <li>
-                            <strong>느슨한 경계가 항상 쉬운 것은 아니다.</strong> <InlineMath math="\delta"/>가 크면 가능한 운동이 늘지만
+                            <strong>느슨한 bound가 항상 쉬운 것은 아니다.</strong> <InlineMath math="\delta"/>가 크면 가능한 운동이 늘지만
                             제약 하나가 막는 셀도 늘어난다. 그래서 각 실행은 서로 독립이다. 매번 제약이 없는 root에서 시작하고, 마지막으로
                             성공한 실행의 해를 답으로 쓴다. 모든 실행이 실패하면 비용과 makespan을 0으로 두고 실패를 보고한다.{" "}
                             <code>expanded_nodes</code>는 모든 실행의 합이다.
                         </li>
                         <li>
-                            <strong>완전성과 최적성은 <InlineMath math="\delta < 1"/>인 이산화 모델에서만 성립한다.</strong> 이때 constraint
+                            <strong>completeness와 최적성은 <InlineMath math="\delta < 1"/>인 이산화 모델에서만 성립한다.</strong> 이때 constraint
                             tree는 CBS와 똑같이 동작한다. <InlineMath math="\delta \ge 1"/>이면 충돌에서 갈라진 두 자식이 모두 그 셀의 주변까지
                             막는다. 그래서 두 agent가 그 근처의 서로 다른 셀에 있는 해를 놓칠 수 있다.
                         </li>
                         <li>
-                            <strong>논문의 세 번째 단계는 구현하지 않았다.</strong> 논문은 탐색 결과를 joint 공간의 궤적 최적화에 초기값으로
-                            넘기고, 경계를 줄여 반복한다. 논문의 방법은 확률적으로 완전하고 점근적으로 최적이다. 여기서는{" "}
-                            <InlineMath math="\delta"/>를 줄여도 격자가 그대로이므로 점근 최적성은 성립하지 않는다.
+                            <strong>논문의 세 번째 단계는 구현하지 않았다.</strong> 논문은 탐색 결과를 joint 공간의 trajectory optimization에 초기값으로
+                            넘기고, bound를 줄여 반복한다. 논문의 방법은 probabilistically complete하고 asymptotically optimal이다. 여기서는{" "}
+                            <InlineMath math="\delta"/>를 줄여도 격자가 그대로이므로 asymptotic optimality는 성립하지 않는다.
                         </li>
                         <li>
                             <strong>goal은 위치만 본다.</strong> 논문에서는 goal이 상태 <InlineMath math="x_f"/> 전체다. 여기서는 agent가 goal
@@ -202,7 +202,7 @@ const DbCbs = () => {
                         </li>
                         <li>
                             <strong>실패에는 두 가지가 있다.</strong> <InlineMath math="\delta < 1"/>에서 큐가 비면 이 모델에 해가 없다는
-                            뜻이다. 예산이 끝난 경우는 “예산 안에서 해를 찾지 못했다”는 뜻일 뿐이다.
+                            뜻이다. budget이 끝난 경우는 “budget 안에서 해를 찾지 못했다”는 뜻일 뿐이다.
                         </li>
                     </ul>
                 </>}
@@ -226,8 +226,8 @@ const DbCbs = () => {
                     <BlockMath math="\begin{gathered} (x, v) \;\to\; (x', v') \iff \exists u:\ |u - v|_\infty \le 1 \;\wedge\; |u|_\infty \le v_{\max} \\[6pt] {}\wedge\; \max\big(\mathrm{Manhattan}(x', x + u),\ \|v' - u\|_\infty\big) \le \lfloor \delta \rfloor \end{gathered}"/>
                     <Terms items={[
                         ["(x, v)", <>the state, a passable cell and an integer velocity pair. The output contains only the cells, one per step</>],
-                        ["u", <>the action, a commanded velocity. It may differ from the current velocity by at most 1 per axis and must stay within ±v_max per axis. At floor(δ) = 0 the landing is x + u and the new velocity v' is u</>],
-                        ["\\delta", <>the discontinuity bound. Only its floor matters here. 0.5 and 1.5 have floors 0 and 1, and at floor 1 the landing may be off by one cell and the velocity by one per axis</>],
+                        ["u", <>the action, a commanded velocity. It may differ from the current velocity by at most 1 per axis and must stay within ±v_max per axis. At floor(δ) = 0 the next cell is x + u and the new velocity v' is u</>],
+                        ["\\delta", <>the discontinuity bound. Only its floor matters here. 0.5 and 1.5 have floors 0 and 1, and at floor 1 the discontinuity may be one cell in position and one per axis in velocity</>],
                         ["\\langle c, t \\rangle", <>a constraint: at step t stay farther than floor(δ) from cell c in Manhattan distance. At floor(δ) = 0 it is CBS's vertex constraint</>],
                         ["h = \\lceil \\mathrm{Chebyshev} / (v_{\\max} + f) \\rceil", <>the heuristic, a lower bound on the steps to the goal cell. Here f = floor(δ). No legal move changes either axis by more than v_max + f</>],
                         ["\\mathrm{reachable}", <>the cells found by a flood fill that links passable cells whose distance on each axis is at most v_max + floor(δ). At floor 0 and v_max 1 these are the 8 neighbors. With larger values a move can jump over a wall, because only the cells at whole steps are checked</>],
@@ -248,8 +248,8 @@ const DbCbs = () => {
                     <BlockMath math="\begin{gathered} (x, v) \;\to\; (x', v') \iff \exists u:\ |u - v|_\infty \le 1 \;\wedge\; |u|_\infty \le v_{\max} \\[6pt] {}\wedge\; \max\big(\mathrm{Manhattan}(x', x + u),\ \|v' - u\|_\infty\big) \le \lfloor \delta \rfloor \end{gathered}"/>
                     <Terms items={[
                         ["(x, v)", <>상태. 통과 가능한 셀과 정수 속도 쌍이다. 출력에는 스텝마다 셀만 남는다</>],
-                        ["u", <>action, 즉 명령 속도. 현재 속도와 축마다 최대 1까지 다를 수 있고 축마다 ±v_max 안에 있어야 한다. floor(δ) = 0이면 착지는 x + u이고 새 속도 v'는 u다</>],
-                        ["\\delta", <>불연속성 경계. 여기서는 floor 값만 의미가 있다. 0.5와 1.5의 floor는 각각 0과 1이고, floor가 1이면 착지가 한 칸, 속도가 축마다 1까지 어긋날 수 있다</>],
+                        ["u", <>action, 즉 commanded velocity. 현재 속도와 축마다 최대 1까지 다를 수 있고 축마다 ±v_max 안에 있어야 한다. floor(δ) = 0이면 다음 셀은 x + u이고 새 속도 v'는 u다</>],
+                        ["\\delta", <>discontinuity bound. 여기서는 floor 값만 의미가 있다. 0.5와 1.5의 floor는 각각 0과 1이고, floor가 1이면 위치는 한 칸, 속도는 축마다 1까지 discontinuity가 허용된다</>],
                         ["\\langle c, t \\rangle", <>제약. 스텝 t에 셀 c에서 Manhattan 거리로 floor(δ)보다 멀리 있어야 한다. floor(δ) = 0이면 CBS의 vertex constraint와 같다</>],
                         ["h = \\lceil \\mathrm{Chebyshev} / (v_{\\max} + f) \\rceil", <>heuristic. goal 셀까지 필요한 스텝 수의 하한이다. 여기서 f = floor(δ)이다. 허용되는 이동은 어느 축으로도 v_max + f보다 많이 움직이지 못한다</>],
                         ["\\mathrm{reachable}", <>축마다 거리가 v_max + floor(δ) 이하인 통과 가능한 셀끼리 이어 flood fill로 찾은 셀들. floor가 0이고 v_max가 1이면 이웃 8칸이다. 값이 더 크면 정수 스텝의 셀만 검사하므로 이동이 벽을 뛰어넘을 수 있다</>],
@@ -276,7 +276,7 @@ const DbCbs = () => {
             <T
                 en={<ol>
                     <li>The planner runs once for each bound, 1.5 and then 0.5 by default. The bound may not increase.</li>
-                    <li>Only floor(δ) enters the calculation. Below 1 it is 0 and no mismatch is allowed.</li>
+                    <li>Only floor(δ) enters the calculation. Below 1 it is 0 and no discontinuity is allowed.</li>
                     <li>The root plans every agent alone. No constraint is carried over from the previous bound.</li>
                     <li>The node with the lowest sum of arrival steps is popped first, and ties go to the older node. For δ &lt; 1 the
                         first node without a conflict is jointly optimal, because each path is optimal under its constraints and every
@@ -296,15 +296,15 @@ const DbCbs = () => {
                     <li>A constraint applies only at its own step, and at floor(δ) ≥ 1 it also covers cells near its cell.</li>
                 </ol>}
                 ko={<ol>
-                    <li>경계마다 한 번씩 실행한다. 기본값은 1.5, 0.5 순이다. 경계를 늘리는 설정은 허용하지 않는다.</li>
-                    <li>계산에는 floor(δ)만 쓰인다. δ가 1보다 작으면 0이고, 어긋남을 전혀 허용하지 않는다.</li>
-                    <li>root에서는 모든 agent를 따로 계획한다. 이전 경계에서 만든 제약은 가져오지 않는다.</li>
+                    <li>bound마다 한 번씩 실행한다. 기본값은 1.5, 0.5 순이다. bound를 늘리는 설정은 허용하지 않는다.</li>
+                    <li>계산에는 floor(δ)만 쓰인다. δ가 1보다 작으면 0이고, discontinuity를 전혀 허용하지 않는다.</li>
+                    <li>root에서는 모든 agent를 따로 계획한다. 이전 bound에서 만든 제약은 가져오지 않는다.</li>
                     <li>도착 스텝의 합이 가장 작은 node를 먼저 꺼내고, 동률이면 먼저 만든 것을 고른다. δ &lt; 1이면 처음 나온 충돌 없는
                         node가 전체 최적이다. 각 경로가 자기 제약 아래에서 최적이고, 모든 해가 두 자식 중 하나에 남기 때문이다.</li>
                     <li>충돌은 두 agent가 같은 스텝에 같은 셀에 있는 것이다. 도착한 agent도 셀에 머물러 있으므로 계속 검사한다. edge
                         conflict는 없으므로 한 스텝 안에 셀을 맞바꿀 수 있다.</li>
                     <li>자식마다 두 agent 중 하나에 제약을 추가하고 그 agent만 다시 계획한다. 경로가 없으면 그 자식은 버린다.</li>
-                    <li>나중 실행이 성공하면 이전 답을 바꾼다. 답을 얻은 δ는 지표에 기록한다.</li>
+                    <li>나중 실행이 성공하면 이전 답을 바꾼다. 답을 얻은 δ는 metric에 기록한다.</li>
                     <li>스텝 0의 제약이 start 셀을 덮으면 어떤 이동으로도 피할 수 없으므로 그 agent의 경로는 없다.</li>
                     <li>horizon을 넘어서는 탐색하지 않는다. 더 긴 경로가 필요 없다는 것은 명제 2에서 보인다.</li>
                     <li>heap은 t에 heuristic을 더한 값으로 정렬한다. 동률이면 먼저 만든 항목이 앞선다.</li>
@@ -314,7 +314,7 @@ const DbCbs = () => {
                     <li>제약은 자기 스텝에만 적용된다. floor(δ) ≥ 1이면 해당 셀의 주변까지 막는다.</li>
                 </ol>}
             />
-            <Proof title={t("Proposition 1 (at floor(δ) = 0 the transition is the exact double integrator)", "명제 1 (floor(δ) = 0에서 전이는 정확한 이중 적분자다)")}>
+            <Proof title={t("Proposition 1 (at floor(δ) = 0 the transition is the exact double integrator)", "명제 1 (floor(δ) = 0에서 전이는 정확한 double integrator다)")}>
                 <T
                     en={<p>
                         At <InlineMath math="\lfloor \delta \rfloor = 0"/> the condition for a legal transition is{" "}
@@ -331,7 +331,7 @@ const DbCbs = () => {
                         0이어야 한다. 첫 항에서 <InlineMath math="x' = x + u"/>, 둘째 항에서 <InlineMath math="v' = u"/>를 얻는다. 따라서
                         전이가 허용될 필요충분조건은 <InlineMath math="|v' - v|_\infty \le 1"/>,{" "}
                         <InlineMath math="|v'|_\infty \le v_{\max}"/>, <InlineMath math="x' = x + v'"/>이다. 위치에는 속도가 더해지고, 속도는
-                        스텝마다 축당 최대 1만큼 변한다. 이것이 이산 이중 적분자다. <InlineMath math="\blacksquare"/>
+                        스텝마다 축당 최대 1만큼 변한다. 이것이 이산 double integrator다. <InlineMath math="\blacksquare"/>
                     </p>}
                 />
             </Proof>
@@ -340,7 +340,7 @@ const DbCbs = () => {
                 en={<p>
                     Fix <InlineMath math="\delta"/> and one agent's constraints. Let <InlineMath math="T"/> be the latest constrained step
                     and <InlineMath math="S"/> the set of states over the flood-filled cells, with{" "}
-                    <InlineMath math="(2v_{\max}+1)^2"/> velocities per cell. A move lands on a passable cell at most{" "}
+                    <InlineMath math="(2v_{\max}+1)^2"/> velocities per cell. A move reaches a passable cell at most{" "}
                     <InlineMath math="v_{\max} + f"/> away on each axis, with <InlineMath math="f = \lfloor \delta \rfloor"/>, so by
                     induction every visited cell is in the flood fill. If the goal is not, it cannot be reached. Now take a feasible path
                     that arrives at step <InlineMath math="\tau > T + |S|"/>. The steps{" "}
@@ -356,19 +356,19 @@ const DbCbs = () => {
                     <InlineMath math="\delta"/>와 agent 하나의 제약들을 고정한다. <InlineMath math="T"/>를 제약이 걸린 가장 늦은 스텝,{" "}
                     <InlineMath math="S"/>를 flood fill로 찾은 셀들 위의 상태 집합이라 하자. 셀마다 속도가{" "}
                     <InlineMath math="(2v_{\max}+1)^2"/>가지다. <InlineMath math="f = \lfloor \delta \rfloor"/>라 하면 이동은 축마다 최대{" "}
-                    <InlineMath math="v_{\max} + f"/> 떨어진 통과 가능한 셀에 착지한다. 귀납법으로 방문하는 셀은 모두 flood fill 안에 있고,
-                    goal이 그 밖에 있으면 도달할 수 없다. 이제 스텝 <InlineMath math="\tau > T + |S|"/>에 도착하는 유효한 경로를 보자. 스텝{" "}
+                    <InlineMath math="v_{\max} + f"/> 떨어진 통과 가능한 셀에 도달한다. 귀납법으로 방문하는 셀은 모두 flood fill 안에 있고,
+                    goal이 그 밖에 있으면 도달할 수 없다. 이제 스텝 <InlineMath math="\tau > T + |S|"/>에 도착하는 유효한 경로를 생각한다. 스텝{" "}
                     <InlineMath math="T + 1, \dots, \tau"/>에는 상태가 <InlineMath math="|S|"/>개보다 많으므로, 어떤 상태가 두 스텝{" "}
                     <InlineMath math="t_1 < t_2"/>에 반복해서 나오고 <InlineMath math="t_1 > T"/>이다. 그 사이를 잘라낸다. 양 끝의 상태가
                     같으므로 남은 경로도 허용되는 전이로 이어진다. 스텝 <InlineMath math="T"/>까지는 그대로이고 그 뒤에는 제약이 없으므로
                     제약도 모두 만족한다. 경로는 여전히 <InlineMath math="T"/>보다 늦은 스텝에 goal에서 끝나므로 goal 검사를 통과한다. 이를
                     반복하면 길이가 <InlineMath math="T + |S|"/> 이하인 유효한 경로를 얻고, 이 경로는 horizon 안에 있다. 따라서 low-level
-                    탐색은 이산화 모델에서 완전하다. <InlineMath math="\blacksquare"/>
+                    탐색은 이산화 모델에서 complete하다. <InlineMath math="\blacksquare"/>
                 </p>}
                 />
             </Proof>
 
-            <h2>{t("What It Guarantees, What It Cannot", "보장하는 것, 못 하는 것")}</h2>
+            <h2>{t("Guarantees and Limitations", "보장과 한계")}</h2>
             <T
                 en={<p>
                     For δ &lt; 1 the motion follows the discrete double integrator, and the solution found is optimal under that model. On{" "}
@@ -380,11 +380,11 @@ const DbCbs = () => {
                     the tighter one fails, or the other way around, so the result always states the δ at which it was found.
                 </p>}
                 ko={<p>
-                    δ &lt; 1이면 운동이 이산 이중 적분자를 따르고, 찾은 해는 그 모델에서 최적이다. <code>open01_swap_timed</code>의 비용은
+                    δ &lt; 1이면 운동이 이산 double integrator를 따르고, 찾은 해는 그 모델에서 최적이다. <code>open01_swap_timed</code>의 비용은
                     28이다. 4-connected 격자의 CBS는 30인데, 여기서는 대각선으로 움직일 수 있어 두 agent가 추가 스텝 없이 지나간다.{" "}
                     <code>tee01_head_on_timed</code>의 비용은 9다. 한 agent가 줄기로 들어가는데, 세로 속도를 바로 뒤집을 수 없어 그곳에서 한
-                    스텝을 더 쓴다. 논문의 최적화 단계가 없으므로 궤적을 매끄럽게 다듬지는 않는다. δ를 줄여도 격자는 세밀해지지 않는다. 속도
-                    한계는 정수만 받고, 0.25 같은 값을 넣으면 sandbox에 error 카드가 나온다. 느슨한 경계에서는 풀리고 좁은 경계에서는 실패할
+                    스텝을 더 쓴다. 논문의 최적화 단계가 없으므로 trajectory를 매끄럽게 다듬지는 않는다. δ를 줄여도 격자는 세밀해지지 않는다. 속도
+                    한계는 정수만 받고, 0.25 같은 값을 넣으면 sandbox에 error 카드가 나온다. 느슨한 bound에서는 풀리고 엄격한 bound에서는 실패할
                     수도, 그 반대일 수도 있으므로 결과에는 해를 찾은 δ를 함께 적는다.
                 </p>}
             />
@@ -411,7 +411,7 @@ const DbCbs = () => {
                 ko={<>
                     <p>
                         아래 sandbox는 planner를 브라우저에서 직접 실행한다. 벽을 그리거나 endpoint를 끌거나 agent를 추가하면 다시 계획하고 스텝
-                        0부터 재생한다. 처음에는 δ = 0.5로 실행하고 이때 운동은 정확한 이중 적분자를 따른다. δ는 칩으로 바꾼다. 정수가 아닌 속도
+                        0부터 재생한다. 처음에는 δ = 0.5로 실행하고 이때 운동은 정확한 double integrator를 따른다. δ는 칩으로 바꾼다. 정수가 아닌 속도
                         한계는 거부되고 오류 메시지가 나온다. 아래 수치는 δ = 0.5일 때의 값이다.
                     </p>
                     <ul>
@@ -429,8 +429,8 @@ const DbCbs = () => {
                 "Live db-CBS sandbox. Draw walls, drag endpoints, add agents or change vmax or δ, and the planner re-runs and replays the result",
                 "라이브 db-CBS sandbox. 벽을 그리거나 endpoint를 끌거나 agent를 추가하거나 vmax나 δ를 바꾸면 다시 계획하고 재생한다",
             )} presets={PRESETS} run={runLive} deltaHint={{
-                en: "The δ chip cycles through 0.5, 1 and 1.5. Only floor(δ) matters: at 0.5 motion is the exact double integrator, while 1 and 1.5 both allow one cell of landing offset and a velocity offset of one per axis.",
-                ko: "δ 칩을 누르면 0.5, 1, 1.5 순으로 바뀐다. floor(δ)만 의미가 있다. 0.5에서는 정확한 이중 적분자이고, 1과 1.5에서는 똑같이 착지 한 칸, 축마다 속도 1까지의 어긋남을 허용한다.",
+                en: "The δ chip cycles through 0.5, 1 and 1.5. Only floor(δ) matters: at 0.5 motion is the exact double integrator, while 1 and 1.5 both allow a discontinuity of one cell in position and one per axis in velocity.",
+                ko: "δ 칩을 누르면 0.5, 1, 1.5 순으로 바뀐다. floor(δ)만 의미가 있다. 0.5에서는 정확한 double integrator이고, 1과 1.5에서는 똑같이 위치 한 칸, 축마다 속도 1까지의 discontinuity를 허용한다.",
             }}/>
 
             <h2>Implementation</h2>

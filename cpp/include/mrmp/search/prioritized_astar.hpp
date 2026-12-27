@@ -25,15 +25,15 @@ namespace mrmp::search {
 //
 // Priority order IS the agent index: agent 0 plans first against the static map
 // only; every later agent reserves all earlier paths in space-time. Occupancy is
-// stay-at-goal: a finished path keeps occupying its final cell forever, so a later
+// stay-at-target: a finished path keeps occupying its final cell forever, so a later
 // agent may only enter a cell an earlier path visits after it leaves — and may
-// never finish on a cell an earlier path will still occupy later (the goal guard).
+// never finish on a cell an earlier path will still occupy later (the goal test).
 //
 // Not optimal (each agent is individually optimal against fixed reservations; the
 // joint plan need not be), not complete (an early path can box a later agent in —
-// that returns success=false, honestly). The time axis is made finite exactly:
-// after every reservation has frozen, only simple static paths matter, so states
-// beyond frozen + |reachable cells| cannot belong to any minimal feasible plan.
+// that returns success=false). The time axis is made finite exactly:
+// once every earlier agent has reached its goal, only simple static paths matter, so states
+// beyond last_step + |reachable cells| cannot belong to any minimal feasible plan.
 //
 // Determinism contract: neighbor order is the map's fixed up/down/left/right/wait
 // order and equal-f ties pop in push order (lexicographic (f, seq) heap key), so

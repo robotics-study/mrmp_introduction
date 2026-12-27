@@ -65,7 +65,7 @@ bool Winpibt::winpibt(Sim& sim, int i, int alpha) const {
 
   std::optional<std::vector<Cell>> path = ideal_path(sim, i, ell_i, beta);
   if (!path.has_value()) {
-    // lines 4-7: no valid walk — copeStuck pins waits to alpha
+    // lines 4-7: no valid walk — copeStuck fixes waits to alpha
     const Cell v = sim.paths[iu][static_cast<size_t>(ell_i)];
     for (int s = 0; s < alpha - ell_i; ++s) sim.paths[iu].push_back(v);
     sim.ell[iu] = alpha;
@@ -82,14 +82,14 @@ bool Winpibt::winpibt(Sim& sim, int i, int alpha) const {
   while (t <= alpha) {
     const Cell v = sim.paths[iu][static_cast<size_t>(t)];
     sim.ell[iu] = t;  // the secured step becomes visible right now, not before
-    // lines 12-14 (retroactive): anyone parked on v with ℓ_j < t-1 extends one step at
+    // lines 12-14 (retroactive): anyone located on v with ℓ_j < t-1 extends one step at
     // a time until their path ends past t-1 or off v — return ignored.
     std::optional<int> j = target(sim, v, t - 1);
     while (j.has_value()) {
       winpibt(sim, *j, static_cast<int>(sim.ell[static_cast<size_t>(*j)]) + 1);
       j = target(sim, v, t - 1);
     }
-    // lines 15-26 (the PIBT core): the occupant parked exactly at step t-1 inherits and
+    // lines 15-26 (the PIBT core): the occupant that is exactly at step t-1 inherits and
     // must vacate by t; failure backtracks this call's extension.
     j = target(sim, v, t);
     if (j.has_value()) {
@@ -97,7 +97,7 @@ bool Winpibt::winpibt(Sim& sim, int i, int alpha) const {
         while (static_cast<int>(sim.paths[iu].size()) > t) sim.paths[iu].pop_back();
         sim.ell[iu] = t - 1;
         std::optional<std::vector<Cell>> replan = ideal_path(sim, i, t - 1, beta);
-        if (!replan.has_value()) {  // copeStuck: pin waits at the last secured cell
+        if (!replan.has_value()) {  // copeStuck: fix waits at the last secured cell
           const Cell v2 = sim.paths[iu][static_cast<size_t>(t - 1)];
           for (int s = 0; s < alpha - (t - 1); ++s) sim.paths[iu].push_back(v2);
           sim.ell[iu] = alpha;
@@ -114,9 +114,9 @@ bool Winpibt::winpibt(Sim& sim, int i, int alpha) const {
     if (v == sim.goals[iu] && t < alpha) {
       // Hard mode with a fixed goal (the paper's classical-MAPF framing: leaving g_i
       // re-issues task {g_i}): from the secured arrival onward the tail is re-planned
-      // FROM the goal, so the agent parks there as soon as waiting is disentangled
+      // FROM the goal, so the agent stays there as soon as waiting is disentangled
       // instead of wandering on to β. This replan can never fail (the docstring argues
-      // why; the assert keeps the argument honest).
+      // why; the assert checks the argument).
       std::optional<std::vector<Cell>> replan = ideal_path(sim, i, t, beta);
       assert(replan.has_value());
       for (int s = 1; s <= alpha - t; ++s) {
@@ -220,7 +220,7 @@ std::optional<std::vector<Cell>> Winpibt::static_chain(const Sim& sim, int i, co
     for (const Cell& n : nbrs(sim.free_cells, c)) {
       auto it = dist.find(n);
       if (it != dist.end() && it->second == d - 1) {
-        next = n;  // fixed order decides the parent — pinned by construction
+        next = n;  // fixed order decides the parent — fixed by construction
         found = true;
         break;
       }
@@ -264,7 +264,7 @@ bool Winpibt::valid_step(const Sim& sim, int i, const Cell& v1, const Cell& v2, 
 }
 
 core::MultiPlanResult Winpibt::fail(core::TraceRecorder* recorder, int calls) const {
-  // Honest failure (the branch's convention): no paths emitted, the decision count up
+  // Failure (the branch's convention): no paths emitted, the decision count up
   // to the budget is still reported.
   if (recorder != nullptr) {
     recorder->planning_finished(false, {{"expanded_nodes", static_cast<double>(calls)},
@@ -289,7 +289,7 @@ core::MultiPlanResult Winpibt::plan(const DiscreteSpace& space,
   }
   // The paper's instance is well-formed by definition (unique starts AND unique goals on
   // passable cells). A violating input is not an instance of this problem — report it
-  // honestly, no plan.
+  // with no plan.
   {
     std::set<Cell> s_starts(starts.begin(), starts.end());
     std::set<Cell> s_goals(goals.begin(), goals.end());
@@ -306,7 +306,7 @@ core::MultiPlanResult Winpibt::plan(const DiscreteSpace& space,
   for (const Cell& g : goals) sim.dists.push_back(bfs(sim.free_cells, g));
   for (const Cell& s : starts) sim.paths.push_back(std::vector<Cell>{s});
   sim.ell.assign(static_cast<size_t>(k), 0);
-  // Pinned priorities: agent 0 highest (ε closest to 1). Distinct by construction — the
+  // Fixed priorities: agent 0 highest (ε closest to 1). Distinct by construction — the
   // paper requires distinct ε and only asks ε ∈ [0,1). Integer division would be a bug;
   // this is exactly Python's true division of the same integer operands.
   for (int i = 0; i < k; ++i) {
@@ -327,7 +327,7 @@ core::MultiPlanResult Winpibt::plan(const DiscreteSpace& space,
   };
   while (!all_at_goal()) {
     if (t >= max_steps) {
-      // Honest budget exhaustion — not a proof of unsolvability.
+      // Budget exhaustion — not a proof of unsolvability.
       return fail(recorder, sim.calls);
     }
     // Priority update (Algorithm 2 line 3): on goal → reset to ε; travelling → +1.
@@ -346,7 +346,7 @@ core::MultiPlanResult Winpibt::plan(const DiscreteSpace& space,
       const size_t iu = static_cast<size_t>(i);
       if (sim.ell[iu] <= t) {  // path not yet registered beyond the current step (line 7)
         const int alpha = j == 0 ? t + w : std::min(t + w, kappa);
-        winpibt(sim, i, alpha);  // top-level call — its verdict ends here
+        winpibt(sim, i, alpha);  // top-level call — its result is not used
       }
       kappa = j == 0 ? static_cast<int>(sim.ell[iu]) : std::min(kappa, static_cast<int>(sim.ell[iu]));
     }

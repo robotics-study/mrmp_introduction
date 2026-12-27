@@ -95,7 +95,7 @@ class TimedPlanResult:
     routes[k] is agent k's route — the collision-free plan's cell sequence with the
     wait actions removed (consecutive cells are adjacent; every move edge has unit
     length). times[k][i] is the earliest arrival time at routes[k][i]; times[k][0]
-    is 0 for every agent (every start event is pinned to t = 0 by the STN source).
+    is 0 for every agent (every start event is fixed to t = 0 by the STN source).
     `timed_position` below turns a route and its times into a motion.
 
     Metrics are explicit like ContinuousPlanResult: cost is the sum over agents of

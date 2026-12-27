@@ -86,7 +86,7 @@ std::optional<std::vector<Cell>> PushAndSwap::path_to(Sim& sim, const Cell& star
 }
 
 bool PushAndSwap::push(Sim& sim, int r) const {
-  if (sim.A[static_cast<size_t>(r)] == sim.T[static_cast<size_t>(r)]) return true;  // vacuous
+  if (sim.A[static_cast<size_t>(r)] == sim.T[static_cast<size_t>(r)]) return true;  // already at the goal
   auto p_star = path_to(sim, sim.A[static_cast<size_t>(r)], sim.T[static_cast<size_t>(r)]);
   if (!p_star) return false;
   size_t idx = 1;
@@ -98,8 +98,8 @@ bool PushAndSwap::push(Sim& sim, int r) const {
       ++idx;
       continue;
     }
-    // Blocked at v. A parked (U) blocker marks itself -> BFS cannot even start
-    // there; otherwise the first empty cell in enqueue order is the hole and the
+    // Blocked at v. A finished (U) blocker marks itself -> BFS cannot even start
+    // there; otherwise the first empty cell in enqueue order is the target and the
     // chain shifts toward it farthest-from-r occupant first.
     std::set<Cell> blocked = sim.U;
     blocked.insert(sim.A[static_cast<size_t>(r)]);
@@ -126,7 +126,7 @@ bool PushAndSwap::chain_push(Sim& sim, std::vector<Move>* segment, const Cell& b
     cur = res.parent.at(cur);
     chain.push_back(cur);
   }
-  std::reverse(chain.begin(), chain.end());  // blocker cell first, hole last
+  std::reverse(chain.begin(), chain.end());  // blocker cell first, empty cell last
   // Farthest-from-r occupant moves first so each target cell is already empty.
   for (int k = static_cast<int>(chain.size()) - 2; k >= 0; --k) {
     auto a = occupant(sim, chain[static_cast<size_t>(k)]);
@@ -136,14 +136,14 @@ bool PushAndSwap::chain_push(Sim& sim, std::vector<Move>* segment, const Cell& b
 }
 
 bool PushAndSwap::swap(Sim& sim, int r) const {
-  if (sim.A[static_cast<size_t>(r)] == sim.T[static_cast<size_t>(r)]) return true;  // vacuous
+  if (sim.A[static_cast<size_t>(r)] == sim.T[static_cast<size_t>(r)]) return true;  // already at the goal
   auto p_star = path_to(sim, sim.A[static_cast<size_t>(r)], sim.T[static_cast<size_t>(r)]);
   if (!p_star || p_star->size() < 2) return false;
   auto s_opt = occupant(sim, (*p_star)[1]);
   if (!s_opt.has_value()) return false;  // nothing blocks r's first step — push would not have failed
   const int s = *s_opt;
   // Candidate swap vertices in BFS-dequeue order from A[r] (nearest first) — the
-  // pinned reading of the paper's unspecified POP() order.
+  // fixed reading of the paper's unspecified POP() order.
   BfsResult candidates = bfs_parent(sim, sim.A[static_cast<size_t>(r)], {});
   for (const Cell& v : candidates.order) {
     const std::vector<Cell> before = sim.A;
@@ -236,7 +236,7 @@ bool PushAndSwap::clear_and_swap(Sim& sim, std::vector<Move>* segment, int r, in
       // Clearing w4 can REFILL an already-cleared w2: the cleared occupant steps
       // into its own first free neighbor, and that cell may be exactly the w2 just
       // vacated (3+ agents make this reachable). The exchange then cannot execute —
-      // pinned behavior: this attempt fails like any other clear failure (continue;
+      // fixed behavior: this attempt fails like any other clear failure (continue;
       // if every attempt fails the vertex candidate fails and swap() rolls back).
       if (occupant(sim, w2).has_value()) continue;
       // EXECUTE_SWAP: r vacates v for s, then rounds the block into w1.
@@ -273,7 +273,7 @@ bool PushAndSwap::resolve(Sim& sim, int r, int s) const {
 }
 
 core::MultiPlanResult PushAndSwap::fail(core::TraceRecorder* recorder, int expanded) const {
-  // Honest failure (the prioritized branch's convention): no paths, 0 cost. BFS
+  // Failure (the prioritized branch's convention): no paths, 0 cost. BFS
   // expansions counted up to the failure are still reported.
   if (recorder != nullptr) {
     recorder->planning_finished(false, {{"expanded_nodes", static_cast<double>(expanded)},
@@ -298,7 +298,7 @@ core::MultiPlanResult PushAndSwap::plan(const DiscreteSpace& space,
   }
   // The paper's assignment is injective by definition (unique starts AND unique
   // targets) and every involved cell must be passable. A violating input is not an
-  // instance of this problem — report it honestly, no plan.
+  // instance of this problem — report it with no plan.
   {
     std::set<Cell> s_starts(starts.begin(), starts.end());
     std::set<Cell> s_goals(goals.begin(), goals.end());
@@ -312,7 +312,7 @@ core::MultiPlanResult PushAndSwap::plan(const DiscreteSpace& space,
   sim.pi.push_back(starts);
 
   // Algorithm 1: agents in index order; PUSH first, SWAP only when pushing cannot
-  // clear the way, honest failure when neither works.
+  // clear the way, failure when neither works.
   for (size_t r = 0; r < tasks.size(); ++r) {
     while (!(sim.A[static_cast<size_t>(r)] == sim.T[static_cast<size_t>(r)])) {
       if (!push(sim, static_cast<int>(r)) && !swap(sim, static_cast<int>(r))) {

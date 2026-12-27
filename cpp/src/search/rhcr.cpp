@@ -59,13 +59,13 @@ core::MultiPlanResult Rhcr::plan(const DiscreteSpace& space,
                                  const std::vector<core::AgentTask>& tasks,
                                  core::TraceRecorder* recorder) {
   const int window = params_.get_int("window");
-  const int period = params_.get_int("replan_period");
+  const int period = params_.get_int("replanning_period");
   const int max_steps = params_.get_int("max_steps");
   // Cross-parameter constraint the param schema cannot express: h > w would execute
   // steps that no resolved window ever covered — not a harder problem, an unsafe one.
   // The paper states it as a requirement (w >= h), so throw, never clamp.
   if (period > window) {
-    throw std::runtime_error("param error: replan_period " + std::to_string(period) +
+    throw std::runtime_error("param error: replanning_period " + std::to_string(period) +
                              " exceeds window " + std::to_string(window) +
                              " (every executed step must fall inside some resolved window)");
   }
@@ -98,7 +98,7 @@ core::MultiPlanResult Rhcr::plan(const DiscreteSpace& space,
   std::vector<std::vector<Cell>> executed(k);  // executed[i][t] = cell at absolute step t
   for (int i = 0; i < k; ++i) executed[static_cast<size_t>(i)].push_back(starts[static_cast<size_t>(i)]);
   int t_now = 0;
-  long long calls = 0;  // every low-level pop across ALL episodes — the honest price of rolling
+  long long calls = 0;  // every low-level pop across ALL episodes, including every replanning
 
   for (;;) {
     bool done_now = true;
@@ -110,7 +110,7 @@ core::MultiPlanResult Rhcr::plan(const DiscreteSpace& space,
     }
     if (done_now) return finish(executed, goals, t_now, static_cast<int>(calls), recorder);
     if (t_now >= max_steps) {
-      // Honest budget exhaustion — and RHCR can never say more: a collision beyond w
+      // Budget exhaustion — and RHCR can never say more: a collision beyond w
       // is invisible forever, so no episode ever proves unsolvability.
       return fail(recorder, static_cast<int>(calls));
     }
@@ -122,7 +122,7 @@ core::MultiPlanResult Rhcr::plan(const DiscreteSpace& space,
     std::optional<std::vector<std::vector<Cell>>> paths =
         episode(space, goals, executed, t_now, window, recorder, &expanded);
     calls += expanded;
-    if (!paths.has_value()) return fail(recorder, static_cast<int>(calls));  // honest failure
+    if (!paths.has_value()) return fail(recorder, static_cast<int>(calls));  // failure
 
     // Commit h steps; scan them for the first simultaneous co-presence.
     int done_at = -1;
@@ -209,7 +209,7 @@ std::optional<std::vector<std::vector<core::Cell>>> Rhcr::episode(
 
     // Branch: one child per conflicting agent, in pair order. Each child forbids its
     // agent from THIS collision and re-plans only that agent; a child whose low level
-    // fails dies and is never pushed.
+    // fails is discarded and never pushed.
     for (const int agent : {pair_ij.first, pair_ij.second}) {
       std::vector<std::vector<Constraint>> child_constraints = node.constraints;
       child_constraints[static_cast<size_t>(agent)].push_back(Constraint{kind, cell, t, to});
@@ -235,9 +235,9 @@ std::optional<std::vector<std::vector<core::Cell>>> Rhcr::episode(
     }
   }
 
-  // The tree emptied on its own: a sub-search died under every surviving branch. On
+  // The tree emptied on its own: a sub-search failed under every remaining branch. On
   // these maps this never happens (parking past the horizon always fits) — but where
-  // it does, THIS is what an unsolvability verdict looks like.
+  // it does, THIS is what a proof that the instance is unsolvable looks like.
   return std::nullopt;
 }
 
@@ -254,7 +254,7 @@ std::pair<std::optional<std::vector<core::Cell>>, int> Rhcr::plan_one(
   }
 
   std::set<Cell> reach = reachable(space, start);
-  if (!reach.count(goal)) return {std::nullopt, 0};  // statically unreachable — honest fail
+  if (!reach.count(goal)) return {std::nullopt, 0};  // statically unreachable — fail
   int constrained_until = t_now;
   for (const auto& c : constraints) constrained_until = std::max(constrained_until, c.t);
   const int horizon = constrained_until + static_cast<int>(reach.size());
@@ -277,7 +277,7 @@ std::pair<std::optional<std::vector<core::Cell>>, int> Rhcr::plan_one(
     ++expanded;
     if (recorder != nullptr)
       recorder->node_expanded(cur.cell, static_cast<double>(cur.t), agent, cur.t);
-    // Goal guard: after arrival the agent occupies `goal` forever, so the pop counts
+    // Goal test: after arrival the agent occupies `goal` forever, so the pop counts
     // only when NO vertex constraint on goal binds at any t' >= t.
     bool guard = true;
     for (const auto& c : constraints) {
@@ -336,7 +336,7 @@ Rhcr::first_conflict(const std::vector<std::vector<Cell>>& paths, int t_now, int
   // Earliest conflict whose ARRIVAL step falls inside the window, (t_now, t_now +
   // window]; ties by (cell row, col), then pair i < j. Beyond the window nothing is a
   // conflict: that is what the window IS. The scan never runs past the LAST arrival —
-  // an early-parked agent still occupies its goal cell, and another agent passing
+  // an agent that arrived early still occupies its goal cell, and another agent passing
   // through that cell later is a real conflict (occupied() clamps to path.back()).
   int last_arrival = static_cast<int>(paths[0].size()) - 1;
   for (const auto& p : paths) {

@@ -8,7 +8,7 @@ import {byCostThenSeq, byFThenSeq, MinHeap} from "./min_heap";
 // (cost, seq)(constraint tree queue), earliest-conflict tie-break(cell row/col
 // 그다음 pair i<j), canonical edge constraint까지 trace가 필드 단위로 일치한다.
 // 시각화용이 아니라 parity 검증의 한 축이다 (scripts/check-engine-parity.mjs).
-// 코어(cbsPlan)는 이벤트 방출과 분리돼 있다 — kinodynamic 갈래의 mapf_post가 emit
+// 코어(cbsPlan)는 이벤트 방출과 분리돼 있다 — kinodynamic 섹션의 mapf_post가 emit
 // 없이 조용히 호출해 paths만 읽는다. Python 쪽 MapfPost가 CBS를 recorder 없이
 // 부르는 것과 같은 구조다.
 
@@ -207,7 +207,7 @@ export function cbsPlan(
         return null;
     };
 
-    // Root 확장(예산의 첫 번째): 모든 agent를 제약 없이 index 순서로 계획한다.
+    // Root 확장(budget의 첫 번째): 모든 agent를 제약 없이 index 순서로 계획한다.
     let expanded = 0;
     const rootPaths: Cell[][] = [];
     for (let k = 0; k < tasks.length; k++) {
@@ -258,7 +258,7 @@ export function cbsPlan(
         });
 
         // 분기: 충돌한 agent마다 자식 하나, pair 순서대로. 각 자식은 자기 agent만
-        // 이번 충돌에서 금지하고 재계획하며, 서브 탐색이 실패한 자식은 죽고 push되지 않는다.
+        // 이번 충돌에서 금지하고 replanning하며, 서브 탐색이 실패한 자식은 죽고 push되지 않는다.
         for (const agent of [conflict.agents[0], conflict.agents[1]]) {
             const childConstraints = node.constraints.map((c) => c.slice());
             childConstraints[agent].push({
@@ -281,8 +281,8 @@ export function cbsPlan(
         }
     }
 
-    // 예산 소진 전 큐가 비면: 모든 가지가 자기 제약으로 죽었다 — 진짜 unsolvability
-    // 판정이다. (예산 소진은 "예산 내 해 없음"일 뿐 — 모듈 문서 참조.)
+    // budget 소진 전 큐가 비면: 모든 가지가 자기 제약으로 죽었다 — 진짜 unsolvability
+    // 판정이다. (budget 소진은 "budget 내 해 없음"일 뿐 — 모듈 문서 참조.)
     emit?.({
         event: "planning_finished", success: false,
         metrics: {expanded_nodes: expanded, makespan: 0, sum_of_costs: 0},

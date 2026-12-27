@@ -7,7 +7,7 @@ import {byFThenSeq, MinHeap} from "./min_heap";
 // 미러 — lazy-deletion A*, (f, seq) tie-break(seq는 1부터), itertools.product와
 // 동일한 successor 순서(마지막 agent가 가장 빨리 변함), 도착한 agent의 self-loop
 // 고정까지 그대로라 trace가 필드 단위로 일치한다. goal에 처음 도착한 agent를 고정하므로
-// 완전성과 최적성은 이 모델 안에서만 성립한다. 시각화용이 아니라 parity 검증의
+// completeness와 최적성은 이 모델 안에서만 성립한다. 시각화용이 아니라 parity 검증의
 // 한 축이다 (scripts/check-engine-parity.mjs).
 
 interface HeapNode {
@@ -172,7 +172,7 @@ export function runJointAStar(
     }
 
     // frontier 고갈: joint 계획이 존재하지 않는다 (complete 탐색 — 이건 instance에
-    // 대한 판정이지 어떤 우선순위 순서에 대한 게 아니다). 정직하게 보고한다.
+    // 대한 판정이지 어떤 우선순위 순서에 대한 게 아니다). 보고한다.
     emit({
         event: "planning_finished", success: false,
         metrics: {expanded_nodes: expanded, makespan: 0, sum_of_costs: 0},

@@ -3,12 +3,12 @@ import {Cell, TraceEvent} from "../trace/types";
 import {cellEq, cellKey, cellLt, manhattan, occupiedAt} from "./cells";
 import {byCostThenSeq, byFThenSeq, MinHeap} from "./min_heap";
 
-// 브라우저 라이브 데모용 RHCR. python/mrmp/search/rhcr.py의 정확한 미러 — 창 달린 CBS를
-// 매 갱신 주기 h마다 실제 위치에서 다시 돌린다(창 w 안의 도착 스텝만 충돌로 본다).
-// 고정 이웃 순서(up/down/left/right/wait), 시공간 A*의 (f, seq) tie-break, CT 큐의
-// (cost, seq) 사전순 순서, earliest-conflict 선택(cell row/col 그다음 pair i<j),
+// 브라우저 라이브 데모용 RHCR. python/mrmp/search/rhcr.py의 정확한 미러 — window 달린 CBS를
+// 매 갱신 주기 h마다 실제 위치에서 다시 돌린다(window w 안의 도착 스텝만 충돌로 본다).
+// 고정 이웃 순서(up/down/left/right/wait), space-time A*의 (f, seq) tie-break, CT 큐의
+// (cost, seq) lexicographic 순서 순서, earliest-conflict 선택(cell row/col 그다음 pair i<j),
 // canonical edge constraint까지 trace가 필드 단위로 일치한다(parity: check-engine-parity).
-// 창이 호라이즌을 덮으면 일반 CBS와 필드 단위로 완전히 같아진다 — cbs.ts가 바로 그
+// window가 horizon을 덮으면 일반 CBS와 필드 단위로 완전히 같아진다 — cbs.ts가 바로 그
 // 극한이고, 여기서는 그 위를 시간축이 굴린다.
 
 type ConflictKind = "vertex" | "edge";
@@ -57,14 +57,14 @@ export function runRhcr(
     emit({event: "planning_started", algorithm: "rhcr", params});
 
     const window = params.window as number;
-    const period = params.replan_period as number;
+    const period = params.replanning_period as number;
     const maxSteps = params.max_steps as number;
-    // 파라미터 스키마가 표현할 수 없는 교차 제약: h > w는 어떤 창도 결코 덮지 않는
+    // 파라미터 스키마가 표현할 수 없는 교차 제약: h > w는 어떤 window도 결코 덮지 않는
     // 스텝을 실행한다는 뜻 — 더 어려운 문제가 아니라 안전하지 않은 입력이다.
     // Python은 여기서 ParamError를 던지고(아직 이벤트 없음), 라이브 데모의 칩은
     // period=1 고정이라 이 가드가 발동할 수 없다. 그래도 미러는 던진다.
     if (period > window) {
-        throw new Error(`param error: replan_period ${period} exceeds window ${window} `
+        throw new Error(`param error: replanning_period ${period} exceeds window ${window} `
             + "(every executed step must fall inside some resolved window)");
     }
 
@@ -114,7 +114,7 @@ export function runRhcr(
         return events;
     }
 
-    // agent 한 명의 절대 시공간 A* — cbs.ts의 서브 탐색과 같고 시계만 에피소드
+    // agent 한 명의 절대 space-time A* — cbs.ts의 서브 탐색과 같고 시계만 에피소드
     // 시작(t_now)으로 옮겨 놓은 것. 상태는 정확히 한 번 push되므로 pop이 곧 확장이다.
     const planOne = (start: Cell, goal: Cell, constraints: Constraint[], tNow: number, agent: number):
         {path: Cell[] | null; expanded: number} => {
@@ -127,7 +127,7 @@ export function runRhcr(
         const reach = reachable(start);
         if (!reach.has(cellKey(goal))) {
             // 현재 위치에서 정적으로 도달 불가: 어떤 제약 집합도 도울 수 없으므로 이
-            // 에피소드(그리고 전체 instance)가 여기서 정직하게 실패한다.
+            // 에피소드(그리고 전체 instance)가 여기서 실패한다.
             return {path: null, expanded: 0};
         }
         let constrainedUntil = tNow;
@@ -191,8 +191,8 @@ export function runRhcr(
         return {path: null, expanded};
     };
 
-    // 창 안에 도착한 가장 이른 conflict; 동률은 (cell row, col) 그다음 pair i<j.
-    // 창 너머에서는 아무것도 conflict가 아니다 — 창이 바로 그것이다.
+    // window 안에 도착한 가장 이른 conflict; 동률은 (cell row, col) 그다음 pair i<j.
+    // window 너머에서는 아무것도 conflict가 아니다 — window가 바로 그것이다.
     const firstConflict = (paths: Cell[][], tNow: number):
         {kind: ConflictKind; cell: Cell; t: number; agents: [number, number]; to?: Cell} | null => {
         let horizon = -1;
@@ -233,8 +233,8 @@ export function runRhcr(
         return null;
     };
 
-    // 에피소드 하나 = 창 달린 CBS 한 그루. root는 실제 위치에서의 제약 없는 계획이고,
-    // 큐가 비면 이 instance의 이 에피소드는 정직하게 실패다(창 안의 서브 탐색이 죽었다).
+    // 에피소드 하나 = window 달린 CBS 한 그루. root는 실제 위치에서의 제약 없는 계획이고,
+    // 큐가 비면 이 instance의 이 에피소드는 실패다(window 안의 서브 탐색이 죽었다).
     const episode = (executed: Cell[][], tNow: number): {paths: Cell[][] | null; expanded: number} => {
         let expanded = 0;
         const rootPaths: Cell[][] = [];
@@ -254,7 +254,7 @@ export function runRhcr(
         while (queue.size > 0) {
             const top = queue.pop();
             const conflict = firstConflict(top.node.paths, tNow);
-            if (conflict === null) return {paths: top.node.paths, expanded}; // 창-청결 — 이 에피소드의 해
+            if (conflict === null) return {paths: top.node.paths, expanded}; // window 안에 충돌 없음 — 이 에피소드의 해
 
             emit({
                 event: "conflict_found", kind: conflict.kind, cell: [conflict.cell[0], conflict.cell[1]],
@@ -271,7 +271,7 @@ export function runRhcr(
                 });
                 const r = planOne(executed[agent][tNow], goals[agent], childConstraints[agent], tNow, agent);
                 expanded += r.expanded;
-                if (r.path === null) continue; // 서브 탐색이 죽은 자식은 push되지 않는다
+                if (r.path === null) continue; // sub-search가 실패한 자식은 push되지 않는다
                 const childPaths = top.node.paths.slice();
                 const oldCost = childPaths[agent].length - 1;
                 childPaths[agent] = executed[agent].slice(0, tNow).concat(r.path);
@@ -281,11 +281,11 @@ export function runRhcr(
                 });
             }
         }
-        return {paths: null, expanded}; // 큐 고갈 — 정직한 실패(판정이 아니라 예산 같은 증거)
+        return {paths: null, expanded}; // 큐 고갈 — 실패(판정이 아니라 budget 같은 증거)
     };
 
-    // 성공: 모든 궤적을 동시 착지 스텝에서 자르고 보고한다. 각 agent의 비용은
-    // FIRST 도착(논문의 flowtime)이고 makespan은 그 동시 착지 스텝이다.
+    // 성공: 모든 trajectory를 동시 도착 스텝에서 자르고 보고한다. 각 agent의 비용은
+    // FIRST 도착(논문의 flowtime)이고 makespan은 그 동시 도착 스텝이다.
     const finish = (executed: Cell[][], doneAt: number, calls: number): void => {
         const paths = executed.map((path) => path.slice(0, doneAt + 1));
         let cost = 0;
@@ -308,18 +308,18 @@ export function runRhcr(
         });
     };
 
-    // 롤링 루프 — 매 주기 창 달린 CBS 에피소드를 다시 돌리고 h 스텝을 커밋한다.
+    // 롤링 루프 — 매 주기 window 달린 CBS 에피소드를 다시 돌리고 h 스텝을 커밋한다.
     const run = (): void => {
         const k = tasks.length;
         const executed: Cell[][] = starts.map((s) => [[s[0], s[1]] as Cell]); // index t = 시각 t의 셀
         let tNow = 0;
-        let calls = 0; // 모든 에피소드의 low-level pop 총합 — 롤링의 정직한 대가
+        let calls = 0; // 모든 에피소드의 low-level pop 총합 — 롤링의 대가
 
         for (;;) {
             let allDone = true;
             for (let i = 0; i < k; i++) if (!cellEq(executed[i][tNow], goals[i])) { allDone = false; break }
-            if (allDone) { finish(executed, tNow, calls); return } // 동시 착지 — 여기서 모두가 머문다
-            if (tNow >= maxSteps) { fail(calls); return } // 정직한 예산 고갈 — RHCR은 그 이상을 말할 수 없다
+            if (allDone) { finish(executed, tNow, calls); return } // 동시 도착 — 여기서 모두가 머문다
+            if (tNow >= maxSteps) { fail(calls); return } // budget 고갈 — RHCR은 그 이상을 말할 수 없다
 
             const ep = episode(executed, tNow);
             calls += ep.expanded;

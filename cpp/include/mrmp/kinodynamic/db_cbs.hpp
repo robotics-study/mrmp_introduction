@@ -23,12 +23,12 @@ namespace mrmp::kinodynamic {
 // what IS discretizable — and what this module implements literally — is the first two,
 // plus the iteration over the discontinuity bound itself.
 //
-// The lattice translation (pinned here, mirrored in every language):
+// The lattice translation (fixed here, mirrored in every language):
 //
 // * STATE = (cell, velocity). Velocity is an integer pair, per-axis bounded by the
 //   agent's vmax (the same AgentTask field MAPF-POST reads; db-CBS requires integer
 //   values — the lattice only quantizes integers). Acceleration is bounded by 1
-//   cell/step^2 per axis: from state (x, v) the ideal landings are exactly (x + u, u)
+//   cell/step^2 per axis: from state (x, v) the ideal next states are exactly (x + u, u)
 //   for actions u with |u - v| <= 1 per axis and |u| <= vmax per axis. At vmax = 1 every
 //   8-neighbor move plus wait is legal from rest, but reversing an axis still takes one
 //   step at velocity 0 on it. Swaps are NOT conflicts here — sampled point robots pass
@@ -37,12 +37,12 @@ namespace mrmp::kinodynamic {
 //   arithmetic on the state distance max(Manhattan(position), |velocity delta|): a
 //   transition is legal iff SOME action u has |u - v| <= 1 per axis, |u| <= vmax, and
 //   lands within Manhattan floor(delta) of x' with velocity within floor(delta) of v'.
-//   At delta < 1 (floor = 0) both slack terms vanish and motion is the exact double
-//   integrator. At delta >= 1 a transition may miss the ideal landing by a cell and the
-//   commanded velocity by one per axis. The ladder runs [delta_start, delta_end] =
-//   [1.5, 0.5] by default, loose first and exact last; the LAST rung that succeeds
+//   At delta < 1 (floor = 0) both discontinuity terms vanish and motion is the exact double
+//   integrator. At delta >= 1 a transition may miss the ideal next cell by a cell and the
+//   commanded velocity by one per axis. Delta takes the values [delta_start, delta_end] =
+//   [1.5, 0.5] by default, largest first; the LAST iteration that succeeds
 //   supplies the answer and metrics record its delta. Looser is NOT simply easier: a
-//   looser bound also widens the constraint volume, so the rungs are independent
+//   looser bound also widens the constraint volume, so the iterations are independent
 //   attempts, not monotone refinements.
 // * CONSTRAINTS are volumes: a constraint (cell c at step t) binds agent i iff its
 //   position at step t is within Manhattan floor(delta) of c — the paper's d(x_c, x_k)
@@ -53,12 +53,12 @@ namespace mrmp::kinodynamic {
 // * The high level is CBS verbatim: best-first over CT nodes keyed by
 //   sum-of-arrival-steps then creation order; the earliest conflict (ties by cell row,
 //   col, then pair i < j) branches into both agents' children; a node whose sub-search
-//   dies never enters the queue. At delta < 1 every solution survives in one of the two
+//   fails never enters the queue. At delta < 1 every solution survives in one of the two
 //   children, so the first conflict-free node popped is jointly optimal and an empty
 //   queue proves the instance unsolvable. At delta >= 1 neither holds: both children
 //   exclude a neighborhood of the conflict cell, and a solution with one agent on that
 //   cell and the other next to it is in neither. Budget exhaustion proves nothing at any
-//   delta. Each rung starts a FRESH tree from an unconstrained root (the
+//   delta. Each iteration starts a FRESH tree from an unconstrained root (the
 //   paper re-initializes per iteration — constraints never cross a delta boundary).
 // * Low level: A* over states (cell, velocity) in absolute time; g == t, f = t + h with
 //   the admissible-and-consistent h = ceil(Chebyshev(cell, goal) / (vmax +
@@ -68,12 +68,12 @@ namespace mrmp::kinodynamic {
 //   counts as the goal only when no constraint binds that cell at any step >= t.
 // * The paper's third level (joint-space DDP) and its asymptotic-optimality limit are
 //   OUT OF SCOPE: the lattice never refines, so the guarantees above hold for the
-//   discretized model only — the ladder tightens dynamics and constraint volume, not
+//   discretized model only — a smaller delta tightens dynamics and constraint volume, not
 //   resolution.
 //
 // Determinism across languages: successor sets are enumerated in canonical sorted order
 // (row, col, v_row, v_col); heap ties break by creation order exactly like the search
-// branch; every pinned number is reproducible byte-for-byte against Python/TS. Mirrors
+// branch; every expected number is reproducible byte-for-byte against Python/TS. Mirrors
 // python/mrmp/kinodynamic/db_cbs.py bit-for-bit.
 class DbCbs final : public core::MultiAgentPlanner {
  public:
@@ -106,9 +106,9 @@ class DbCbs final : public core::MultiAgentPlanner {
 
   // One full db-CBS run at one discontinuity bound: a fresh constraint tree whose root
   // plans every agent unconstrained (constraints never cross a delta boundary).
-  // Returns the conflict-free joint state-path or nullopt (verdict/budget), plus how
-  // many low-level expansions it cost.
-  static std::pair<std::optional<std::vector<std::vector<core::Cell>>>, int> rung(
+  // Returns the conflict-free joint state-path or nullopt (unsolvable or budget exhausted), plus
+  // how many low-level expansions it cost.
+  static std::pair<std::optional<std::vector<std::vector<core::Cell>>>, int> run_iteration(
       const std::set<core::Cell>& free, const std::vector<core::AgentTask>& tasks, double delta,
       int max_ct, core::TraceRecorder* recorder);
 
@@ -133,7 +133,7 @@ class DbCbs final : public core::MultiAgentPlanner {
                                                                 int f);
 
   // Flood fill over the move relation itself: from a reached cell every passable cell
-  // within PER-AXIS distance reach_r is one transition's landing away. The result is a
+  // within PER-AXIS distance reach_r is one transition away. The result is a
   // set — flood order never matters — but it stays FIFO for determinism anyway.
   static std::set<core::Cell> reachable(const std::set<core::Cell>& free, const core::Cell& start,
                                         int reach_r);

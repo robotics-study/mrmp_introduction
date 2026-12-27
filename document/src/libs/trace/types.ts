@@ -24,19 +24,19 @@ export interface TraceEvent {
     seq: number;
     event: TraceEventType;
     // node_expanded: 확장한 노드의 상태. agent가 있으면 개별 탐색(페어 하나), 없으면
-    // joint state — 모든 agent의 상태를 coords 해석의 페어로 평면화한 것.
+    // joint state — 모든 agent의 상태를 coords 해석의 페어로 flatten한 것.
     state?: number[];
     // node_expanded 선택: 그 노드의 g-value.
     cost?: number;
-    // 사건이 속한 agent 인덱스 (path_found/roadmap_built/constraint_added는 필수, joint state 확장 없음).
+    // event가 속한 agent 인덱스 (path_found/roadmap_built/constraint_added는 필수, joint state 확장 없음).
     agent?: number;
     // space-time 이벤트의 이산 시각 (스텝).
     t?: number;
     // path_found 전용: 그 agent의 space-time 경로. path[t]가 시각 t에 차지하는 상태
     // (discrete: 셀, continuous: world point — 인접 웨이포인트 사이는 직선 이동).
     path?: Point[];
-    // roadmap_built 전용(연속 trace): 개별 roadmap의 정점(삽입 순서 그대로, [start, goal]
-    // 이 먼저)와 정점 인덱스 쌍 [i, j] (i < j, (min,max) 순).
+    // roadmap_built 전용(연속 trace): 개별 roadmap의 vertex(삽입 순서 그대로, [start, goal]
+    // 이 먼저)와 vertex 인덱스 쌍 [i, j] (i < j, (min,max) 순).
     vertices?: Point[];
     edges?: Array<[number, number]>;
     // schedule_found 전용(timed trace): wait이 제거된 route(cells, 연속 셀은 인접)와
@@ -56,7 +56,7 @@ export interface TraceEvent {
     // 자체가 timed 선언이다 — schedule_found가 이 값으로 실행을 재생한다.
     vmax?: number[];
     // conflict_found/constraint_added 전용: vertex = 같은 셀 동시 점유, edge = 두 agent가
-    // 간선 양끝을 맞바꿈 (cell/to가 양끝, 방향은 인코딩되지 않는다).
+    // edge 양끝을 맞바꿈 (cell/to가 양끝, 방향은 인코딩되지 않는다).
     kind?: "vertex" | "edge";
     cell?: number[];
     to?: number[];

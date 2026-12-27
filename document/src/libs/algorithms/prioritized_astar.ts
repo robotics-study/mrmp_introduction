@@ -70,9 +70,9 @@ export function runPrioritizedAStar(
         const reach = reachable(start);
         if (!reach.has(`${goal[0]},${goal[1]}`)) return {path: null, expanded: 0};
 
-        let frozen = 0;
-        for (const p of planned) frozen = Math.max(frozen, pathLen(p) - 1);
-        const horizon = frozen + reach.size;
+        let lastStep = 0;
+        for (const p of planned) lastStep = Math.max(lastStep, pathLen(p) - 1);
+        const horizon = lastStep + reach.size;
 
         const frontier = new MinHeap<HeapNode>(byFThenSeq);
         let counter = 0;
@@ -143,7 +143,7 @@ export function runPrioritizedAStar(
         const r = planOne(tasks[agent][0], tasks[agent][1], paths, agent);
         expanded += r.expanded;
         if (r.path === null) {
-            // 뒤 agent가 막히면 계획 전체가 실패 — 지표는 정직하게 0.
+            // 뒤 agent가 막히면 계획 전체가 실패 — metric은 0.
             emit({
                 event: "planning_finished", success: false,
                 metrics: {expanded_nodes: expanded, makespan: 0, sum_of_costs: 0},

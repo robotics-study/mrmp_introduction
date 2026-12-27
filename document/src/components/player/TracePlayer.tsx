@@ -10,7 +10,7 @@ import {useTr} from "../../libs/i18n";
 // phase: 각 agent가 자기 space-time 경로를 스텝마다 걸어간다. fractional 모드
 // (coords=world와 timed)는 tick이 시간 단위당 SUBSTEPS개라 소수 τ가 재생의 기본
 // 단위다 — 웨이포인트 사이를 디스크가 선형 보간으로 미끄러지고, timed 스케줄은
-// 도착 시각 자체가 소수다. timed만 예외로 실행 phase 전체를 고정 창
+// 도착 시각 자체가 소수다. timed만 예외로 실행 phase 전체를 고정 window
 // (EXEC_WINDOW_MS)에 압축한다 — 스케줄의 makespan은 100 시간 단위를 넘을 수 있어
 // 고정 속도로는 끝이 안 보인다. 슬라이더 하나가 두 phase 전체를 스크럽하고,
 // ⏮/⏭은 정지 상태에서 한 tick(discrete는 이동 한 칸, fractional은 마이크로 스텝)씩
@@ -20,7 +20,7 @@ const TICK_MS = 30;
 const EXEC_STEP_MS = 250;
 // fractional 모드(world/timed)의 시간 단위당 tick 수 — 마이크로 스텝은 스텝의 1/SUBSTEPS.
 const SUBSTEPS = 5;
-// timed 실행 phase 압축 창 — makespan과 무관하게 실행 재생은 약 이만큼에 끝난다.
+// timed 실행 phase 압축 window — makespan과 무관하게 실행 재생은 약 이만큼에 끝난다.
 const EXEC_WINDOW_MS = 6000;
 
 interface TracePlayerProps {
@@ -81,7 +81,7 @@ const TracePlayer = ({map, timeline, autoPlay = true, agents, onPaintCell, onMov
 
     // 실행 phase: discrete는 tick당 스텝 하나(EXEC_STEP_MS), fractional 모드는 같은
     // 속도로 마이크로 스텝마다(tick 1 = 스텝의 1/SUBSTEPS). timed만 전체 실행을 고정
-    // 창에 압축한다 — ceil(makespan·sub)개의 tick이 EXEC_WINDOW_MS에 지나간다.
+    // window에 압축한다 — ceil(makespan·sub)개의 tick이 EXEC_WINDOW_MS에 지나간다.
     useEffect(() => {
         if (!playing || searching) return
         const execTicks = Math.ceil(timeline.makespan * sub)

@@ -59,8 +59,8 @@ core::MultiPlanResult Srrt::plan(const DiscreteSpace& space,
   const size_t k = tasks.size();
 
   // Two agents sharing a cell at t=0 is an unsolvable instance — no
-  // conflict-free joint trajectory can ever separate them (the same honest
-  // verdict every other planner here gives).
+  // conflict-free joint trajectory can ever separate them (the same
+  // result every other planner here gives).
   for (size_t i = 0; i < k; ++i) {
     for (size_t j = i + 1; j < k; ++j) {
       if (start[i] == start[j]) {
@@ -96,7 +96,7 @@ core::MultiPlanResult Srrt::plan(const DiscreteSpace& space,
   // at the goal state"). Fixed neighbor order = deterministic BFS tie-break,
   // identical in every language. A start cell missing from its agent's policy
   // tree means the goal is unreachable from that start (BFS covered the whole
-  // component), so no joint solution exists — an instance verdict, not a budget
+  // component), so no joint solution exists — a proof that the instance is unsolvable, not a budget
   // failure.
   std::vector<std::map<Cell, Cell>> policies;
   for (size_t i = 0; i < k; ++i) {
@@ -182,10 +182,10 @@ core::MultiPlanResult Srrt::plan(const DiscreteSpace& space,
       }
     }
 
-    // --- LOCAL PLANNER (formula (2) + the lockstep walk). Pinned robots take
+    // --- LOCAL PLANNER (formula (2) + the lockstep walk). Robots outside C_k take
     // exactly their policy step; free robots greedy-step toward their sampled
     // cell and wait on arrival. A robot stuck at a Manhattan local minimum of
-    // its target can never arrive — that expansion honestly fails instead of
+    // its target can never arrive — that expansion fails instead of
     // looping forever (a strict-min step strictly decreases the distance, so a
     // walk without such a step is already at its target).
     std::set<int> colset = colsets[nearest_idx];
@@ -247,7 +247,7 @@ core::MultiPlanResult Srrt::plan(const DiscreteSpace& space,
         }
       }
       if (!involved.empty()) {
-        // ANY collision on the local path kills this expansion (the paper: a
+        // ANY collision on the local path rejects this expansion (the paper: a
         // node is added only "if no collisions are found"). An INFORMATIVE one
         // (some involved robot not yet in C_r) additionally enlarges the set:
         // every involved robot joins C_r and back-propagates up the chain until
@@ -305,9 +305,9 @@ core::MultiPlanResult Srrt::plan(const DiscreteSpace& space,
 
   // --- result -----------------------------------------------------------------
   if (!goal_found) {
-    // Budget exhausted before the goal tuple ever became a vertex. An honest
+    // Budget exhausted before the goal tuple ever became a vertex. A
     // "no solution found within budget" — sRRT's completeness is unproven (the
-    // paper says so); this is not an instance verdict.
+    // paper says so); this is not a proof that the instance is unsolvable.
     if (recorder != nullptr) {
       recorder->planning_finished(false, {{"expanded_nodes", static_cast<double>(states.size())},
                                           {"makespan", 0.0},

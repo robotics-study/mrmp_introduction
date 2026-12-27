@@ -1,6 +1,6 @@
 """dRRT — Solovey, Salzman & Halperin 2016 (IJRR 35(5):501–513; arXiv:1305.2889).
 
-The sampling branch's implicit-roadmap pole ("MRdRRT" in the paper). The
+RRT on an implicitly represented roadmap ("MRdRRT" in the paper). The
 composite roadmap is never built: each robot gets its OWN PRM roadmap G_i over
 the continuous free space (start and goal are always vertices), and the composite
 roadmap G is their TENSOR product — a joint vertex is a collision-free placement
@@ -49,14 +49,14 @@ Semantics fixed here (identical in C++/TS; paper section per decision):
 * Local connector (§3.2, §4.2 — van den Berg et al. 2009 prioritization). For a
   tree node q, each robot i gets π_i = the hop-shortest BFS path on G_i from q's
   vertex to the goal vertex (fixed ascending neighbor order; first discovery is
-  the parent). Priorities: if moving along π_i would collide with robot j parked
+  the parent). Priorities: if moving along π_i would collide with robot j stationary
   at its connector-start v_j, then i moves AFTER j; if it would collide with j
-  parked at its GOAL t_j, then i moves BEFORE j. The induced directed graph must
+  located at its GOAL t_j, then i moves BEFORE j. The induced directed graph must
   be acyclic — a cycle fails this candidate (the next of the K is tried).
   Execution follows Kahn topological order, lowest index first among ready robots:
   one robot walks its π_i one roadmap edge per tick while every other robot waits
   in place. Acyclicity is exactly what makes execution collision-free: when i
-  moves, every robot whose parked disc could touch π_i has already left it behind.
+  moves, every robot whose stationary disc could touch π_i has already left it behind.
 * Retrieval (§3.2 Algorithm 1 line 6): the tree chain root → q concatenated per
   agent (every tree tick moves ALL robots simultaneously — tensor edges), then the
   connector's sequential ticks. Each edge traversal is one time step, exactly like
@@ -64,13 +64,13 @@ Semantics fixed here (identical in C++/TS; paper section per decision):
   LAST move (trailing waits at one's own goal are not motion — same metric as
   every planner here: a step costs 1 unless it is a wait at one's own goal).
 * Termination. Success = the connector succeeded from some tree node. Budget
-  exhausted → honest "no solution found within budget", never "unsolvable" —
-  dRRT is probabilistically complete, not complete. Instance verdicts that ARE
-  final: a start or goal disc overlapping an obstacle cell; two START discs
+  exhausted → "no solution found within budget", never "unsolvable" —
+  dRRT is probabilistically complete, not complete. Cases that ARE proven unsolvable:
+  a start or goal disc overlapping an obstacle cell; two START discs
   overlapping (no valid initial configuration exists at all); two GOAL discs
   overlapping (every plan must hold both discs simultaneously at its end — no
   valid final configuration ever will). A start overlapping ANOTHER robot's goal
-  is deliberately NOT a verdict: that robot can vacate before the other arrives.
+  deliberately does not count as unsolvable: that robot can vacate before the other arrives.
 
 Determinism: the PRNG is the same MINSTD Lehmer generator as MA-RRT*/sRRT (s ←
 16807·s mod 2³¹−1, u = s/(2³¹−1) ∈ (0,1)); roadmap construction draws first
@@ -144,7 +144,7 @@ class Drrt(ContinuousMultiAgentPlanner):
     ) -> ContinuousPlanResult:
         seed = self.params.get_int("seed")
         samples_per_robot = self.params.get_int("samples_per_robot")
-        k_fanout = self.params.get_int("roadmap_k")
+        k_nearest = self.params.get_int("roadmap_k")
         max_rounds = self.params.get_int("max_rounds")
 
         m = len(tasks)
@@ -161,12 +161,12 @@ class Drrt(ContinuousMultiAgentPlanner):
                 False, [], 0.0, makespan=0.0, stats=PlanStats(expanded_nodes=expanded)
             )
 
-        # Instance verdicts (not budget): a disc overlapping an obstacle cell at
+        # Unsolvable instances (not budget exhaustion): a disc overlapping an obstacle cell at
         # its start or goal makes the instance unsolvable outright. Pairwise overlap
         # is final at BOTH ends: two starts overlapping means no valid initial
         # configuration exists; two goals overlapping means no valid FINAL one ever
         # will (every plan holds both discs at their goals at once). A start that
-        # overlaps another robot's goal is NOT a verdict — i can vacate before j
+        # overlaps another robot's goal does NOT prove unsolvability — i can vacate before j
         # arrives, so such instances stay plannable.
         for i in range(m):
             start_free = space.free_point(starts[i], radii[i])
@@ -201,13 +201,13 @@ class Drrt(ContinuousMultiAgentPlanner):
             for v in range(len(vi)):
                 # Candidates sorted by (distance ascending, index ascending); the
                 # first k are candidates. A pair already accepted is skipped; a
-                # pair rejected earlier re-checks to the same verdict because the
+                # pair rejected earlier re-checks to the same result because the
                 # segment is always evaluated from the EARLIER-inserted endpoint.
                 cands = sorted(
                     ((_dist(vi[v], vi[w]), w) for w in range(len(vi)) if w != v),
                     key=lambda item: (item[0], item[1]),
                 )
-                for _, w in cands[:k_fanout]:
+                for _, w in cands[:k_nearest]:
                     pair = (v, w) if v < w else (w, v)
                     if pair in edge_set:
                         continue
@@ -320,7 +320,7 @@ class Drrt(ContinuousMultiAgentPlanner):
             return [vertices[agent][idx] for idx in chain]
 
         def path_hits_point(path: list[Point], p: Point, radius_sum: float) -> bool:
-            """A robot moving along `path` overlaps a disc of radius_sum parked at
+            """A robot moving along `path` overlaps a disc of radius_sum located at
             p iff some motion segment comes strictly closer than radius_sum."""
             for t in range(len(path) - 1):
                 if point_segment_distance(p, path[t], path[t + 1]) < radius_sum:
@@ -339,9 +339,9 @@ class Drrt(ContinuousMultiAgentPlanner):
                     return None
                 paths_local.append(pi)
 
-            # Priority DAG. π_i hitting j's parked disc at v_j → i after j; π_i
+            # Priority DAG. π_i hitting j's stationary disc at v_j → i after j; π_i
             # hitting j's goal disc → i before j. Both directions for one pair is
-            # a cycle — the candidate honestly fails.
+            # a cycle — the candidate fails.
             deps: list[set[int]] = [set() for _ in range(m)]  # deps[i]: must move before i
             for i in range(m):
                 for j in range(i + 1, m):

@@ -1,12 +1,12 @@
 """sRRT — Wagner, Kang & Choset 2012 (ICRA); framework: Wagner & Choset (AIJ 2015).
 
-The sampling branch's subdimensional pole. MA-RRT* fights dimension by growing
-one tree over the full joint state; sRRT refuses the premise: plan for each robot
+MA-RRT* grows
+one tree over the full joint state; sRRT does not: plan for each robot
 separately first (an INDIVIDUAL POLICY per robot), combine those paths into a
 one-dimensional search space, and raise the local dimensionality only where robots
 actually collide. The joint tree T_f still grows forward from q_I like an RRT, but
 every node carries a collision set C_k: robots outside C_k obey their individual
-policy (their coordinate is pinned to the policy's next step), robots inside C_k
+policy (their coordinate is fixed to the policy's next step), robots inside C_k
 are steered by samples toward sampled cells. A robot-robot collision on a local
 path adds every involved robot to the expanding node's collision set and
 back-propagates that addition up the predecessor chain until an ancestor already
@@ -25,23 +25,23 @@ Semantics fixed here (identical in C++/TS; paper section per decision):
   on this repo's DiscreteSpace it is not infeasible, so φᵢ IS the BFS tree grown
   backward from q_F^i (fixed neighbor order as parent tie-break; the goal's own
   policy step is a wait, the framework paper's "loop at the goal state"). The
-  paper's on-demand extension ("if q ∉ Tᵢ extend until covered") is vacuous here:
+  paper's on-demand extension ("if q ∉ Tᵢ extend until covered") is not needed here:
   coverage is complete by construction — and if some start cell is NOT in agent i's
-  policy tree, its goal is unreachable from its start at all, an instance verdict
-  (no collision-free joint trajectory can exist), so planning fails immediately.
+  policy tree, its goal is unreachable from its start at all, a proof that the instance is
+  unsolvable (no collision-free joint trajectory can exist), so planning fails immediately.
 * Joint expansion (§III). NEAREST node q_r by Σ_i Manhattan (ties: lowest
   insertion index — insertion order IS the tie-break contract, as everywhere in
   this branch). The sample projects onto the local search space by formula (2):
   robots outside C_r have their coordinate replaced by φᵢ(q^i_r) — one policy
   step; robots inside keep the sampled cell. The local planner walks from q_r to
-  the projection: a pinned robot's local path is its single policy edge then it
+  the projection: an outside robot's local path is its single policy edge then it
   waits (its local space is one-dimensional), a free robot greedy-steps toward
   its sampled cell (first strict minimum of Manhattan distance over the map's
   fixed neighbor order; at its target the wait self-loop is the unique minimum).
   All robots move in lockstep until every free robot has arrived. The walk needs
   no cost budget: a free robot's strict-min step strictly decreases its Manhattan
-  distance to its target (or the walk gets stuck and honestly fails), so it ends
-  in at most that distance steps; a pinned robot arrives after one step. Robot-
+  distance to its target (or the walk gets stuck and fails), so it ends
+  in at most that distance steps; an outside robot arrives after one step. Robot-
   obstacle collisions cannot occur by construction — every local path step moves
   over passable cells only, which is why no collision check here tests obstacles.
 * Collision check on the local path: a vertex conflict (same cell, same step) or
@@ -61,10 +61,10 @@ Semantics fixed here (identical in C++/TS; paper section per decision):
   informed sampling): with probability p_goal the sample IS the goal tuple. The
   paper draws uniform samples only; on a grid, an un-biased joint goal tuple has
   probability ~|W|^-k per draw, so biasing is what makes the coupled regime reach
-  the goal at finite budget (documented honestly on the page).
+  the goal at finite budget (documented on the page).
 * Termination: the loop stops the moment the goal tuple becomes a vertex — sRRT
   has no optimality to refine (the paper explicitly leaves even probabilistic
-  completeness unproven; this repo's honest verdict for an unsolvable instance
+  completeness unproven; this repo's result for an unsolvable instance
   within budget is "no solution found", never "unsolvable").
 
 Determinism: the PRNG is the same MINSTD Lehmer generator as MA-RRT* (s ←
@@ -127,8 +127,8 @@ class Srrt(MultiAgentPlanner):
         k = len(tasks)
 
         # Two agents sharing a cell at t=0 is an unsolvable instance — no
-        # conflict-free joint trajectory can ever separate them (the same honest
-        # verdict every other planner here gives).
+        # conflict-free joint trajectory can ever separate them (the same
+        # result every other planner here gives).
         if any(start[i] == start[j] for i in range(k) for j in range(i + 1, k)):
             if recorder is not None:
                 recorder.planning_finished(
@@ -152,7 +152,7 @@ class Srrt(MultiAgentPlanner):
         # BFS tie-break, identical in every language. A start cell missing from
         # its agent's policy tree means the goal is unreachable from that start
         # (BFS covered the whole component), so no joint solution exists — an
-        # instance verdict, not a budget failure.
+        # proof that the instance is unsolvable, not a budget failure.
         policies: list[dict[Cell, Cell]] = []
         for i in range(k):
             tree: dict[Cell, Cell] = {goals[i]: goals[i]}
@@ -222,10 +222,10 @@ class Srrt(MultiAgentPlanner):
                     nearest_d = d
                     nearest_idx = idx
 
-            # --- LOCAL PLANNER (formula (2) + the lockstep walk). Pinned robots
+            # --- LOCAL PLANNER (formula (2) + the lockstep walk). Robots outside C_k
             # take exactly their policy step; free robots greedy-step toward their
             # sampled cell and wait on arrival. A robot stuck at a Manhattan local
-            # minimum of its target can never arrive — that expansion honestly
+            # minimum of its target can never arrive — that expansion
             # fails instead of looping forever.
             colset = colsets[nearest_idx]
             targets = tuple(
@@ -268,7 +268,7 @@ class Srrt(MultiAgentPlanner):
                         elif nxt[i] == prev[j] and prev[i] == nxt[j]:
                             involved.update((i, j))
                 if involved:
-                    # ANY collision on the local path kills this expansion (the
+                    # ANY collision on the local path rejects this expansion (the
                     # paper: a node is added only "if no collisions are found").
                     # An INFORMATIVE one (some involved robot not yet in C_r)
                     # additionally enlarges the set: every involved robot joins
@@ -316,8 +316,8 @@ class Srrt(MultiAgentPlanner):
         # --- result -----------------------------------------------------------
         if goal_index is None:
             # Budget exhausted before the goal tuple ever became a vertex. An
-            # honest "no solution found within budget" — sRRT's completeness is
-            # unproven (the paper says so); this is not an instance verdict.
+            # "no solution found within budget" — sRRT's completeness is
+            # unproven (the paper says so); this is not a proof that the instance is unsolvable.
             if recorder is not None:
                 recorder.planning_finished(
                     False,

@@ -1,6 +1,6 @@
 // PIBT: per-timestep priority-inheritance decisions on a grid — simultaneous motion
-// with no vertex conflict and no swap by construction, honest deadlock (honest failure)
-// wherever an edge lies on no cycle, and the pinned determinism of everything the paper
+// with no vertex conflict and no swap by construction, deadlock (failure)
+// wherever an edge lies on no cycle, and the deterministic handling of everything the paper
 // leaves free (ε = index order, candidate order distance → occupancy → row-major).
 // Mirrors python/tests/test_pibt.py case for case.
 
@@ -26,7 +26,7 @@ namespace {
 // PIBT emits full-horizon paths: every agent's path spans the whole makespan, every
 // step every agent either stays or steps one cell — and across every pair, no vertex
 // conflict (same cell at one step) and no swap (pair exchanges cells), which is
-// exactly what inheritance + claim-exclusion make structurally impossible.
+// exactly what inheritance + reservation exclusion make structurally impossible.
 void assert_simultaneous(const std::vector<std::vector<core::Cell>>& paths,
                          const std::vector<core::AgentTask>& tasks) {
   ASSERT_FALSE(paths.empty());
@@ -114,8 +114,8 @@ TEST(Pibt, ContractMatchesConfig) {
   EXPECT_EQ(planner.required_capabilities().size(), 1u);
 }
 
-TEST(Pibt, SingleAgentWalksTheGradientPinnedByTieBreaks) {
-  // One agent, nobody to inherit from: pure gradient descent. The path itself pins the
+TEST(Pibt, SingleAgentFollowsAShortestPathFixedByTieBreaks) {
+  // One agent, nobody to inherit from: shortest-path steps only. The path itself determines the
   // tie-break — distance-to-goal alone admits any monotone 8-move route, and row-major
   // order on equal distances picks straight up column 0 first, then along row 0 (a cell
   // at row 0 always sorts before a same-distance cell at row > 0).
@@ -124,17 +124,17 @@ TEST(Pibt, SingleAgentWalksTheGradientPinnedByTieBreaks) {
   std::vector<core::AgentTask> tasks{{core::Cell{4, 0}, core::Cell{0, 4}}};
   core::MultiPlanResult r = planner.plan(grid, tasks, nullptr);
   ASSERT_TRUE(r.success);
-  const std::vector<core::Cell> pinned{core::Cell{4, 0}, core::Cell{3, 0}, core::Cell{2, 0},
+  const std::vector<core::Cell> expected{core::Cell{4, 0}, core::Cell{3, 0}, core::Cell{2, 0},
                                       core::Cell{1, 0}, core::Cell{0, 0}, core::Cell{0, 1},
                                       core::Cell{0, 2}, core::Cell{0, 3}, core::Cell{0, 4}};
   ASSERT_EQ(r.paths.size(), 1u);
-  EXPECT_TRUE(r.paths[0] == pinned);
+  EXPECT_TRUE(r.paths[0] == expected);
   EXPECT_DOUBLE_EQ(r.cost, 8.0);
   // One decision invocation per timestep: the single agent never inherits anyone.
   EXPECT_EQ(r.stats.expanded_nodes, 8);
 }
 
-TEST(Pibt, AlreadyAtGoalIsVacuouslyDone) {
+TEST(Pibt, AlreadyAtGoalNeedsNoMoves) {
   // start == goal: the timestep loop never runs; one-step path, zero cost, and zero
   // decision invocations (the loop body is where every call lives).
   decentralized::Pibt planner(config());
@@ -152,7 +152,7 @@ TEST(Pibt, AlreadyAtGoalIsVacuouslyDone) {
 TEST(Pibt, DuplicateAssignmentIsNotAnInstance) {
   // The paper's instance is well-formed by definition (unique starts AND unique goals
   // on passable cells). A violating input is not an instance of this problem at all —
-  // the planner reports it honestly instead of running on a contradiction.
+  // the planner reports it instead of running on a contradiction.
   decentralized::Pibt planner(config());
   auto grid = test::make_grid({"..", ".."});
   std::vector<core::AgentTask> tasks{{core::Cell{0, 0}, core::Cell{1, 1}},
@@ -162,8 +162,8 @@ TEST(Pibt, DuplicateAssignmentIsNotAnInstance) {
   EXPECT_TRUE(r.paths.empty());
 }
 
-TEST(Pibt, Open01CrossPureGradientWithYielding) {
-  // Crossing paths: both agents just descend their distance gradient; the pinned ε
+TEST(Pibt, Open01CrossFollowsShortestPathsWithYielding) {
+  // Crossing paths: both agents just follow their shortest paths; the fixed ε
   // order (agent 0 highest) makes agent 1 yield at the crossing instead of waiting for
   // a planned push. The TOTAL equals the offline planners' unconstrained cost
   // (16 + 17 = 33), but nobody was ever pushed — every move was self-chosen.
@@ -189,7 +189,7 @@ TEST(Pibt, Open01SwapYieldingHitsTheJointOptimum) {
 }
 
 TEST(Pibt, PocketYieldMakesTheSwapExecutable) {
-  // The same head-on swap on a map WITH a pocket: agent 1 inherits the claim and ducks
+  // The same head-on swap on a map WITH a pocket: agent 1 inherits the priority and moves
   // into (0,4), lets agent 0 pass, then walks out the far side — 4 + 6 = 10 moves.
   // The pocket edge lies on a cycle; that is all completeness ever asks for.
   decentralized::Pibt planner(config());
@@ -203,13 +203,13 @@ TEST(Pibt, PocketYieldMakesTheSwapExecutable) {
   EXPECT_DOUBLE_EQ(r.cost, 10.0);
 }
 
-TEST(Pibt, TeeJunctionHeadOnDeadlocksHonestly) {
+TEST(Pibt, TeeJunctionHeadOnDeadlocks) {
   // The SAME coordinates where Push and Rotate's rotate primitive paid 8 + 8 = 16: a
   // single dead-end stub at (0,3). A retreating agent can only vacate into a cell
   // adjacent to the one it holds — when its back is the corridor end, the stub is not
-  // adjacent to where the inheritance chain reaches it, so the claim backtracks and
+  // adjacent to where the inheritance chain reaches it, so the reservation is undone and
   // both agents freeze. The edge on no cycle defeats PIBT exactly where Rotate had a
-  // repair; PIBT has none, and the budget turns deadlock into honest failure.
+  // repair; PIBT has none, and the budget turns deadlock into failure.
   decentralized::Pibt planner(config());
   auto grid = test::make_grid({"###.###", "#.....#", "#######"});
   std::vector<core::AgentTask> tasks{{core::Cell{1, 1}, core::Cell{1, 5}},
@@ -219,10 +219,10 @@ TEST(Pibt, TeeJunctionHeadOnDeadlocksHonestly) {
   EXPECT_TRUE(r.paths.empty());
 }
 
-TEST(Pibt, HeadOnCorridorSwapIsHonestlyUnsolvable) {
+TEST(Pibt, HeadOnCorridorSwapFails) {
   // One-wide corridor, agents swapping ends: no cell has two free neighbors at all, so
-  // the retreating agent is always cornered against the wall and every claim on its
-  // cell backtracks. Honest failure — a budget exhaustion, never a proof of
+  // the retreating agent is always cornered against the wall and every reservation on its
+  // cell backtracks. Failure — a budget exhaustion, never a proof of
   // unsolvability (the same convention as CBS's tree budget).
   decentralized::Pibt planner(config());
   auto grid = test::make_grid({"#######", "#.....#", "#######"});
@@ -233,9 +233,9 @@ TEST(Pibt, HeadOnCorridorSwapIsHonestlyUnsolvable) {
   EXPECT_TRUE(r.paths.empty());
 }
 
-TEST(Pibt, BudgetExhaustionIsHonestAndCounted) {
+TEST(Pibt, BudgetExhaustionFailsAndReportsExpansions) {
   // Same deadlock as the corridor scenario at a tiny budget: failure after exactly
-  // max_steps timesteps × 2 agents = 10 decision invocations, reported honestly.
+  // max_steps timesteps × 2 agents = 10 decision invocations, reported.
   decentralized::Pibt planner(budget_config(5));
   auto grid = test::make_grid({"#######", "#.....#", "#######"});
   std::vector<core::AgentTask> tasks{{core::Cell{1, 1}, core::Cell{1, 5}},

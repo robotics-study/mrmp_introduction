@@ -34,11 +34,11 @@ namespace mrmp::search {
 // positions become the next episode's starts. That is the whole algorithm.
 //
 // What the window buys and costs (identical in Python/C++/TS by construction):
-// PLIABLE, never frozen — executed history carries forward only through each agent's
+// PLIABLE, never fixed — executed history carries forward only through each agent's
 // CURRENT position; no old path segment stays reserved. NOT optimal, NOT complete by
 // design: a collision beyond w is invisible forever, and every windowed instance is
 // satisfiable (parking past the horizon always fits), so the tree NEVER empties and the
-// only failure mode is the honest budget stop. When w covers an instance's whole
+// only failure mode is the budget stop. When w covers an instance's whole
 // horizon the single episode IS plain CBS with identical tie-breaks. Execution stops at
 // the first step where every agent simultaneously stands on its final goal; cost sums
 // each agent's FIRST arrival (flowtime) and paths are the executed trajectories padded
@@ -82,7 +82,7 @@ class Rhcr final : public core::MultiAgentPlanner {
 
   // One Windowed MAPF episode: plain CBS over absolute space-time, but a conflict only
   // counts when its arrival step falls in (t_now, t_now + window]. Returns each agent's
-  // full path (absolute-indexed) or nullopt if some sub-search dies on its constraints.
+  // full path (absolute-indexed) or nullopt if some sub-search fails on its constraints.
   std::optional<std::vector<std::vector<core::Cell>>> episode(
       const core::DiscreteSpace& space, const std::vector<core::Cell>& goals,
       const std::vector<std::vector<core::Cell>>& executed, int t_now, int window,
@@ -114,7 +114,7 @@ class Rhcr final : public core::MultiAgentPlanner {
                                const std::vector<core::Cell>& goals, int done_at, int calls,
                                core::TraceRecorder* recorder) const;
 
-  // Honest budget exhaustion (or a sub-search that died on its constraints).
+  // Budget exhaustion (or a sub-search that failed on its constraints).
   core::MultiPlanResult fail(core::TraceRecorder* recorder, int calls) const;
 };
 

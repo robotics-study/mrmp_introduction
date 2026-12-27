@@ -64,7 +64,7 @@ core::MultiPlanResult PrioritizedAStar::plan(const DiscreteSpace& space,
     if (!path.has_value()) {
       // A later agent boxed in by earlier paths fails the whole plan. The trace
       // keeps every expansion and the earlier agents' path_found events; metrics
-      // report the failure honestly (0 cost).
+      // report the failure (0 cost).
       if (recorder != nullptr) {
         recorder->planning_finished(false, {{"expanded_nodes", static_cast<double>(expanded)},
                                             {"makespan", 0.0},
@@ -114,12 +114,12 @@ std::pair<std::optional<std::vector<Cell>>, int> PrioritizedAStar::plan_one(
   if (!reach.count(goal)) {
     return {std::nullopt, 0};
   }
-  int frozen = 0;
-  for (const auto& p : planned) frozen = std::max(frozen, static_cast<int>(p.size()) - 1);
-  const int horizon = frozen + static_cast<int>(reach.size());
+  int last_step = 0;
+  for (const auto& p : planned) last_step = std::max(last_step, static_cast<int>(p.size()) - 1);
+  const int horizon = last_step + static_cast<int>(reach.size());
 
   // Every state is pushed exactly once (g == t never improves), so no relaxation
-  // is needed. Finiteness: after time `frozen` all reservations are parked, so any
+  // is needed. Finiteness: after time `last_step` every earlier agent is at its goal, so any
   // feasible suffix simplifies to a simple static path of length <= |reachable| —
   // states past the horizon cannot matter, and A* pops by f before ever reaching it
   // on the success path.
@@ -137,7 +137,7 @@ std::pair<std::optional<std::vector<Cell>>, int> PrioritizedAStar::plan_one(
     ++n;
     if (recorder != nullptr)
       recorder->node_expanded(cur.cell, static_cast<double>(cur.t), agent, cur.t);
-    // Popping the goal is not enough: under stay-at-goal semantics the finished
+    // Popping the goal is not enough: under stay-at-target semantics the finished
     // agent occupies its goal forever, so the pop is accepted only when no earlier
     // path visits the goal at any step >= t.
     bool guard = true;

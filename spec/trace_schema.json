@@ -33,7 +33,7 @@
     },
     "params": {
       "type": "object",
-      "description": "planning_started 전용: 실행에 사용된 파라미터 값 스냅샷. 키는 사전순으로 정렬해 두 언어가 같은 순서로 직렬화한다."
+      "description": "planning_started 전용: 실행에 사용된 파라미터 값 스냅샷. 키는 lexicographic 순서으로 정렬해 두 언어가 같은 순서로 직렬화한다."
     },
     "coords": {
       "enum": ["cell", "world"],
@@ -49,11 +49,11 @@
       "type": "array",
       "items": { "type": "number" },
       "minItems": 1,
-      "description": "planning_started 선택 (timed/kinodynamic trace 전용): agent index 순서대로 각 velocity limit(칸/시간). schedule_found 가 있는 trace 는 uniform velocity model 로 재생한다. 각 이동 간선을 params.delta 만큼 떨어진 안전 마커 둘로 나누고, 셀과 마커 사이는 vmax 로, 마커 사이는 남은 시간에 맞춘 등속으로 지난다. path_found 만 있는 timed trace(db-CBS)는 스텝 사이를 직선으로 잇는다."
+      "description": "planning_started 선택 (timed/kinodynamic trace 전용): agent index 순서대로 각 velocity limit(칸/시간). schedule_found 가 있는 trace 는 uniform velocity model 로 재생한다. 각 이동 edge를 params.delta 만큼 떨어진 safety marker 둘로 나누고, 셀과 marker 사이는 vmax 로, marker 사이는 남은 시간에 맞춘 등속으로 지난다. path_found 만 있는 timed trace(db-CBS)는 스텝 사이를 직선으로 잇는다."
     },
     "state": {
       "$ref": "#/$defs/state",
-      "description": "node_expanded 전용: 확장한 노드의 상태. agent 필드가 있으면 그 agent의 개별 탐색 노드 (coords 해석의 페어 하나), 없으면 joint state — 모든 agent의 상태를 coords 해석의 페어로 평면화한 것 [x0,y0,x1,y1,...]."
+      "description": "node_expanded 전용: 확장한 노드의 상태. agent 필드가 있으면 그 agent의 개별 탐색 노드 (coords 해석의 페어 하나), 없으면 joint state — 모든 agent의 상태를 coords 해석의 페어로 flatten한 것 [x0,y0,x1,y1,...]."
     },
     "cost": {
       "type": "number",
@@ -62,7 +62,7 @@
     "agent": {
       "type": "integer",
       "minimum": 0,
-      "description": "사건이 속한 agent의 인덱스. node_expanded에서는 개별 탐색일 때만 (joint state 확장에는 없음), path_found/schedule_found/roadmap_built/constraint_added에서는 필수."
+      "description": "event가 속한 agent의 인덱스. node_expanded에서는 개별 탐색일 때만 (joint state 확장에는 없음), path_found/schedule_found/roadmap_built/constraint_added에서는 필수."
     },
     "t": {
       "type": "integer",
@@ -83,12 +83,12 @@
       "type": "array",
       "items": { "type": "number" },
       "minItems": 1,
-      "description": "schedule_found 전용: cells[i]의 earliest 도착 시각 (시간 단위 float). times[0] 은 항상 0 — 모든 start 이벤트는 STN source 에 고정된다. 안전 마커를 지나는 시각은 times[i] + delta/vmax 와 times[i+1] − delta/vmax 로 정해진다."
+      "description": "schedule_found 전용: cells[i]의 earliest 도착 시각 (시간 단위 float). times[0] 은 항상 0 — 모든 start 이벤트는 STN source 에 고정된다. safety marker를 지나는 시각은 times[i] + delta/vmax 와 times[i+1] − delta/vmax 로 정해진다."
     },
     "vertices": {
       "type": "array",
       "items": { "$ref": "#/$defs/state" },
-      "description": "roadmap_built 전용: 개별 roadmap 의 정점(world point) 삽입 순서 그대로. [start, goal] 이 먼저, 그 다음 샘플 순서."
+      "description": "roadmap_built 전용: 개별 roadmap 의 vertex(world point) 삽입 순서 그대로. [start, goal] 이 먼저, 그 다음 sample 순서."
     },
     "edges": {
       "type": "array",
@@ -98,11 +98,11 @@
         "minItems": 2,
         "maxItems": 2
       },
-      "description": "roadmap_built 전용: 정점 인덱스 쌍 [i, j], i < j, (min index, max index) 순서로 정렬."
+      "description": "roadmap_built 전용: vertex 인덱스 쌍 [i, j], i < j, (min index, max index) 순서로 정렬."
     },
     "kind": {
       "enum": ["vertex", "edge"],
-      "description": "conflict_found/constraint_added 전용: vertex = 두 agent가 같은 시각 같은 셀을 차지, edge = 두 agent가 한 간선의 양끝을 맞바꿈 (스왑)."
+      "description": "conflict_found/constraint_added 전용: vertex = 두 agent가 같은 시각 같은 셀을 차지, edge = 두 agent가 한 edge의 양끝을 맞바꿈 (스왑)."
     },
     "cell": {
       "$ref": "#/$defs/state",
@@ -125,12 +125,12 @@
     },
     "metrics": {
       "type": "object",
-      "description": "planning_finished 전용: sum_of_costs, makespan, expanded_nodes 등 공통 metric (키는 사전순 정렬)."
+      "description": "planning_finished 전용: sum_of_costs, makespan, expanded_nodes 등 공통 metric (키는 lexicographic 순서 정렬)."
     }
   },
   "$defs": {
     "state": {
-      "description": "상태 표현. 항상 숫자 페어 [x, y]: coords 생략(cell 기본)이면 격자 셀의 [row, col] (int), coords=world 면 world point(float). joint state 는 여러 페어의 평면화.",
+      "description": "상태 표현. 항상 숫자 페어 [x, y]: coords 생략(cell 기본)이면 격자 셀의 [row, col] (int), coords=world 면 world point(float). joint state 는 여러 페어의 flatten.",
       "type": "array",
       "items": { "type": "number" },
       "minItems": 2

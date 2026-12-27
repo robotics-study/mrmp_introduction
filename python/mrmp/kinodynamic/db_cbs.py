@@ -8,12 +8,12 @@ third level is out of scope for this repo exactly as MAPF-POST's LP variants wer
 what IS discretizable — and what this module implements literally — is the first two,
 plus the iteration over the discontinuity bound itself.
 
-The lattice translation (pinned here, mirrored in every language):
+The lattice translation (fixed here, mirrored in every language):
 
 * STATE = (cell, velocity). Velocity is an integer pair, per-axis bounded by the
   agent's vmax (the same AgentTask field MAPF-POST reads; db-CBS requires integer
   values — the lattice only quantizes integers). Acceleration is bounded by 1
-  cell/step^2 per axis: from state (x, v) the ideal landings are exactly (x + u, u)
+  cell/step^2 per axis: from state (x, v) the ideal next states are exactly (x + u, u)
   for actions u with |u - v| <= 1 per axis and |u| <= vmax per axis. At vmax = 1 every
   8-neighbor move plus wait is legal from rest, but reversing an axis still takes one
   step at velocity 0 on it. Swaps are NOT conflicts here — sampled point robots pass
@@ -22,12 +22,12 @@ The lattice translation (pinned here, mirrored in every language):
   arithmetic on the state distance max(Manhattan(position), |velocity delta|): a
   transition is legal iff SOME action u has |u - v| <= 1 per axis, |u| <= vmax, and
   lands within Manhattan floor(delta) of x' with velocity within floor(delta) of v'.
-  At delta < 1 (floor = 0) both slack terms vanish and motion is the exact double
-  integrator. At delta >= 1 a transition may miss the ideal landing by a cell and the
-  commanded velocity by one per axis. The ladder runs [delta_start, delta_end] =
-  [1.5, 0.5] by default, loose first and exact last; the LAST rung that succeeds
+  At delta < 1 (floor = 0) both discontinuity terms vanish and motion is the exact double
+  integrator. At delta >= 1 a transition may miss the ideal next cell by a cell and the
+  commanded velocity by one per axis. Delta takes the values [delta_start, delta_end] =
+  [1.5, 0.5] by default, largest first; the LAST iteration that succeeds
   supplies the answer and metrics record its delta. Looser is NOT simply easier: a
-  looser bound also widens the constraint volume, so the rungs are independent
+  looser bound also widens the constraint volume, so the iterations are independent
   attempts, not monotone refinements.
 * CONSTRAINTS are volumes: a constraint (cell c at step t) binds agent i iff its
   position at step t is within Manhattan floor(delta) of c — the paper's d(x_c, x_k)
@@ -38,12 +38,12 @@ The lattice translation (pinned here, mirrored in every language):
 * The high level is CBS verbatim: best-first over CT nodes keyed by
   sum-of-arrival-steps then creation order; the earliest conflict (ties by cell row,
   col, then pair i < j) branches into both agents' children; a node whose sub-search
-  dies never enters the queue. At delta < 1 every solution survives in one of the two
+  fails never enters the queue. At delta < 1 every solution survives in one of the two
   children, so the first conflict-free node popped is jointly optimal and an empty
   queue proves the instance unsolvable. At delta >= 1 neither holds: both children
   exclude a neighborhood of the conflict cell, and a solution with one agent on that
   cell and the other next to it is in neither. Budget exhaustion proves nothing at any
-  delta. Each rung starts a FRESH tree from an unconstrained root (the
+  delta. Each iteration starts a FRESH tree from an unconstrained root (the
   paper re-initializes per iteration — constraints never cross a delta boundary).
 * Low level: A* over states (cell, velocity) in absolute time; g == t, f = t + h with
   the admissible-and-consistent h = ceil(Chebyshev(cell, goal) / (vmax +
@@ -53,12 +53,12 @@ The lattice translation (pinned here, mirrored in every language):
   counts as the goal only when no constraint binds that cell at any step >= t.
 * The paper's third level (joint-space DDP) and its asymptotic-optimality limit are
   OUT OF SCOPE: the lattice never refines, so the guarantees above hold for the
-  discretized model only — the ladder tightens dynamics and constraint volume, not
+  discretized model only — a smaller delta tightens dynamics and constraint volume, not
   resolution.
 
 Determinism across languages: successor sets are enumerated in canonical sorted order
 (row, col, v_row, v_col); heap ties break by creation order exactly like the search
-branch; every pinned number below is reproducible byte-for-byte in C++/TS.
+branch; every expected number below is reproducible byte-for-byte in C++/TS.
 """
 
 from __future__ import annotations
@@ -116,13 +116,13 @@ class DbCbs(MultiAgentPlanner):
         delta_start = float(self.params.get_float("delta_start"))
         delta_end = float(self.params.get_float("delta_end"))
         max_ct = int(self.params.get_int("max_ct_expansions"))
-        # The ladder only tightens — a widening bound is not what the paper's loop
+        # Delta only decreases — an increasing bound is not what the paper's loop
         # does (it reduces the discontinuity each iteration, never grows it). Each
         # parameter alone validates fine; only plan() can see the pair.
         if delta_end > delta_start:
             raise ParamError(
                 f"db_cbs: delta_end ({delta_end}) must not exceed delta_start "
-                f"({delta_start}) — the ladder tightens, never loosens"
+                f"({delta_start}) because delta never increases"
             )
         # The velocity lattice only quantizes integers.
         for task in tasks:
@@ -134,28 +134,28 @@ class DbCbs(MultiAgentPlanner):
 
         # The capability stays the plain discrete grid, but this planner never reads
         # its 4-connected move model — the lattice needs only the map's vertex set:
-        # the passable cells every landing must lie on (row-major order is irrelevant
+        # the passable cells every next cell must lie on (row-major order is irrelevant
         # here; membership is what matters).
         free = frozenset(space.cells())
 
-        ladder = [delta_start] if delta_start == delta_end else [delta_start, delta_end]
+        deltas = [delta_start] if delta_start == delta_end else [delta_start, delta_end]
         expanded = 0
         solved: list[list[Cell]] | None = None
         answered_delta = 0.0
-        for delta in ladder:
-            paths, n = self._rung(free, tasks, float(delta), max_ct, recorder)
+        for delta in deltas:
+            paths, n = self._run_iteration(free, tasks, float(delta), max_ct, recorder)
             expanded += n
             if paths is None:
-                # This rung died (verdict or budget). Looser rungs are not easier
+                # No solution at this delta. A larger delta is not easier
                 # (a looser bound widens the constraint volume too), so this stops
-                # nothing — the answer stays whatever an earlier rung solved, and a
-                # ladder with no survivor is a failure.
+                # nothing — the answer stays whatever an earlier iteration found; no
+                # solution at any delta is a failure.
                 continue
             solved = paths
             answered_delta = delta
 
         if solved is None:
-            return self._fail(expanded, ladder[-1], recorder)
+            return self._fail(expanded, deltas[-1], recorder)
 
         cost = float(sum(len(p) - 1 for p in solved))
         makespan = float(max((len(p) - 1 for p in solved), default=0))
@@ -174,7 +174,7 @@ class DbCbs(MultiAgentPlanner):
         return MultiPlanResult(True, solved, cost, PlanStats(expanded_nodes=expanded))
 
     def _fail(self, expanded: int, delta: float, recorder: TraceRecorder | None) -> MultiPlanResult:
-        # A failure names the delta of the tightest rung attempted.
+        # A failure reports the smallest delta attempted.
         if recorder is not None:
             recorder.planning_finished(
                 False,
@@ -187,7 +187,7 @@ class DbCbs(MultiAgentPlanner):
             )
         return MultiPlanResult(False, [], 0.0, PlanStats(expanded_nodes=expanded))
 
-    def _rung(
+    def _run_iteration(
         self,
         free: frozenset[Cell],
         tasks: list[AgentTask],
@@ -198,9 +198,9 @@ class DbCbs(MultiAgentPlanner):
         """One full db-CBS run at one discontinuity bound: a fresh constraint tree
         whose root plans every agent unconstrained (constraints never cross a
         delta boundary — the paper re-initializes per iteration). Returns the
-        conflict-free joint state-path or None (verdict/budget), plus how many
+        conflict-free joint state-path or None (unsolvable or budget exhausted), plus how many
         low-level expansions it cost."""
-        f = math.floor(delta)  # lattice slack: <1 -> exact, >=1 that many cells
+        f = math.floor(delta)  # lattice discontinuity: <1 -> exact, >=1 that many cells
         expanded = 0
         root_paths: list[list[Cell]] = []
         for k, task in enumerate(tasks):
@@ -298,7 +298,7 @@ class DbCbs(MultiAgentPlanner):
             expanded += 1
             if recorder is not None:
                 recorder.node_expanded(list(cell), float(t), agent, t)
-            # Goal guard: after arrival the agent occupies `goal` forever, so the
+            # Goal test: after arrival the agent occupies `goal` forever, so the
             # pop counts only when NO constraint binds the goal cell at any t' >= t.
             if cell == goal and all(
                 not (c.t >= t and _manhattan(c.cell, goal) <= f) for c in constraints
@@ -358,13 +358,13 @@ class DbCbs(MultiAgentPlanner):
         out: set[tuple[Cell, tuple[int, int]]] = set()
         for ur in range(max(-vmax, v[0] - 1), min(vmax, v[0] + 1) + 1):
             for uc in range(max(-vmax, v[1] - 1), min(vmax, v[1] + 1) + 1):
-                # Landing cells within Manhattan f of the ideal landing x+u.
+                # Next cells within Manhattan f of the ideal next cell x+u.
                 for dr in range(-f, f + 1):
                     for dc in range(-(f - abs(dr)), (f - abs(dr)) + 1):
                         land: Cell = (cell[0] + ur + dr, cell[1] + uc + dc)
                         if land not in free:
                             continue
-                        # Landing states carry any velocity within f of the action.
+                        # Next states carry any velocity within f of the action.
                         for vr in range(max(-vmax, ur - f), min(vmax, ur + f) + 1):
                             for vc in range(max(-vmax, uc - f), min(vmax, uc + f) + 1):
                                 out.add((land, (vr, vc)))
@@ -374,7 +374,7 @@ class DbCbs(MultiAgentPlanner):
     def _reachable(free: frozenset[Cell], start: Cell, reach_r: int) -> set[Cell]:
         """Flood fill over the move relation itself: from a reached cell every
         passable cell within PER-AXIS distance reach_r = vmax + floor(delta) is one
-        transition's landing away. At floor 0 and vmax 1 that is exactly the
+        transition away. At floor 0 and vmax 1 that is exactly the
         8-neighborhood; wider bounds hop cells (and walls — sampled point robots
         only ever ARE at sampled endpoints, overflying is legal by construction)."""
         seen: set[Cell] = {start}

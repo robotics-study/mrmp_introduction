@@ -3,7 +3,7 @@
 // (cycle rotation), unsolvable ones (a head-on swap in a corridor) fail;
 // single-move validity of the emitted assignment sequence, and the trace shape of
 // a search-free planner. Where both algorithms solve the same instance, costs are
-// pinned against Push and Swap's numbers (the suboptimality trade differs per
+// compared with Push and Swap's numbers (the suboptimality trade differs per
 // map). Mirrors python/tests/test_push_and_rotate.py case for case.
 
 #include <gtest/gtest.h>
@@ -116,7 +116,7 @@ TEST(PushAndRotate, SingleAgentWalksItsShortestPath) {
   EXPECT_DOUBLE_EQ(r.cost, 8.0);
 }
 
-TEST(PushAndRotate, AlreadyAtGoalIsVacuouslyDone) {
+TEST(PushAndRotate, AlreadyAtGoalNeedsNoMoves) {
   // start == goal: the solve loop's walk never runs; cost 0, one-step path.
   search::PushAndRotate planner(config());
   auto grid = test::make_grid({"..", ".."});
@@ -131,7 +131,7 @@ TEST(PushAndRotate, AlreadyAtGoalIsVacuouslyDone) {
 TEST(PushAndRotate, DuplicateAssignmentIsNotAnInstance) {
   // The paper's assignment is injective by definition (unique starts AND unique
   // targets). A violating input is not an instance of this problem at all — the
-  // planner reports it honestly instead of running on a contradiction.
+  // planner reports it instead of running on a contradiction.
   search::PushAndRotate planner(config());
   auto grid = test::make_grid({"..", ".."});
   std::vector<core::AgentTask> tasks{{core::Cell{0, 0}, core::Cell{1, 1}},
@@ -154,7 +154,7 @@ TEST(PushAndRotate, Open01CrossPushOnlyAtUnconstrainedCost) {
   EXPECT_DOUBLE_EQ(r.cost, 33.0);
 }
 
-TEST(PushAndRotate, Open01SwapSolvedByARealSwap) {
+TEST(PushAndRotate, Open01SwapUsesTheSwapOperation) {
   // Head-on swap on row 10 — the instance prioritized planning cannot solve at
   // any cost. Here agent 1 is chain-pushed off the row and the pair exchanges at
   // a junction; the generalized exchange costs LESS than Push and Swap's rigid
@@ -179,11 +179,11 @@ TEST(PushAndRotate, Maze01TwoSolvedThroughOneCorridorGap) {
   EXPECT_DOUBLE_EQ(r.cost, 72.0);
 }
 
-TEST(PushAndRotate, HeadOnCorridorSwapIsHonestlyUnsolvable) {
+TEST(PushAndRotate, HeadOnCorridorSwapFails) {
   // One-wide corridor, agents swapping ends: no subgraph hosts a junction, so no
   // exchange site exists anywhere and the rotate has no cycle to ride — the
   // decision procedure reports unsolvable (not a search failure), still reporting
-  // the BFS expansions counted up to that verdict.
+  // the BFS expansions counted until that result.
   search::PushAndRotate planner(config());
   auto grid = test::make_grid({"#######", "#.....#", "#######"});
   std::vector<core::AgentTask> tasks{{core::Cell{1, 1}, core::Cell{1, 5}},
@@ -194,9 +194,9 @@ TEST(PushAndRotate, HeadOnCorridorSwapIsHonestlyUnsolvable) {
   EXPECT_EQ(r.stats.expanded_nodes, 14);
 }
 
-TEST(PushAndRotate, Tee01HeadOnIsTheCompletenessBoundary) {
+TEST(PushAndRotate, Tee01HeadOnIsSolved) {
   // The SAME head-on swap on the SAME corridor with one junction cell added at
-  // (1,3): Push and Swap has no 2x2 block and fails honestly; Push and Rotate's
+  // (1,3): Push and Swap has no 2x2 block and fails; Push and Rotate's
   // exchange fires on the degree-3 vertex and solves it at 8 + 8 = 16 moves.
   ScenarioSetup s = scenario("tee01_head_on");
   core::MultiPlanResult r = search::PushAndRotate(config()).plan(s.grid, s.tasks, nullptr);
@@ -222,7 +222,7 @@ TEST(PushAndRotate, Pocket01SwapBeatsTheRigidBlockSwap) {
 
 TEST(PushAndRotate, Pocket01RotateRotationBeatsSwapOnly) {
   // Three agents on the pocket map: agent 0 walks left through (1,3), and the
-  // resolving agents' still-open trails form a cycle — ROTATE cascades every rider
+  // resolving agents' still-open paths q form a cycle — ROTATE moves every agent
   // one step forward instead of swapping pairs. The rotation cuts Push and Swap's
   // 47 moves (21 + 16 + 10) to 15 + 10 + 10 = 35.
   ScenarioSetup s = scenario("pocket01_rotate");

@@ -1,24 +1,24 @@
 # mrmp
 
-Multi-robot planning 알고리즘 구현체와 demo 모음. 네 갈래(search-based MAPF, sampling-based MRMP, decentralized, kinodynamic)를 C++과 Python으로 각각 구현한다.
+Multi-robot planning 알고리즘 구현체와 demo 모음. 네 섹션(search-based MAPF, sampling-based MRMP, decentralized, kinodynamic)을 C++과 Python으로 각각 구현한다.
 
 ## 프로젝트 개요
 
-**여러 로봇의 조율(multi-agent motion planning)** 알고리즘만 다룬다. 1차 분류 축은 planner 타입(survey: Bui et al. 2023): search 기반은 모든 agent가 하나의 shared grid 위에서 이산 상태를 열거해 시공간(space-time) 경로를 찾고, sampling 기반은 연속 configuration space에서 표본 채취로 계획한다. decentralized는 전체 경로를 미리 세우지 않고 실행 중 스텝마다 다음 이동을 정한다(PIBT, 시간 창을 더한 winPIBT). kinodynamic은 속도·가속도 한계를 다룬다(이산 계획을 후처리하는 MAPF-POST, 탐색에 직접 넣는 db-CBS). 단일 로봇 navigation 알고리즘은 이 저장소의 범위가 아니며, 자매 저장소 [nav_study](https://github.com/robotics-study/navigation_basic) 에서 다룬다.
+**여러 로봇의 조율(multi-agent motion planning)** 알고리즘만 다룬다. 1차 분류 축은 planner 타입(survey: Bui et al. 2023): search 기반은 모든 agent가 하나의 shared grid 위에서 이산 상태를 열거해 space-time 경로를 찾고, sampling 기반은 연속 configuration space에서 sampling으로 계획한다. decentralized는 전체 경로를 미리 세우지 않고 실행 중 스텝마다 다음 이동을 정한다(PIBT, time window를 더한 winPIBT). kinodynamic은 속도·가속도 한계를 다룬다(이산 계획을 후처리하는 MAPF-POST, 탐색에 직접 넣는 db-CBS). 단일 로봇 navigation 알고리즘은 이 저장소의 범위가 아니며, 자매 저장소 [nav_study](https://github.com/robotics-study/navigation_basic) 에서 다룬다.
 
 | 섹션 (= 코드 디렉토리) | 알고리즘 (⏳ = planned) | 베이스 클래스 |
 |---|---|---|
 | `search` | Prioritized A*, Push and Swap, Push and Rotate, Joint-space A*, CBS, RHCR | `MultiAgentPlanner` |
 | `sampling` | MA-RRT*, sRRT, dRRT, dRRT* | `MultiAgentPlanner` — MA-RRT*는 논문의 자체 이산화(G-RRT*)로, sRRT는 individual policy(BFS tree)가 격자에서 정확히 구성되므로 `DiscreteSpace` 위에서 구현. dRRT는 연속 configuration space용 새 capability `ContinuousSpace`(같은 raster + disc robot) 위에서 구현 |
-| `decentralized` | PIBT, winPIBT | `MultiAgentPlanner` — `DiscreteSpace` 위에서 스텝마다 우선순위 상속으로 다음 칸을 정한다. winPIBT는 시간 창 w를 더한 것으로 w=1이면 PIBT와 같고, 창이 커질수록 prioritized planning에 가까워진다. trace는 planning_started + agent별 path_found(full-horizon) + planning_finished |
-| `kinodynamic` | MAPF-POST, db-CBS | `MultiAgentPlanner` — MAPF-POST는 후처리기로, CBS의 이산 계획을 TPG→STN으로 바꿔 가장 빠른 실행 스케줄을 구한다. db-CBS는 저수준 탐색이 (cell, velocity) 상태 위의 A*다. MAPF-POST의 trace는 planning_started(vmax) + agent별 schedule_found(cells/times — 시각이 스텝을 대신한다) + planning_finished |
+| `decentralized` | PIBT, winPIBT | `MultiAgentPlanner` — `DiscreteSpace` 위에서 스텝마다 priority inheritance로 다음 칸을 정한다. winPIBT는 time window w를 더한 것으로 w=1이면 PIBT와 비슷하고, window가 커질수록 prioritized planning에 가까워진다. trace는 planning_started + agent별 path_found(full-horizon) + planning_finished |
+| `kinodynamic` | MAPF-POST, db-CBS | `MultiAgentPlanner` — MAPF-POST는 후처리기로, CBS의 이산 계획을 TPG→STN으로 바꿔 가장 빠른 실행 스케줄을 구한다. db-CBS는 low-level 탐색이 (cell, velocity) 상태 위의 A*다. MAPF-POST의 trace는 planning_started(vmax) + agent별 schedule_found(cells/times — 시각이 스텝을 대신한다) + planning_finished |
 
-새 알고리즘은 아래 계보 순서에서 자기 위치에 끼워 넣는다. 각 갈래 안에서는 decoupled/priority → coupled → hybrid 순이다.
+새 알고리즘은 아래 계보 순서에서 자기 위치에 끼워 넣는다. 각 섹션 안에서는 decoupled/priority → coupled → hybrid 순이다.
 
-- `search`: Prioritized A*(Erdmann & Lozano-Pérez 1987) → Push and Swap(Luna & Bekris, IJCAI 2011) → Push and Rotate(de Wilde, ter Mors & Witteveen, JAIR 2014) → Joint-space A*(baseline) → CBS(Sharon et al. 2015) → RHCR(Li et al., AAAI-21). 논문의 Push and Swap은 degree 3 이상 정점에서 swap하지만, 이 구현은 빈 2×2 block에서만 swap하므로 폭 1 통로에서 실패할 수 있다. Push and Rotate는 biconnected subgraph + plank 분해와 degree-3 junction의 rotate로 이를 해결한다. 빈 정점이 둘 이상이면 완전하고, 해가 없으면 없다고 보고한다.
+- `search`: Prioritized A*(Erdmann & Lozano-Pérez 1987) → Push and Swap(Luna & Bekris, IJCAI 2011) → Push and Rotate(de Wilde, ter Mors & Witteveen, JAIR 2014) → Joint-space A*(baseline) → CBS(Sharon et al. 2015) → RHCR(Li et al., AAAI-21). 논문의 Push and Swap은 degree 3 이상 vertex에서 swap하지만, 이 구현은 빈 2×2 block에서만 swap하므로 폭 1 통로에서 실패할 수 있다. Push and Rotate는 biconnected subgraph + plank 분해와 degree-3 junction의 rotate로 이를 해결한다. 빈 vertex가 둘 이상이면 complete하고, 해가 없으면 없다고 보고한다.
 - `sampling`: MA-RRT*(Čáp et al. 2013, G-RRT* 이산화로 `DiscreteSpace` 위에서 구현) → sRRT(Wagner, Kang & Choset 2012, individual policy + collision set, `DiscreteSpace`) → dRRT(Solovey, Salzman & Halperin 2016, robot을 disc로 다루는 `ContinuousSpace`) → dRRT*(Shome et al., Autonomous Robots 2020, PRM* connection radius + cost-to-come rewiring + branch-and-bound).
 - `decentralized`: PIBT(Okumura et al., Artificial Intelligence 310, 2022 / IJCAI 2019) → winPIBT(Okumura, Tamura & Défago, IJCAI-20 MAPF workshop, arXiv:1905.10149). pocket01_swap은 PIBT와 winPIBT(w≤2)가 풀고, w=3에서는 실패한다.
-- `kinodynamic`: MAPF-POST(Hönig et al., ICAPS 2016) → db-CBS(Moldagalieva et al., ICRA 2024). MAPF-POST는 공유 셀의 통과 순서를 안전 마커 사이의 precedence로 바꾸고, acyclic STN에서 가장 이른 스케줄을 구한다. agent는 안전 마커로 나눈 각 간선을 등속으로 지난다. 기다려야 하면 셀 위에 멈추지 않고 마커 사이에서 느려진다.
+- `kinodynamic`: MAPF-POST(Hönig et al., ICAPS 2016) → db-CBS(Moldagalieva et al., ICRA 2024). MAPF-POST는 공유 셀의 통과 순서를 safety marker 사이의 precedence로 바꾸고, acyclic STN에서 가장 이른 스케줄을 구한다. agent는 safety marker로 나눈 각 edge를 등속으로 지난다. 기다려야 하면 셀 위에 멈추지 않고 marker 사이에서 느려진다.
 
 모든 알고리즘은 추상 클래스 기반으로 다음 세 가지가 자동으로 성립해야 한다:
 1. **Performance estimate** — 공통 metric(sum_of_costs, makespan, expanded nodes, success)을 benchmark runner가 수집.
@@ -72,7 +72,7 @@ Multi-robot planning 알고리즘 구현체와 demo 모음. 네 갈래(search-ba
 ### 의존 방향 (위반은 리뷰 Critical)
 - `core` 는 stdlib(+ Eigen / numpy)만 의존한다. 알고리즘·맵 모듈을 알지 못한다.
 - `maps` 는 `core` 만 의존한다.
-- 알고리즘 모듈(네 갈래 `search`, `sampling`, `decentralized`, `kinodynamic`)은 `core` 의 추상 인터페이스에만 의존한다. **구체 맵 클래스 직접 참조 금지.**
+- 알고리즘 모듈(네 섹션 `search`, `sampling`, `decentralized`, `kinodynamic`)은 `core` 의 추상 인터페이스에만 의존한다. **구체 맵 클래스 직접 참조 금지.**
 - `tools/viz`, `tools/bench`, `tools/web_export` 는 trace/param/map 포맷(spec)과 `core`/`maps` 로더에만 의존한다. 알고리즘 내부 상태 접근 금지 — 시각화에 필요한 모든 정보는 trace 이벤트로 방출되어야 한다.
 - `demos` 는 최상위 조립 계층: 알고리즘 + maps + configs 를 묶기만 한다. 로직 금지.
 
@@ -101,7 +101,7 @@ Multi-robot planning 알고리즘 구현체와 demo 모음. 네 갈래(search-ba
 
 ### Trace (step-by-step 시각화의 계약)
 - trace 는 JSON Lines 파일. 한 줄이 이벤트 하나이고 `seq` 순서가 내러티브다 — wall-clock 시간은 담지 않는다. 유일한 시간 필드는 space-time 이벤트의 이산 시각 `t`와, timed(kinodynamic) trace가 실어 나르는 `schedule_found`의 도착 시각뿐이다(vmax의 존재 자체가 timed 선언).
-- 이벤트: `planning_started`(algorithm/map/params 스냅샷 + 좌표계 선언 `coords`(`cell` 이산 / `world` 연속 float)와 disc radius, timed trace의 경우 agent별 속도 한계 `vmax`, demo가 방출), `node_expanded`(state = 셀 또는 평면화 joint state `[r0,c0,r1,c1,...]`, agent 필드가 있으면 개별 탐색 노드. world 모드에서는 point가 float 쌍), `roadmap_built`(dRRT만 — agent별 roadmap vertices/edges), `path_found`(agent 필수), `schedule_found`(timed trace만 — wait이 제거된 route `cells`와 retained 위치의 도착 시각 `times`), `conflict_found`(vertex/edge), `constraint_added`, `planning_finished`(success/metrics).
+- 이벤트: `planning_started`(algorithm/map/params 스냅샷 + 좌표계 선언 `coords`(`cell` 이산 / `world` 연속 float)와 disc radius, timed trace의 경우 agent별 속도 한계 `vmax`, demo가 방출), `node_expanded`(state = 셀 또는 flatten한 joint state `[r0,c0,r1,c1,...]`, agent 필드가 있으면 개별 탐색 노드. world 모드에서는 point가 float 쌍), `roadmap_built`(dRRT만 — agent별 roadmap vertices/edges), `path_found`(agent 필수), `schedule_found`(timed trace만 — wait이 제거된 route `cells`와 retained 위치의 도착 시각 `times`), `conflict_found`(vertex/edge), `constraint_added`, `planning_finished`(success/metrics).
 - float 직렬화는 byte-equality가 아니라 **parse 후 수치 equality** 계약 (Python `5.0` vs C++ `5` 는 같은 값).
 - trace 방출은 demo·viz 시 on. hot loop 에서 recorder 가 null 이면 zero-cost 여야 한다.
 - **데모 산출물 형식 (룰)**: 모든 알고리즘의 demo trace 는 `replay.py` 로 (1) 애니메이션 **GIF** (`--gif`, 탐색 진행 + 실행 재생) 와 (2) 탐색 중간 과정 **PNG 스냅샷** 세트 (`--snapshots`, 진행률 균등 분할) 로 렌더링 가능해야 한다. 산출물은 두 언어 데모 각각에 대해 `out/viz/<algo>/py/`, `out/viz/<algo>/cpp/` 아래에 둔다 (`out/` 은 gitignore — 커밋하지 않는다).
@@ -157,7 +157,7 @@ PYTHONPATH=$PWD/python python tools/web_export/export_web_assets.py \
 - **C++**: C++20. 헤더는 `include/mrmp/`, 구현은 `src/` 동일 경로. 네임스페이스 `mrmp::<module>`. 소유권은 `unique_ptr`/값 타입 우선, raw new/delete 금지. 예외는 로드/검증 단계에서만, planning hot path 에서는 사용하지 않는다.
 - **Python**: 전 함수 type hint 필수. `numpy` 기반 좌표 연산. 추상 클래스는 `abc.ABC`. `any`/무타입 dict 전달 금지 — 파라미터는 `ParamSet`, 상태는 `types.py` 의 dataclass 를 쓴다.
 - 좌표계: world 좌표 (x, y) 는 float, grid 인덱스는 (row, col) int — 변환은 맵 클래스만 담당한다. agent index 는 리스트 위치이며 우선순위와 무관하다 (우선순위는 알고리즘 파라미터). 이 구분을 흐리는 코드 금지.
-- 주석은 WHY 만. 알고리즘 수식/휴리스틱 선택 근거는 논문 인용(저자, 연도)으로 남긴다.
+- 주석은 WHY 만. 알고리즘 수식/heuristic 선택 근거는 논문 인용(저자, 연도)으로 남긴다.
 
 ## 문서 사이트 (document/)
 
@@ -172,7 +172,7 @@ React 18 + Vite + TS + Tailwind SPA. 2D 는 Konva, 수식은 KaTeX, 이중언어
 - **증명**: 산문 서술 금지. 가정 → BlockMath 부등식 체인 → 모순/결론의 단계형.
 - **수식 항 설명 필수 (`Terms` 컴포넌트)**: 모든 display 수식(BlockMath) 바로 아래에 `components/math/Terms`로 기호별 설명을 붙인다. **모든 기호를 그 자리에서 정의한다** — 이전 페이지에서 정의한 기호도 다시 적어, 독자가 페이지를 왔다 갔다 하지 않게 한다.
 - **Parameters 섹션 금지** — 웹은 알고리즘 설명이지 코드 문서가 아니다. parameter 개념은 이론 산문에서 다룬다.
-- **Demo**: 라이브 sandbox(`components/panels/Sandbox.tsx`) — 페이지가 모듈 상수 `runLive`(libs/algorithms 의 TS 엔진 = Python 구현의 정확한 미러)와 preset 시나리오를 넘기면, 브라우저에서 직접 실행하고 벽 페인팅·endpoint 드래그·agent 추가마다 재계획한다. 재생은 TracePlayer — 탐색과 실행 두 phase를 하나의 시계(tick)가 관통한다. 탐색 이벤트는 고정 배속으로 압축해 3초에 담고, 이어서 실행 τ가 스텝마다 굴러간다(fractional 모드 world/timed는 시간 단위당 마이크로 스텝이 기본 단위이고, timed만 실행 phase 전체를 고정 창에 압축). 슬라이더 하나가 타임라인 전체를 스크럽하고, ⏮/⏭이 정지 상태에서 한 tick(이벤트 하나·이동 한 칸)씩 직접 밟는다. 배속 버튼 없이 고정. TS 엔진은 `scripts/check-engine-parity.mjs` 에 등록해 python trace 와 필드 단위 parity 를 매 빌드 검증하고, 수출 trace(`<algo>/<scenario>.jsonl.gz`)는 parity 의 기준 자료로만 쓰인다 (페이지는 더 이상 trace 를 읽지 않는다).
+- **Demo**: 라이브 sandbox(`components/panels/Sandbox.tsx`) — 페이지가 모듈 상수 `runLive`(libs/algorithms 의 TS 엔진 = Python 구현의 정확한 미러)와 preset 시나리오를 넘기면, 브라우저에서 직접 실행하고 벽 페인팅·endpoint 드래그·agent 추가마다 다시 계획한다. 재생은 TracePlayer — 탐색과 실행 두 phase를 하나의 시계(tick)가 관통한다. 탐색 이벤트는 고정 배속으로 압축해 3초에 담고, 이어서 실행 τ가 스텝마다 굴러간다(fractional 모드 world/timed는 시간 단위당 마이크로 스텝이 기본 단위이고, timed만 실행 phase 전체를 고정 window에 압축). 슬라이더 하나가 타임라인 전체를 스크럽하고, ⏮/⏭이 정지 상태에서 한 tick(이벤트 하나·이동 한 칸)씩 직접 밟는다. 배속 버튼 없이 고정. TS 엔진은 `scripts/check-engine-parity.mjs` 에 등록해 python trace 와 필드 단위 parity 를 매 빌드 검증하고, 수출 trace(`<algo>/<scenario>.jsonl.gz`)는 parity 의 기준 자료로만 쓰인다 (페이지는 더 이상 trace 를 읽지 않는다).
 - **Implementation**: 실제 저장소 소스를 vite `?raw` 로 embed (사본 금지), python/c++ 탭 토글 + 파일별 GitHub 링크.
 - **References**: 실제 논문 링크(DOI) 필수.
 - **시각 자료 적극 배치**: 페이지·소개마다 Konva figure (CanvasFigure 래핑, 테마 색은 useCanvasColors). agent 색상은 `AGENT_COLORS`, 충돌 색은 `CONFLICT_COLOR` (모두 `libs/trace/timeline.ts` 정의 — replay.py 와 공유). 데이터 표는 가운데 정렬(전역 CSS 처리됨).
@@ -180,6 +180,7 @@ React 18 + Vite + TS + Tailwind SPA. 2D 는 Konva, 수식은 KaTeX, 이중언어
 ### 한국어 작문 규칙
 
 - 기술 용어 과잉 번역 금지: 헤딩·UI 는 Demo / References 처럼 영어 유지. "인터랙티브 데모" 같은 음차 금지.
+- **논문 용어 사용**: 개념·방법·지표·현상·구성 요소의 이름은 인용한 논문이나 교과서의 용어를 그대로 쓴다. 정착된 용어가 없으면 이름을 만들지 말고 문장으로 설명한다. 현업에서 영어로 말하는 용어(space-time, horizon, vertex, sample, replanning, deadlock 등)는 한국어 문장에서도 영어로 쓴다. 상태, 비용, 최적성처럼 정착된 학술 한국어는 그대로 쓴다.
 - **직역 금지**: 한국어는 영어 번역이 아니라 같은 내용을 한국어로 새로 쓴다. 번역투 표현을 자연스러운 표현으로.
 - 한국어 산문에서 em-dash 삽입구("A — B — C") 금지. 문장 분리나 쉼표/괄호로 재구성.
 - **조사는 선행 영어 토큰에 붙인다**: "CBS 는" ❌ → "CBS는" ✅, "frontier 를" ❌ → "frontier를" ✅. 수식 컴포넌트(`<InlineMath/>`) 뒤 조사도 동일.

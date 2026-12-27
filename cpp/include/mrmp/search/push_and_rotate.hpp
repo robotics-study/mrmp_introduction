@@ -24,15 +24,15 @@ namespace mrmp::search {
 // start AND goal (a mismatch means the instance is not solvable at all), and
 // priority relations between subgraphs come from the subgraph tree. Then solve()
 // walks each agent along a static BFS path with generalized push/swap primitives,
-// and ROTATE rotates every rider on a cycle of the walker's still-open trail one
-// step forward when the walker's next step lands on it. With at least two empty
+// and ROTATE moves every agent on a cycle of the moving agent's still-open path q one
+// step forward when the moving agent's next step lands on it. With at least two empty
 // vertices it finds a move sequence whenever one exists and reports failure
 // otherwise — a head-on swap in a width-1 corridor is reported as unsolvable, because
 // no vertex of degree >= 3 exists to host an exchange there. (Algorithm 9
 // move-smoothing is NOT implemented — costs are raw move counts.)
 //
-// Every tie-break is pinned (neighbor order up/down/left/right everywhere,
-// row-major scans for clear_vertex hole candidates and subgraph vertex iteration,
+// Every tie-break is fixed (neighbor order up/down/left/right everywhere,
+// row-major scans for empty-vertex candidates of clear_vertex and subgraph vertex iteration,
 // BFS enqueue order for path and merge BFSes, first-clearable cycle vertex in c
 // order), so Python/C++/TS runs produce byte-identical assignments and traces.
 // Mirrors python/mrmp/search/push_and_rotate.py bit-for-bit; the line numbers in
@@ -73,7 +73,7 @@ class PushAndRotate final : public core::MultiAgentPlanner {
   };
 
   // BFS result over free cells avoiding `blocked`: parent map plus the ENQUEUE
-  // order (== dequeue order) that pins hole-candidate scans and candidate iteration.
+  // order (== dequeue order) that fixes empty-vertex scans and candidate iteration.
   // has() mirrors Python's dict membership; chain walks parents back to start
   // exactly like the Python parent walk.
   struct BfsResult {
@@ -119,7 +119,7 @@ class PushAndRotate final : public core::MultiAgentPlanner {
   bool push(Sim& sim, int r, const core::Cell& v, const std::set<core::Cell>& u_set) const;
 
   // Algorithm 11: bring the adjacent pair (r0, s0) to candidate vertex v — the
-  // closer one leads along a static BFS path (pinned: the path's own start cell is
+  // closer one leads along a static BFS path (fixed: the path's own start cell is
   // skipped), the other follows into each vacated cell.
   bool multipush(Sim& sim, std::vector<Move>* segment, int r0, int s0, const core::Cell& v) const;
 
@@ -136,14 +136,14 @@ class PushAndRotate final : public core::MultiAgentPlanner {
   // successful one replays its segment reversed with r/s roles exchanged.
   bool swap(Sim& sim, int r0, int s0, const std::optional<std::set<core::Cell>>& sub_cells) const;
 
-  // Algorithm 6: move every agent on cycle c one step forward. Phase 1 cascades from
-  // the first empty cycle cell; phase 2 (fully occupied) pushes off + swaps + cascades.
+  // Algorithm 6: move every agent on cycle c one step forward. Phase 1 advances the cycle from
+  // the first empty cycle cell; phase 2 (fully occupied) pushes off + swaps + advances.
   bool rotate(Sim& sim, const std::vector<core::Cell>& c, const std::vector<std::optional<int>>& f,
               const std::vector<std::set<core::Cell>>& s_list) const;
 
-  // The cascade inside rotate: every rider on cycle c (cycle order = c's list order)
-  // fills the empty slot e backwards — exactly n-1 visits, every rider moves once.
-  void cascade(Sim& sim, const std::vector<core::Cell>& c, const core::Cell& e) const;
+  // The step of rotate that moves the agents: every agent on cycle c (cycle order = c's list order)
+  // fills the empty slot e backwards — exactly n-1 visits, every agent moves once.
+  void advance_cycle(Sim& sim, const std::vector<core::Cell>& c, const core::Cell& e) const;
 
   // Algorithm 1: nontrivial biconnected components (Hopcroft-Tarjan DFS, roots and
   // neighbors in fixed order), singleton subgraphs for uncovered degree >= 3 cells
@@ -153,7 +153,7 @@ class PushAndRotate final : public core::MultiAgentPlanner {
                                                    int m) const;
 
   // Algorithm 1's merge test: multi-source BFS seeded from Si's cells row-major (the
-  // FIRST Sj cell dequeued pins the pair and their path); returns the path cells
+  // FIRST Sj cell dequeued determines the pair and their path); returns the path cells
   // when that distance <= m-2, else nullopt.
   std::optional<std::vector<core::Cell>> merge_path(const std::set<core::Cell>& free_cells,
                                                     const std::set<core::Cell>& si,
@@ -161,7 +161,7 @@ class PushAndRotate final : public core::MultiAgentPlanner {
 
   // Algorithm 2: which subgraph confines each agent under assignment X (A or T).
   // Interior vertices assign directly; junctions assign along planks by the paper's
-  // m'/m'' counts. Later assignments overwrite earlier ones (pinned).
+  // m'/m'' counts. Later assignments overwrite earlier ones (fixed).
   std::vector<std::optional<int>> assign_agents(
       const Sim& sim, const std::vector<core::Cell>& x,
       const std::vector<std::set<core::Cell>>& s_list, int m) const;
@@ -198,14 +198,14 @@ class PushAndRotate final : public core::MultiAgentPlanner {
   // Transitive closure of the priority relation; a self-relation means unsolvable.
   static std::set<std::pair<int, int>> closure(std::vector<std::pair<int, int>> rels);
 
-  // Pinned next-agent rule (the paper leaves it open): assigned agents go first —
+  // Fixed next-agent rule (the paper leaves it open): assigned agents go first —
   // candidates are unfinished agents whose subgraph has no ACTIVE predecessor; the
   // lowest index among candidates wins. With none left, the lowest unassigned one.
   static int next_agent(const std::set<int>& unfinished, const std::vector<std::optional<int>>& f,
                         const std::set<std::pair<int, int>>& closure);
 
   // Algorithm 8: walk each agent along a static BFS path with push/swap; rotate
-  // fires when the walker's next step lands on a resolving agent's open trail.
+  // fires when the moving agent's next step lands on a resolving agent's open path q.
   bool solve(Sim& sim, const std::vector<std::set<core::Cell>>& s_list,
              const std::vector<std::optional<int>>& f,
              const std::set<std::pair<int, int>>& closure) const;

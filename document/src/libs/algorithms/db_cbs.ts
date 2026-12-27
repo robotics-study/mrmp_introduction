@@ -4,10 +4,10 @@ import {cellEq, cellLt, manhattan, occupiedAt} from "./cells";
 import {byCostThenSeq, MinHeap} from "./min_heap";
 
 // 브라우저 라이브 데모용 db-CBS. python/mrmp/kinodynamic/db_cbs.py의 정확한 미러 —
-// 상태가 (cell, velocity)인 저수준 A*(정수 속도 격자, 축별 가속 1)와 CBS high level을
-// 같은 정준 순서로 돈다: successor는 (row, col, v_row, v_col) 사전식으로 정렬된 집합,
+// 상태가 (cell, velocity)인 low-level A*(정수 속도 격자, 축별 가속 1)와 CBS high level을
+// 같은 정준 순서로 돈다: successor는 (row, col, v_row, v_col) lexicographic 순서로 정렬된 집합,
 // 힙은 (f, seq)/(cost, seq) lexicographic tie-break, conflict 선택은 가장 이른 스텝의
-// 공재(cell row → col, 그다음 pair i<j — 이 갈래에 edge conflict는 없다), 제약은 부피
+// 공재(cell row → col, 그다음 pair i<j — 이 섹션에 edge conflict는 없다), 제약은 부피
 // (cell,t)에서 Manhattan floor(δ) 이내 금지. [delta_start, delta_end]의 각 δ는 독립적인
 // 새 트리로 풀고, 마지막으로 성공한 해가 답이며 expanded_nodes는 전체를 합산한다.
 // trace가 필드 단위로 일치하는 게 parity 검증의 근거다 (scripts/check-engine-parity.mjs).
@@ -22,7 +22,7 @@ interface CtNode {
     paths: Cell[][];
 }
 
-// 저수준 힙 노드: g == t라 f = t + h, push 순서는 정수 seq — Python heapq의 (f, seq)와
+// low-level 힙 노드: g == t라 f = t + h, push 순서는 정수 seq — Python heapq의 (f, seq)와
 // 동일하게 float 우선, 그다음 생성 순서(유일하므로 페이는 비교된 적 없다).
 interface StateNode {
     f: number;
@@ -99,7 +99,7 @@ export function runDbCbs(
     // 카드를 보이니 관찰 가능한 차이는 없다.
     if (deltaEnd > deltaStart) {
         throw new Error(`param error: db_cbs: delta_end (${deltaEnd}) must not exceed `
-            + `delta_start (${deltaStart}) — the ladder tightens, never loosens`);
+            + `delta_start (${deltaStart}) because delta never increases`);
     }
     for (const v of vmax) {
         if (!Number.isInteger(v) || v < 1) {
@@ -127,20 +127,20 @@ export function runDbCbs(
     const heuristic = (cell: Cell, goal: Cell, vmaxK: number, f: number): number =>
         Math.ceil(Math.max(Math.abs(cell[0] - goal[0]), Math.abs(cell[1] - goal[1])) / (vmaxK + f));
 
-    // 한 합법 전이로 도달 가능한 모든 상태를 정준 사전식 순서(row, col, v_row, v_col)로
+    // 한 합법 전이로 도달 가능한 모든 상태를 정준 lexicographic 순서(row, col, v_row, v_col)로
     // 만든다 — Python의 sorted(set(...))와 동일. 전이 (cell,v) → (x', v')는 어떤 동작 u가
-    // |u−v| ≤ 1(축별), |u| ≤ vmax(축별)를 만족하고 착지가 x'에서 Manhattan f 이내,
-    // 속도가 v'에서 f 이내일 때만 합법. f = 0이면 정확한 이중 적분자로 줄어든다.
+    // |u−v| ≤ 1(축별), |u| ≤ vmax(축별)를 만족하고 다음 셀이 x'에서 Manhattan f 이내,
+    // 속도가 v'에서 f 이내일 때만 합법. f = 0이면 정확한 double integrator로 줄어든다.
     const successors = (cell: Cell, v: Cell, vmaxK: number, f: number): Array<{ cell: Cell; v: Cell }> => {
         const out: Array<{ cell: Cell; v: Cell }> = [];
         for (let ur = Math.max(-vmaxK, v[0] - 1); ur <= Math.min(vmaxK, v[0] + 1); ur++) {
             for (let uc = Math.max(-vmaxK, v[1] - 1); uc <= Math.min(vmaxK, v[1] + 1); uc++) {
-                // 이상적 착지 x+u에서 Manhattan f 이내의 착지 셀(중복 허용 — 아래서 dedup).
+                // x+u에서 Manhattan f 이내의 다음 셀(중복 허용 — 아래서 dedup).
                 for (let dr = -f; dr <= f; dr++) {
                     for (let dc = -(f - Math.abs(dr)); dc <= (f - Math.abs(dr)); dc++) {
                         const land: Cell = [cell[0] + ur + dr, cell[1] + uc + dc];
                         if (!free(land)) continue;
-                        // 착지 상태는 동작에서 f 이내의 모든 속도를 싣는다.
+                        // 다음 상태는 동작에서 f 이내의 모든 속도를 싣는다.
                         for (let vr = Math.max(-vmaxK, ur - f); vr <= Math.min(vmaxK, ur + f); vr++) {
                             for (let vc = Math.max(-vmaxK, uc - f); vc <= Math.min(vmaxK, uc + f); vc++) {
                                 out.push({cell: land, v: [vr, vc]});
@@ -150,7 +150,7 @@ export function runDbCbs(
                 }
             }
         }
-        // sorted(set(...))의 사전식 순서 — 정렬 후 인접 중복을 지운다.
+        // sorted(set(...))의 lexicographic 순서 — 정렬 후 인접 중복을 지운다.
         out.sort((a, b) => a.cell[0] - b.cell[0] || a.cell[1] - b.cell[1] || a.v[0] - b.v[0] || a.v[1] - b.v[1]);
         const uniq: Array<{ cell: Cell; v: Cell }> = [];
         for (const s of out) {
@@ -162,7 +162,7 @@ export function runDbCbs(
     };
 
     // 이동 관계 자체에 대한 flood fill — 도달한 셀에서 축별 거리 reach_r 이내의 모든 통과
-    // 가능 셀이 전이 하나의 착지다. 결과는 집합이라 fill 순서는 무관하지만 FIFO로 고정.
+    // 가능 셀이 전이 하나로 도달하는 셀이다. 결과는 집합이라 fill 순서는 무관하지만 FIFO로 고정.
     const reachable = (start: Cell, reachR: number): Set<string> => {
         const seen = new Set<string>([`${start[0]},${start[1]}`]);
         const queue: Cell[] = [[start[0], start[1]]];
@@ -259,7 +259,7 @@ export function runDbCbs(
     };
 
     // 모든 agent 쌍의 가장 이른 공재(같은 스텝 같은 셀); 동률은 (cell row, col) 그다음
-    // pair i<j. 스텝을 가로지르는 swap은 conflict가 아니다 — 정수 스텝에서 표본되는 점
+    // pair i<j. 스텝을 가로지르는 swap은 conflict가 아니다 — 정수 스텝에서 sample되는 점
     // 로봇들은 서로를 통과한다.
     const firstConflict = (paths: Cell[][]): { cell: Cell; t: number; agents: [number, number] } | null => {
         let horizon = 0;
@@ -270,7 +270,7 @@ export function runDbCbs(
                 for (let j = i + 1; j < paths.length; j++) {
                     const nowI = occupiedAt(paths[i], t), nowJ = occupiedAt(paths[j], t);
                     if (!cellEq(nowI, nowJ)) continue;
-                    // candidates의 min과 동일: (row, col)이 먼저, 그다음 pair 사전식.
+                    // candidates의 min과 동일: (row, col)이 먼저, 그다음 pair lexicographic.
                     if (best === null || cellLt(nowI, best.cell)
                         || (cellEq(nowI, best.cell) && (i < best.i || (i === best.i && j < best.j)))) {
                         best = {cell: [nowI[0], nowI[1]], i, j};
@@ -283,8 +283,8 @@ export function runDbCbs(
     };
 
     // 한 칸 = delta 하나의 새 constraint tree 전체. root 확장은 모든 agent를 제약 없이
-    // index 순서로 — 서브 탐색이 실패하면 이 rung은 죽는다(확장 수는 누적).
-    const rung = (delta: number): { paths: Cell[][] | null; expanded: number } => {
+    // index 순서로 — 서브 탐색이 실패하면 이 δ에서는 해가 없다(확장 수는 누적).
+    const runIteration = (delta: number): { paths: Cell[][] | null; expanded: number } => {
         const f = Math.floor(delta); // 격자 여유: <1이면 정확, >=1이면 그만큼 칸
         let expanded = 0;
         const rootPaths: Cell[][] = [];
@@ -322,7 +322,7 @@ export function runDbCbs(
             });
 
             // 분기: 충돌한 agent마다 자식 하나, pair 순서대로. 각 자식은 자기 agent만 이번
-            // 충돌 부피에서 금지하고 재계획하며, 저수준이 실패한 자식은 죽고 push되지 않는다.
+            // 충돌 부피에서 금지하고 replanning하며, low-level이 실패한 자식은 죽고 push되지 않는다.
             for (const agent of [conflict.agents[0], conflict.agents[1]]) {
                 const childConstraints = node.constraints.map((c) => c.slice());
                 childConstraints[agent].push({cell: [conflict.cell[0], conflict.cell[1]], t: conflict.t});
@@ -346,13 +346,13 @@ export function runDbCbs(
 
     // δ는 줄어들기만 하고 δ마다 새 트리로 푼다. δ가 크면 제약이 막는 범위도 넓어지므로
     // 해가 단조롭게 좋아지지는 않는다. 마지막으로 성공한 해가 답이고 expanded_nodes는
-    // 전체를 합산한다. 모두 실패하면 마지막에 시도한 δ를 지표에 적는다.
-    const ladder = deltaStart === deltaEnd ? [deltaStart] : [deltaStart, deltaEnd];
+    // 전체를 합산한다. 모두 실패하면 마지막에 시도한 δ를 metric에 적는다.
+    const deltas = deltaStart === deltaEnd ? [deltaStart] : [deltaStart, deltaEnd];
     let expanded = 0;
     let solved: Cell[][] | null = null;
     let answeredDelta = 0.0;
-    for (const delta of ladder) {
-        const r = rung(delta);
+    for (const delta of deltas) {
+        const r = runIteration(delta);
         expanded += r.expanded;
         if (r.paths === null) continue;
         solved = r.paths;
@@ -362,7 +362,7 @@ export function runDbCbs(
     if (solved === null) {
         emit({
             event: "planning_finished", success: false,
-            metrics: {delta: ladder[ladder.length - 1], expanded_nodes: expanded, makespan: 0, sum_of_costs: 0},
+            metrics: {delta: deltas[deltas.length - 1], expanded_nodes: expanded, makespan: 0, sum_of_costs: 0},
         });
         return events;
     }

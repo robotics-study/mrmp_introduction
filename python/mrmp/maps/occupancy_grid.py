@@ -132,7 +132,7 @@ class OccupancyGrid2D(MapBase):
         """mu(C_f) = free cell count x resolution^2 — the raster's own free-space
         measure, evaluated left-to-right ((count * res) * res) so every language
         lands on identical bits. The dRRT* radius bound reads this; the disc-
-        inflated region is NOT modeled (eta absorbs that slack)."""
+        inflated region is NOT modeled (eta covers that difference)."""
         return float(int(self._free.sum())) * self._resolution * self._resolution
 
     def _cell_rect(self, row: int, col: int) -> tuple[float, float, float, float]:

@@ -140,7 +140,7 @@ core::MultiPlanResult Cbs::plan(const DiscreteSpace& space,
 
     // Branch: one child per conflicting agent, in pair order. Each child forbids
     // its agent from THIS collision and re-plans only that agent; a child whose
-    // low level fails dies and is never pushed.
+    // low level fails is discarded and never pushed.
     for (const int agent : {pair_ij.first, pair_ij.second}) {
       std::vector<std::vector<Constraint>> child_constraints = node.constraints;
       child_constraints[static_cast<size_t>(agent)].push_back(Constraint{kind, cell, t, to});
@@ -159,8 +159,8 @@ core::MultiPlanResult Cbs::plan(const DiscreteSpace& space,
     }
   }
 
-  // Queue exhausted before the budget: every branch died on its own constraints —
-  // an honest unsolvability verdict. (Budget exhaustion, by contrast, is only "no
+  // Queue exhausted before the budget: every branch failed on its own constraints —
+  // a proof that the instance is unsolvable. (Budget exhaustion, by contrast, is only "no
   // solution found within budget" — see the header doc.)
   if (recorder != nullptr) {
     recorder->planning_finished(false, {{"expanded_nodes", static_cast<double>(expanded)},
@@ -207,7 +207,7 @@ std::pair<std::optional<std::vector<Cell>>, int> Cbs::plan_one(
     ++expanded;
     if (recorder != nullptr)
       recorder->node_expanded(cur.cell, static_cast<double>(cur.t), agent, cur.t);
-    // Goal guard: after arrival the agent occupies `goal` forever, so the pop
+    // Goal test: after arrival the agent occupies `goal` forever, so the pop
     // counts only when NO vertex constraint on goal binds at any t' >= t.
     bool guard = true;
     for (const auto& c : constraints) {

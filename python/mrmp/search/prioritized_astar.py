@@ -10,15 +10,15 @@ Manhattan heuristic, goal tested at pop.
 
 Priority order IS the agent index: agent 0 plans first against the static map
 only; every later agent reserves all earlier paths in space-time. Occupancy is
-stay-at-goal: a finished path keeps occupying its final cell forever, so a later
+stay-at-target: a finished path keeps occupying its final cell forever, so a later
 agent may only enter a cell an earlier path visits *after* it leaves — and may
-never finish on a cell an earlier path will still occupy later (the goal guard).
+never finish on a cell an earlier path will still occupy later (the goal test).
 
 Not optimal (each agent is individually optimal against fixed reservations; the
 joint plan need not be), not complete (an early path can box a later agent in —
-that returns ``success=False``, honestly). The time axis is made finite exactly:
-after every reservation has frozen, only simple static paths matter, so states
-beyond ``frozen + |reachable cells|`` cannot belong to any minimal feasible plan.
+that returns ``success=False``). The time axis is made finite exactly:
+once every earlier agent has reached its goal, only simple static paths matter, so states
+beyond ``last_step + |reachable cells|`` cannot belong to any minimal feasible plan.
 
 Determinism contract: neighbor order is the map's fixed up/down/left/right/wait
 order and equal-f ties pop in push order, so C++/Python/TS runs produce identical
@@ -77,7 +77,7 @@ class PrioritizedAStar(MultiAgentPlanner):
             if path is None:
                 # A later agent boxed in by earlier paths fails the whole plan.
                 # The trace keeps every expansion and the earlier agents'
-                # path_found events; metrics report the failure honestly (0 cost).
+                # path_found events; metrics report the failure (0 cost).
                 if recorder is not None:
                     recorder.planning_finished(
                         False,
@@ -119,13 +119,13 @@ class PrioritizedAStar(MultiAgentPlanner):
         no relaxation is needed. A move into ``succ`` at step t+1 is legal only if
         no earlier path occupies succ at t+1 (vertex conflict) nor swaps it with
         the current cell across that step (edge/swap conflict). Popping the goal
-        is not enough: under stay-at-goal semantics the finished agent occupies
+        is not enough: under stay-at-target semantics the finished agent occupies
         its goal forever, so the pop is accepted only when no earlier path visits
         the goal at any step >= t.
 
         Finiteness: a plain flood fill decides static unreachability up front; for
         reachable goals every feasible plan has an equivalent one of length <=
-        frozen + |reachable| (after time `frozen` all reservations are parked, so
+        last_step + |reachable| (after time `last_step` every earlier agent is at its goal, so
         any feasible suffix simplifies to a simple static path), and states past
         that horizon cannot matter — A* pops by f before ever reaching it on the
         success path.
@@ -139,8 +139,8 @@ class PrioritizedAStar(MultiAgentPlanner):
         reachable = _reachable(space, start)
         if goal not in reachable:
             return None, 0
-        frozen = max((len(p) - 1 for p in planned), default=0)
-        horizon = frozen + len(reachable)
+        last_step = max((len(p) - 1 for p in planned), default=0)
+        horizon = last_step + len(reachable)
 
         counter = itertools.count()  # stable FIFO tie-break among equal f
         h0 = space.heuristic(start, goal)

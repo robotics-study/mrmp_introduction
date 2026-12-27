@@ -13,7 +13,7 @@ import cppHeader from "../../../../../cpp/include/mrmp/search/push_and_rotate.hp
 import cppImpl from "../../../../../cpp/src/search/push_and_rotate.cpp?raw";
 
 // 라이브 sandbox의 엔진 — 모듈 상수여야 identity가 안정적이라 SandboxScene이 map/agents 변경에만
-// 재실행한다. 이 planner는 파라미터가 없다 (파라미터 무 dependence가 논문의 판매 포인트다).
+// 재실행한다. 이 planner는 파라미터가 없다.
 const runLive = (map: GridMap, tasks: Array<[Cell, Cell]>): TraceEvent[] =>
     runPushAndRotate(map, tasks, {})
 
@@ -47,8 +47,7 @@ const PushAndRotate = () => {
                 en={<p>
                     Push and Swap was presented as complete, but it can fail on instances that have a solution. Push
                     and Rotate (de Wilde, ter Mors and Witteveen, 2014) fixes this. With at least two empty cells it
-                    finds a sequence of moves whenever one exists, and reports failure when none does. It is a{" "}
-                    <strong>decision procedure</strong> for this class of problems. Before moving anyone it analyzes
+                    finds a sequence of moves whenever one exists, and reports failure when none does. Before moving anyone it analyzes
                     the map. The free graph is split into subgraphs in which agents can trade places, joined by
                     planks. If an agent's start and goal belong to different subgraphs, the instance is unsolvable.
                     Between subgraphs a priority order is derived. The swap needs only a vertex of degree 3 with two
@@ -56,19 +55,18 @@ const PushAndRotate = () => {
                     <strong>rotate</strong> moves all of them one step forward.
                 </p>}
                 ko={<p>
-                    Push and Swap은 완전한 알고리즘으로 발표되었지만, 해가 있는 instance에서 실패하는 경우가 있다. Push
+                    Push and Swap은 complete한 알고리즘으로 발표되었지만, 해가 있는 instance에서 실패하는 경우가 있다. Push
                     and Rotate(de Wilde, ter Mors, Witteveen, 2014)는 이를 보완했다. 빈 셀이 둘 이상이면, 해가 있을 때
-                    반드시 이동 순서를 찾고 없으면 실패를 보고한다. 즉 이 범위의 문제에 대한{" "}
-                    <strong>판정 절차(decision procedure)</strong>다. 이 알고리즘은 agent를 움직이기 전에 맵의 구조부터
-                    분석한다. 자유 그래프를 agent끼리 자리를 바꿀 수 있는 subgraph로 나누고, 그 사이를 잇는 부분을
+                    반드시 이동 순서를 찾고 없으면 실패를 보고한다. 이 알고리즘은 agent를 움직이기 전에 맵의 구조부터
+                    분석한다. free 셀 그래프를 agent끼리 자리를 바꿀 수 있는 subgraph로 나누고, 그 사이를 잇는 부분을
                     plank로 본다. 어떤 agent의 start와 goal이 서로 다른 subgraph에 속하면 풀 수 없는 instance다. subgraph
-                    사이에는 처리할 순서를 정한다. swap에는 degree 3 이상인 정점과, 비울 수 있는 이웃 둘만 있으면 된다.
-                    swap으로 밀려난 agent들이 서로를 기다리며 사이클을 이루면 <strong>rotate</strong>로 모두 한 칸씩
+                    사이에는 처리할 순서를 정한다. swap에는 degree 3 이상인 vertex와, 비울 수 있는 이웃 둘만 있으면 된다.
+                    swap으로 밀려난 agent들이 서로를 기다리며 cycle을 이루면 <strong>rotate</strong>로 모두 한 칸씩
                     전진시킨다.
                 </p>}
             />
 
-            <h2>{t("From Push and Swap to Push and Rotate", "Push and Swap에서 Push and Rotate로")}</h2>
+            <h2>{t("Subgraph Decomposition and the Rotate Operation", "Subgraph 분해와 rotate 연산")}</h2>
             <T
                 en={<>
                     <p>
@@ -89,8 +87,8 @@ const PushAndRotate = () => {
                         goes first. If these relations form a cycle, the implementation reports failure. Second, the
                         swap is more general. It needs two free neighbors of a junction vertex, and Algorithm 12 of
                         the paper clears them in four stages, covering cases that Push and Swap had left out. Third,
-                        there is a new operation. The cells the agents have walked are kept in a trail. If the next
-                        step lands on a cell already in the trail, the trail contains a cycle, and{" "}
+                        there is a new operation. The cells the agents have walked are kept in a path q. If the next
+                        step enters a cell already on that path, the path contains a cycle, and{" "}
                         <strong>rotate</strong> moves every agent on it one cell forward.
                     </p>
                     <p>
@@ -104,20 +102,20 @@ const PushAndRotate = () => {
                     <p>
                         기본 틀은 이전 페이지와 같다. agent를 한 대씩 처리하고, 각자 goal까지의 BFS 최단 경로를 따라가며,
                         막고 있는 agent는 도달할 수 있는 빈 셀 쪽으로 밀어낸다. swap 뒤에는 다른 agent를 모두 제자리로
-                        돌려보낸다. 새로 추가된 것은 전처리다. 먼저 자유 그래프를 <strong>subgraph</strong>로 분해한다.
-                        nontrivial biconnected component와, 거기에 속하지 않는 degree 3 이상의 정점이 각각 subgraph가 된다.
+                        돌려보낸다. 새로 추가된 것은 전처리다. 먼저 free 셀 그래프를 <strong>subgraph</strong>로 분해한다.
+                        nontrivial biconnected component와, 거기에 속하지 않는 degree 3 이상의 vertex가 각각 subgraph가 된다.
                         두 subgraph 사이의 거리가 <InlineMath math="m-2"/> 이하이면 하나로 합친다. <InlineMath math="m"/>은
                         빈 셀의 수이고, 이 조건은 Kornhauser(1984)에서 온 것이다. 그다음 모든 agent를 start 기준으로 한 번,
-                        goal 기준으로 한 번 subgraph에 배정한다. 두 배정이 다르면 풀 수 없는 instance이므로 아무도
+                        goal 기준으로 한 번 subgraph에 할당한다. 두 assignment가 다르면 풀 수 없는 instance이므로 아무도
                         움직이지 않고 끝낸다.
                     </p>
                     <p>
                         달라지는 점은 세 가지다. 첫째, 우선순위를 정하는 기준이 생긴다. 어떤 agent가 goal에 멈추면서 다른
                         subgraph의 agent들을 막게 된다면, 막히는 쪽 subgraph를 먼저 처리한다. 이 관계가 순환하면 구현은
-                        실패를 보고한다. 둘째, swap이 더 일반적이다. junction 정점의 빈 이웃 둘만 있으면 되고, 논문의
+                        실패를 보고한다. 둘째, swap이 더 일반적이다. junction vertex의 빈 이웃 둘만 있으면 되고, 논문의
                         알고리즘 12가 Push and Swap에서 빠졌던 경우까지 포함해 네 단계로 이웃을 비운다. 셋째, 새 연산이
-                        있다. agent들이 지나온 셀을 trail로 기록해 두는데, 다음 스텝이 이미 trail에 있는 셀이면 trail에
-                        사이클이 생긴 것이다. 이때 <strong>rotate</strong>가 그 사이클 위의 모든 agent를 한 칸씩
+                        있다. agent들이 지나온 셀을 경로 q로 기록해 두는데, 다음 스텝이 이미 q에 있는 셀이면 q에
+                        cycle이 생긴 것이다. 이때 <strong>rotate</strong>가 그 cycle 위의 모든 agent를 한 칸씩
                         전진시킨다.
                     </p>
                     <p>
@@ -134,8 +132,8 @@ const PushAndRotate = () => {
                     <ul>
                         <li>
                             <strong>Complete with at least two empty cells.</strong> By Theorem 1 of the paper, the
-                            algorithm finds a solution whenever one exists and returns failure otherwise. The failure
-                            verdict therefore means that the instance is unsolvable. The head-on exchange in the
+                            algorithm finds a solution whenever one exists and returns failure otherwise. A failure
+                            result therefore means that the instance is unsolvable. The head-on exchange in the
                             corridor is an example. On <code>tee01</code>, which has a junction, the same exchange is
                             solved.
                         </li>
@@ -158,8 +156,8 @@ const PushAndRotate = () => {
                 ko={<>
                     <ul>
                         <li>
-                            <strong>빈 셀이 둘 이상이면 완전하다.</strong> 논문의 정리 1에 따르면 이 알고리즘은 해가 있으면
-                            반드시 찾고, 없으면 실패를 반환한다. 따라서 실패는 풀 수 없는 instance라는 판정이다. 통로의
+                            <strong>빈 셀이 둘 이상이면 complete하다.</strong> 논문의 정리 1에 따르면 이 알고리즘은 해가 있으면
+                            반드시 찾고, 없으면 실패를 반환한다. 따라서 실패는 instance를 풀 수 없다는 뜻이다. 통로의
                             정면 맞교환이 그런 예다. junction이 있는 <code>tee01</code>에서는 같은 맞교환을 풀 수 있다.
                         </li>
                         <li>
@@ -172,7 +170,7 @@ const PushAndRotate = () => {
                             문제에 Push and Swap 구현은 47을 쓴다.
                         </li>
                         <li>
-                            <strong>비용:</strong> 분해, 배정, 우선순위 계산, 이동 단계 모두 다항 시간이다. Push and Swap과
+                            <strong>비용:</strong> 분해, assignment, 우선순위 계산, 이동 단계 모두 다항 시간이다. Push and Swap과
                             마찬가지로 탐색 frontier가 없으므로, <code>expanded_nodes</code>는 경로 탐색과 clear_vertex에서
                             BFS가 dequeue한 횟수를 센다.
                         </li>
@@ -194,22 +192,22 @@ const PushAndRotate = () => {
                         ["A", <>Current assignment, an injective map from agent index to cell. Each move appends the new assignment to the solution path</>],
                         ["T", <>Goal assignment, also injective</>],
                         ["m", <>Number of empty cells. Two subgraphs are merged when their distance is ≤ m − 2</>],
-                        ["q", <>Trail of cells the agents have walked. It is unwound after an agent reaches its goal, and finished agents that were displaced are returned to their goals then</>],
+                        ["q", <>Path of the resolving agents: the cells the agents have walked. It is unwound after an agent reaches its goal, and finished agents that were displaced are returned to their goals then</>],
                     ]}/>
                 </>}
                 ko={<>
                     <p>
                         전처리는 instance마다 한 번, solve 루프는 agent마다 돈다. push는 agent를 전진시키고, swap은
-                        junction에서 두 agent를 맞바꾸고, rotate는 사이클 위의 agent들을 전진시킨다. 세 연산 모두
-                        clear_vertex를 쓴다. 빈 셀까지의 경로를 따라 agent들을 한 칸씩 옮겨 지정한 정점을 비우는
+                        junction에서 두 agent를 맞바꾸고, rotate는 cycle 위의 agent들을 전진시킨다. 세 연산 모두
+                        clear_vertex를 쓴다. 빈 셀까지의 경로를 따라 agent들을 한 칸씩 옮겨 지정한 vertex를 비우는
                         연산이다.
                     </p>
                     <BlockMath math="A \in V^{n} \text{ injective}, \qquad T_k \text{ fixed goals}, \qquad m = |V| - n \text{ 빈 셀 수}"/>
                     <Terms items={[
-                        ["A", <>현재 배정. agent index에서 셀로 가는 단사 함수. 이동할 때마다 새 배정이 해 경로에 추가된다</>],
-                        ["T", <>goal 배정. 역시 단사다</>],
+                        ["A", <>현재 assignment. agent index에서 셀로 가는 injective 함수. 이동할 때마다 새 assignment가 해 경로에 추가된다</>],
+                        ["T", <>goal assignment. 역시 injective하다</>],
                         ["m", <>빈 셀의 수. 두 subgraph의 거리가 m − 2 이하이면 합친다</>],
-                        ["q", <>agent들이 지나온 셀을 기록한 trail. agent가 goal에 도착하면 뒤에서부터 풀면서, 밀려나 있던 끝난 agent를 goal로 돌려보낸다</>],
+                        ["q", <>resolving agent의 경로. agent들이 지나온 셀을 기록한다. agent가 goal에 도착하면 뒤에서부터 풀면서, 밀려나 있던 끝난 agent를 goal로 돌려보낸다</>],
                     ]}/>
                 </>}
             />
@@ -228,7 +226,7 @@ for each unfinished r (by subgraph priority, then lowest index):         # Alg 8
         v ← next cell of p
         if v ∈ q: ROTATE(cycle of q)       # every agent on it steps forward     # Alg 6
         else if not PUSH(r, v): SWAP(r, occupant(v))   # exchange at a junction   # Alg 4/5
-        append v to the trail q
+        append v to the path q
     r is finished; unwind q: send displaced finished agents home; if such a
     goal is occupied, its occupant becomes the next r
 PUSH(r, v): if v is occupied, clear_vertex(v) without moving finished agents;
@@ -257,7 +255,7 @@ SWAP(r, s): candidates = degree ≥ 3 vertices of r's subgraph in BFS-dequeue or
                         finished agent. On a graph that is a single cycle (a polygon) the path also avoids the cells of
                         finished agents. On other graphs the path may run through them, and swap or rotate deals with
                         them.</li>
-                    <li>The trail <InlineMath math="q"/> records the walked cells. If the next step lands on a cell in q,
+                    <li>The path <InlineMath math="q"/> records the walked cells. If the next step lands on a cell in q,
                         ROTATE advances the agents on that cycle. If the cycle has an empty cell, the agents
                         shift one after another starting there. If it is full, one agent is pushed off the cycle,
                         swapped with the one behind it, and the push is undone after the shift.</li>
@@ -265,36 +263,36 @@ SWAP(r, s): candidates = degree ≥ 3 vertices of r's subgraph in BFS-dequeue or
                         and frees two of its neighbors in four stages (Algorithm 12). A corridor has no such vertex.</li>
                     <li>The moves made while trying a swap candidate are recorded. If the candidate fails they are
                         undone. If it succeeds they are replayed in reverse with the two agents' roles exchanged. The
-                        move-smoothing step of the paper (Algorithm 9) is not implemented, so the reported costs are raw
-                        move counts.</li>
+                        move-smoothing step of the paper (Algorithm 9) is not implemented, so the reported costs are move
+                        counts without smoothing.</li>
                 </ol>}
                 ko={<ol>
-                    <li>자유 그래프를 한 번 분해한다. 사이클을 포함하는 nontrivial biconnected component와, 거기에 속하지
-                        않는 degree ≥ 3 정점이 subgraph가 된다. 거리가 <InlineMath math="m-2"/> 이하인 subgraph끼리는
+                    <li>free 셀 그래프를 한 번 분해한다. cycle을 포함하는 nontrivial biconnected component와, 거기에 속하지
+                        않는 degree ≥ 3 vertex가 subgraph가 된다. 거리가 <InlineMath math="m-2"/> 이하인 subgraph끼리는
                         합친다. 그 거리라면 사이를 건너가며 agent를 맞바꿀 수 있기 때문이다.</li>
-                    <li>모든 agent를 start와 goal 기준으로 각각 subgraph에 배정한다. 두 결과가 다르면 풀 수 없다. agent는
+                    <li>모든 agent를 start와 goal 기준으로 각각 subgraph에 할당한다. 두 결과가 다르면 풀 수 없다. agent는
                         자기 subgraph와 거기에 붙은 plank를 벗어날 수 없기 때문이다.</li>
                     <li>우선순위 관계는 goal의 위치에서 나온다. <InlineMath math="S_j"/>에 속한 agent의 goal이{" "}
-                        <InlineMath math="S_i"/>의 plank 위나 plank가 시작되는 정점에 있어서, 거기 멈추면{" "}
-                        <InlineMath math="S_i"/>의 agent들이 갇히게 되는 경우 <InlineMath math="S_i"/>를 먼저 처리한다. 구현은
-                        이 관계의 추이 폐포를 구하고, 자기 자신보다 앞서야 하는 subgraph가 생기면 실패를 보고한다.</li>
-                    <li>agent를 한 대씩 움직인다. subgraph에 배정된 agent가 먼저이고, 앞서 처리할 subgraph가 남지 않은
-                        것들 중 index가 가장 작은 agent를 고른다. 배정되지 않은 agent는 마지막이다. push는 끝난 agent를
-                        움직이지 않는다. 그래프가 사이클 하나로만 된 polygon이면 경로도 끝난 agent의 셀을 피한다. 그 밖의
+                        <InlineMath math="S_i"/>의 plank 위나 plank가 시작되는 vertex에 있어서, 거기 멈추면{" "}
+                        <InlineMath math="S_i"/>의 agent들이 지나갈 수 없게 되는 경우 <InlineMath math="S_i"/>를 먼저 처리한다. 구현은
+                        이 관계의 transitive closure를 구하고, 자기 자신보다 앞서야 하는 subgraph가 생기면 실패를 보고한다.</li>
+                    <li>agent를 한 대씩 움직인다. subgraph에 할당된 agent가 먼저이고, 앞서 처리할 subgraph가 남지 않은
+                        것들 중 index가 가장 작은 agent를 고른다. 할당되지 않은 agent는 마지막이다. push는 끝난 agent를
+                        움직이지 않는다. 그래프가 cycle 하나로만 된 polygon이면 경로도 끝난 agent의 셀을 피한다. 그 밖의
                         그래프에서는 경로가 그 셀을 지날 수 있고, 이때는 swap이나 rotate로 처리한다.</li>
-                    <li>trail <InlineMath math="q"/>에는 지나온 셀이 기록된다. 다음 스텝이 q에 있는 셀이면 ROTATE가 그
-                        사이클의 agent들을 전진시킨다. 사이클에 빈 셀이 있으면 거기서부터 차례로 한 칸씩 옮긴다. 가득
-                        차 있으면 agent 하나를 사이클 밖으로 밀어내고 바로 뒤의 agent와 swap한 다음, 나머지를 옮기고 밀어낸
+                    <li>경로 <InlineMath math="q"/>에는 지나온 셀이 기록된다. 다음 스텝이 q에 있는 셀이면 ROTATE가 그
+                        cycle의 agent들을 전진시킨다. cycle에 빈 셀이 있으면 거기서부터 차례로 한 칸씩 옮긴다. 가득
+                        차 있으면 agent 하나를 cycle 밖으로 밀어내고 바로 뒤의 agent와 swap한 다음, 나머지를 옮기고 밀어낸
                         이동을 되돌린다.</li>
                     <li>PUSH는 Push and Swap과 같은 방식으로 늘어선 agent들을 한 칸씩 민다. SWAP은 두 agent를 degree ≥ 3
-                        정점으로 옮기고, 그 이웃 둘을 네 단계로 비운다(알고리즘 12). 통로에는 그런 정점이 없다.</li>
+                        vertex로 옮기고, 그 이웃 둘을 네 단계로 비운다(알고리즘 12). 통로에는 그런 vertex가 없다.</li>
                     <li>swap 후보를 시도하는 동안의 이동은 기록해 둔다. 실패하면 모두 되돌리고, 성공하면 두 agent의 역할을
                         바꿔 역순으로 실행한다. 논문의 알고리즘 9(불필요한 이동 제거)는 구현하지 않았으므로, 표시되는 비용은
                         줄이지 않은 이동 수다.</li>
                 </ol>}
             />
 
-            <h2>{t("What It Guarantees, What It Cannot", "보장하는 것, 못 하는 것")}</h2>
+            <h2>{t("Guarantees and Limitations", "보장과 한계")}</h2>
             <T
                 en={<p>
                     With at least two empty cells, both answers are reliable: a returned plan is valid, and a failure
@@ -303,11 +301,11 @@ SWAP(r, s): candidates = degree ≥ 3 vertices of r's subgraph in BFS-dequeue or
                 </p>}
                 ko={<p>
                     빈 셀이 둘 이상이면 두 답을 모두 믿을 수 있다. 반환된 계획은 유효하고, 실패는 계획이 없다는 뜻이다.
-                    joint 공간을 탐색하지 않고 원래 그래프 위에서 계산해 얻는 결과다. 아래에서 배정 검사의 근거와 통로를 풀
+                    joint 공간을 탐색하지 않고 원래 그래프 위에서 계산해 얻는 결과다. 아래에서 assignment 검사의 근거와 통로를 풀
                     수 없는 이유를 설명한다.
                 </p>}
             />
-            <Proof title={t("Why the merge distance is m − 2 and the assignment check is valid", "병합 거리가 m − 2인 이유와 배정 검사의 근거")}>
+            <Proof title={t("Why the merge distance is m − 2 and the assignment check is valid", "병합 거리가 m − 2인 이유와 assignment 검사의 근거")}>
                 <T
                     en={<>
                         <p>
@@ -331,18 +329,18 @@ SWAP(r, s): candidates = degree ≥ 3 vertices of r's subgraph in BFS-dequeue or
                     </>}
                     ko={<>
                         <p>
-                            두 subgraph가 isthmus, 즉 degree 2인 정점의 사슬로 이어져 있다고 하자. Kornhauser(1984)는 빈 셀이{" "}
+                            두 subgraph가 isthmus, 즉 degree 2인 vertex의 chain으로 이어져 있다고 하자. Kornhauser(1984)는 빈 셀이{" "}
                             <InlineMath math="m"/>개일 때 <InlineMath math="m-2"/>보다 긴 isthmus로 떨어진 agent끼리는 맞바꿀 수
                             없음을 보였다. 거리가 그 이하인 subgraph는 하나로 합칠 수 있다. 논문은 이렇게 합친 subgraph에
                             대해 두 가지를 증명한다:
                         </p>
                         <ul>
-                            <li>subgraph에 배정된 agent는 그 subgraph와 plank 안에서만 움직일 수 있다.</li>
-                            <li>같은 subgraph에 배정된 인접한 두 agent는 항상 swap할 수 있다(명제 3). 따라서 agent는 그
-                                subgraph와 plank의 모든 정점에 도달할 수 있다.</li>
+                            <li>subgraph에 할당된 agent는 그 subgraph와 plank 안에서만 움직일 수 있다.</li>
+                            <li>같은 subgraph에 할당된 인접한 두 agent는 항상 swap할 수 있다(명제 3). 따라서 agent는 그
+                                subgraph와 plank의 모든 vertex에 도달할 수 있다.</li>
                         </ul>
                         <p>
-                            첫 번째 사실에 따라 start와 goal의 배정이 다른 agent는 goal에 도달할 수 없다. 그러므로 두 배정을
+                            첫 번째 사실에 따라 start와 goal의 assignment가 다른 agent는 goal에 도달할 수 없다. 그러므로 두 assignment를
                             비교하는 <InlineMath math="f \neq f'"/> 검사가 풀 수 있는 instance를 탈락시키는 일은 없다. 두 번째
                             사실에 따라 한 subgraph 안에서 필요한 swap은 항상 성공한다.
                         </p>
@@ -356,15 +354,15 @@ SWAP(r, s): candidates = degree ≥ 3 vertices of r's subgraph in BFS-dequeue or
                         subgraphs. Every agent is unassigned, both for its start and for its goal. The assignment check
                         therefore passes and solve starts. Agent 0 walks up to agent 1, which stands at the dead end and
                         cannot be pushed. A swap is impossible too, because an unassigned agent has no swap vertex, and
-                        the planner returns <InlineMath math="\text{success} = \text{false}"/>. The verdict is correct:
+                        the planner returns <InlineMath math="\text{success} = \text{false}"/>. This result is correct:
                         two agents in a line can never change their order.
                     </p>}
                     ko={<p>
-                        폭 1 통로에는 사이클도 없고 degree ≥ 3 정점도 없으므로 분해해도 subgraph가 나오지 않는다. 모든
-                        agent는 start 기준으로도 goal 기준으로도 배정되지 않은 상태다. 그래서 배정 검사는 통과하고 solve가
-                        시작된다. agent 0은 agent 1 앞까지 가지만, agent 1은 막다른 끝에 있어 밀리지 않는다. 배정되지 않은
-                        agent에게는 swap할 정점도 없으므로 planner는 <InlineMath math="\text{success} = \text{false}"/>를
-                        반환한다. 이 판정은 옳다. 한 줄로 선 두 agent는 순서를 바꿀 수 없다.
+                        폭 1 통로에는 cycle도 없고 degree ≥ 3 vertex도 없으므로 분해해도 subgraph가 나오지 않는다. 모든
+                        agent는 start 기준으로도 goal 기준으로도 할당되지 않은 상태다. 그래서 assignment 검사는 통과하고 solve가
+                        시작된다. agent 0은 agent 1 앞까지 가지만, agent 1은 막다른 끝에 있어 밀리지 않는다. 할당되지 않은
+                        agent에게는 swap할 vertex도 없으므로 planner는 <InlineMath math="\text{success} = \text{false}"/>를
+                        반환한다. 이 결과는 옳다. 한 줄로 선 두 agent는 순서를 바꿀 수 없다.
                     </p>}
                 />
             </Proof>
@@ -390,7 +388,7 @@ SWAP(r, s): candidates = degree ≥ 3 vertices of r's subgraph in BFS-dequeue or
                     <code>tee01_head_on</code>은 그 통로에 셀 하나를 더한 맵이다. 두 agent가 갈림길로 이동해 자리를 바꾸고 8 +
                     8 = 16 이동으로 끝난다. <code>pocket01_swap</code>은 6 + 6 = 12 이동이고, Push and Swap은 14였다.{" "}
                     <code>pocket01_rotate</code>에는 pocket이 붙은 통로에 agent가 셋 있다. swap을 거치고 나면 agent 0과 2가
-                    서로의 goal인 (1,3)과 (1,2)에 서서 길이 2짜리 사이클을 이루고, rotate가 이를 해소한다. 전체 35 이동으로,
+                    서로의 goal인 (1,3)과 (1,2)에 서서 길이 2짜리 cycle을 이루고, rotate가 이를 해소한다. 전체 35 이동으로,
                     Push and Swap 구현의 47보다 적다. <code>open01_cross</code>에서는 간섭이 없어 둘 다 최단 비용을
                     유지한다(16 + 17). <code>maze01_two</code>는 최적 66에 대해 72를 쓴다.
                 </p>}

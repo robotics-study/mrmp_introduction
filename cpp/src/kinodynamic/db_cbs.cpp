@@ -18,7 +18,7 @@ using core::DiscreteSpace;
 namespace {
 
 // Manhattan distance on the lattice — the constraint volume's gauge and the
-// landing test's gauge, always per-axis-summed.
+// next-cell test's gauge, always per-axis-summed.
 int manhattan(const Cell& a, const Cell& b) { return std::abs(a.row - b.row) + std::abs(a.col - b.col); }
 
 // Low-level heap node: f = t + h with g == t, plus the push counter for a stable
@@ -47,13 +47,13 @@ core::MultiPlanResult DbCbs::plan(const DiscreteSpace& space,
   const double delta_start = params_.get_float("delta_start");
   const double delta_end = params_.get_float("delta_end");
   const int max_ct = params_.get_int("max_ct_expansions");
-  // The ladder only tightens — a widening bound is not what the paper's loop does (it
+  // Delta only decreases — an increasing bound is not what the paper's loop does (it
   // reduces the discontinuity each iteration, never grows it). Each parameter alone
   // validates fine; only plan() can see the pair.
   if (delta_end > delta_start) {
     throw std::runtime_error("param error: db_cbs: delta_end (" + std::to_string(delta_end) +
                              ") must not exceed delta_start (" + std::to_string(delta_start) +
-                             ") — the ladder tightens, never loosens");
+                             ") because delta never increases");
   }
   // The velocity lattice only quantizes integers.
   for (const auto& task : tasks) {
@@ -69,26 +69,26 @@ core::MultiPlanResult DbCbs::plan(const DiscreteSpace& space,
   std::set<Cell> free_cells;
   for (const Cell& c : space.cells()) free_cells.insert(c);
 
-  std::vector<double> ladder{delta_start};
-  if (delta_end != delta_start) ladder.push_back(delta_end);
+  std::vector<double> deltas{delta_start};
+  if (delta_end != delta_start) deltas.push_back(delta_end);
   int expanded = 0;
   std::optional<std::vector<std::vector<Cell>>> solved;
   double answered_delta = 0.0;
-  for (const double delta : ladder) {
-    auto [paths, n] = rung(free_cells, tasks, delta, max_ct, recorder);
+  for (const double delta : deltas) {
+    auto [paths, n] = run_iteration(free_cells, tasks, delta, max_ct, recorder);
     expanded += n;
-    // This rung died (verdict or budget). Looser rungs are not easier (a looser bound
+    // No solution at this delta. A larger delta is not easier (a looser bound
     // widens the constraint volume too), so this stops nothing — the answer stays
-    // whatever an earlier rung solved, and a ladder with no survivor is a failure.
+    // whatever an earlier iteration found; no solution at any delta is a failure.
     if (!paths.has_value()) continue;
     solved = std::move(paths);
     answered_delta = delta;
   }
 
   if (!solved.has_value()) {
-    // A failure names the delta of the tightest rung attempted.
+    // A failure reports the smallest delta attempted.
     if (recorder != nullptr) {
-      recorder->planning_finished(false, {{"delta", ladder.back()},
+      recorder->planning_finished(false, {{"delta", deltas.back()},
                                           {"expanded_nodes", static_cast<double>(expanded)},
                                           {"makespan", 0.0},
                                           {"sum_of_costs", 0.0}});
@@ -120,15 +120,15 @@ core::MultiPlanResult DbCbs::plan(const DiscreteSpace& space,
   return result;
 }
 
-std::pair<std::optional<std::vector<std::vector<core::Cell>>>, int> DbCbs::rung(
+std::pair<std::optional<std::vector<std::vector<core::Cell>>>, int> DbCbs::run_iteration(
     const std::set<Cell>& free, const std::vector<core::AgentTask>& tasks, double delta,
     int max_ct, core::TraceRecorder* recorder) {
-  const int f = static_cast<int>(std::floor(delta));  // lattice slack: <1 -> exact, >=1 that many cells
+  const int f = static_cast<int>(std::floor(delta));  // lattice discontinuity: <1 -> exact, >=1 that many cells
   int expanded = 0;
 
   // Root expansion (the first of the budget): every agent planned unconstrained, in
   // index order. If an unconstrained sub-search fails the goal is statically
-  // unreachable — no constraint set can ever help, so this rung dies.
+  // unreachable — no constraint set can ever help, so this iteration has no solution.
   std::vector<std::vector<Cell>> root_paths;
   for (size_t k = 0; k < tasks.size(); ++k) {
     auto [path, n] = plan_one(free, tasks[k], {}, f, static_cast<int>(k), recorder);
@@ -183,7 +183,7 @@ std::pair<std::optional<std::vector<std::vector<core::Cell>>>, int> DbCbs::rung(
 
     // Branch: one child per conflicting agent, in pair order. Each child forbids its
     // agent from THIS collision volume and re-plans only that agent; a child whose low
-    // level fails dies and is never pushed.
+    // level fails is discarded and never pushed.
     for (const int agent : {pair_ij.first, pair_ij.second}) {
       std::vector<std::vector<Constraint>> child_constraints = node.constraints;
       child_constraints[static_cast<size_t>(agent)].push_back(Constraint{cell, t});
@@ -245,7 +245,7 @@ std::pair<std::optional<std::vector<core::Cell>>, int> DbCbs::plan_one(
     ++expanded;
     if (recorder != nullptr)
       recorder->node_expanded(cur.cell, static_cast<double>(cur.t), agent, cur.t);
-    // Goal guard: after arrival the agent occupies `goal` forever, so the pop counts
+    // Goal test: after arrival the agent occupies `goal` forever, so the pop counts
     // only when NO constraint binds the goal cell at any t' >= t.
     bool guard = true;
     for (const auto& c : constraints) {
@@ -313,12 +313,12 @@ std::set<std::pair<core::Cell, core::Cell>> DbCbs::successors(const std::set<Cel
   std::set<std::pair<Cell, Cell>> out;
   for (int ur = std::max(-vmax, v.row - 1); ur <= std::min(vmax, v.row + 1); ++ur) {
     for (int uc = std::max(-vmax, v.col - 1); uc <= std::min(vmax, v.col + 1); ++uc) {
-      // Landing cells within Manhattan f of the ideal landing x+u.
+      // Next cells within Manhattan f of the ideal next cell x+u.
       for (int dr = -f; dr <= f; ++dr) {
         for (int dc = -(f - std::abs(dr)); dc <= (f - std::abs(dr)); ++dc) {
           const Cell land{cell.row + ur + dr, cell.col + uc + dc};
           if (!free.count(land)) continue;
-          // Landing states carry any velocity within f of the action.
+          // Next states carry any velocity within f of the action.
           for (int vr = std::max(-vmax, ur - f); vr <= std::min(vmax, ur + f); ++vr) {
             for (int vc = std::max(-vmax, uc - f); vc <= std::min(vmax, uc + f); ++vc) {
               out.insert({land, Cell{vr, vc}});
@@ -333,7 +333,7 @@ std::set<std::pair<core::Cell, core::Cell>> DbCbs::successors(const std::set<Cel
 
 std::set<Cell> DbCbs::reachable(const std::set<Cell>& free, const Cell& start, int reach_r) {
   // Flood fill over the move relation itself: from a reached cell every passable cell
-  // within PER-AXIS distance reach_r = vmax + floor(delta) is one transition's landing
+  // within PER-AXIS distance reach_r = vmax + floor(delta) is one transition
   // away. At floor 0 and vmax 1 that is exactly the 8-neighborhood; wider bounds hop
   // cells (and walls — sampled point robots only ever ARE at sampled endpoints,
   // overflying is legal by construction). The result is a set: flood order never

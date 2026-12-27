@@ -52,7 +52,7 @@ core::MultiPlanResult MaRrtStar::plan(const DiscreteSpace& space,
   const int seed = params_.get_int("seed");
   const double gamma = params_.get_float("gamma");
   const double p_goal_prob = params_.get_float("goal_sampling_probability");
-  const double c_max = static_cast<double>(params_.get_int("greedy_cost_budget"));
+  const double c_max = static_cast<double>(params_.get_int("c_max"));
   const int max_iterations = params_.get_int("max_iterations");
 
   State goals, start;
@@ -63,8 +63,8 @@ core::MultiPlanResult MaRrtStar::plan(const DiscreteSpace& space,
   const size_t k = tasks.size();
 
   // Two agents sharing a cell at t=0 is an unsolvable instance — no
-  // conflict-free joint trajectory can ever separate them (the same honest
-  // verdict the coupled searchers give).
+  // conflict-free joint trajectory can ever separate them (the same
+  // result the joint-space searches give).
   for (size_t i = 0; i < k; ++i) {
     for (size_t j = i + 1; j < k; ++j) {
       if (start[i] == start[j]) {
@@ -297,9 +297,9 @@ core::MultiPlanResult MaRrtStar::plan(const DiscreteSpace& space,
 
   // --- result -----------------------------------------------------------
   if (!goal_found) {
-    // Budget exhausted before the goal tuple ever became a vertex. An honest
+    // Budget exhausted before the goal tuple ever became a vertex. A
     // "no solution found within budget" — MA-RRT* is only probabilistically
-    // complete; this is not a verdict on the instance.
+    // complete; this does not prove the instance unsolvable.
     if (recorder != nullptr) {
       recorder->planning_finished(false, {{"expanded_nodes", static_cast<double>(states.size())},
                                           {"makespan", 0.0},

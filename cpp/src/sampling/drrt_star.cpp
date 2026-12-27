@@ -98,9 +98,9 @@ core::ContinuousPlanResult DrrtStar::plan(const core::ContinuousSpace& space,
     goals.push_back(task.goal);
   }
 
-  // Instance verdicts (not budget): a disc overlapping an obstacle cell at its
+  // Unsolvable instances (not budget exhaustion): a disc overlapping an obstacle cell at its
   // start or goal; two starts overlapping; two goals overlapping. A start that
-  // overlaps ANOTHER robot's goal is NOT a verdict — i can vacate.
+  // overlaps ANOTHER robot's goal does NOT prove unsolvability — i can vacate.
   auto fail = [&](int expanded, core::TraceRecorder* rec) {
     if (rec != nullptr) {
       rec->planning_finished(false, {{"expanded_nodes", static_cast<double>(expanded)},
@@ -450,7 +450,7 @@ core::ContinuousPlanResult DrrtStar::plan(const core::ContinuousSpace& space,
   // per-agent arc lengths, recomputed from the traced paths in fixed order. (c
   // (goal node) drove the search with the same quantities grouped edge-first;
   // float associativity makes the two groupings differ in low bits — both are
-  // pinned, neither is "more true" than the other.)
+  // fixed, neither is "more true" than the other.)
   std::vector<double> lengths;
   for (const auto& path : best_paths) {
     double length = 0.0;

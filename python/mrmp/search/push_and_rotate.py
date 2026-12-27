@@ -6,8 +6,9 @@ biconnected components plus singleton junctions, merged while join vertices sit 
 m−2 of each other (the paper's Kornhauser-style feasibility condition) — agents are assigned to
 subgraphs by start AND goal (a mismatch means the instance is not solvable at all), and priority
 relations between subgraphs come from the subgraph tree. Then solve() walks each agent along a
-static BFS path with generalized push/swap primitives, and ROTATE rotates every rider on a cycle
-of the walker's still-open trail one step forward when the walker's next step lands on it.
+static BFS path with generalized push/swap primitives, and ROTATE moves every agent on a cycle
+of the moving agent's still-open path q one step forward when the moving agent's next step lands on
+it.
 
 Completeness here means DECISION procedure (the paper's Theorem 1): with at least two empty
 vertices the algorithm finds a move sequence whenever one exists and reports failure otherwise —
@@ -29,15 +30,15 @@ raw move counts):
   agent belongs to Sj; the relation is transitively closed, and a self-relation means unsolvable.
 - Alg 8 solve: agents are walked one at a time (assigned first by priority closure, lowest index
   among candidates; unassigned agents last). Finished agents' cells block path BFS only on polygon
-  graphs (line 5). Push never moves a finished agent: their cells block its search for a hole. When
-  a finished agent is in the way, swap or rotate displaces it and the unwind phase walks it back.
-  When the walker's next step lands on the still-open trail q of a resolving agent, rotate fires
-  instead of push/swap.
+  graphs (line 5). Push never moves a finished agent: their cells block its search for an empty
+  vertex. When a finished agent is in the way, swap or rotate displaces it and the unwind phase
+  walks it back. When the moving agent's next step lands on the still-open path q of a resolving
+  agent, rotate fires instead of push/swap.
 
-Every tie-break is pinned (neighbor order up/down/left/right everywhere, row-major scans for
-clear_vertex hole candidates and subgraph vertex iteration, BFS enqueue order for path and merge
-BFSes, first clearable cycle vertex in c-order), so Python/C++/TS runs produce byte-identical
-assignments and traces.
+Every tie-break is fixed (neighbor order up/down/left/right everywhere, row-major scans for
+empty-vertex candidates of clear_vertex and subgraph vertex iteration, BFS enqueue order for path
+and merge BFSes, first clearable cycle vertex in c-order), so Python/C++/TS runs produce
+byte-identical assignments and traces.
 """
 
 from __future__ import annotations
@@ -120,7 +121,7 @@ class PushAndRotate(MultiAgentPlanner):
         goals = [t.goal for t in tasks]
         # The paper's assignment is injective by definition (unique starts AND unique targets) and
         # every involved cell must be passable. A violating input is not an instance of this
-        # problem — report it honestly, no plan.
+        # problem — report it with no plan.
         if (
             len(set(starts)) < len(starts)
             or len(set(goals)) < len(goals)
@@ -164,7 +165,7 @@ class PushAndRotate(MultiAgentPlanner):
         )
 
     def _fail(self, recorder: TraceRecorder | None, expanded: int) -> MultiPlanResult:
-        """Honest failure (the prioritized branch's convention): no paths, 0 cost. BFS expansions
+        """Failure (the prioritized branch's convention): no paths, 0 cost. BFS expansions
         counted up to the failure are still reported."""
         if recorder is not None:
             recorder.planning_finished(
@@ -223,7 +224,7 @@ class PushAndRotate(MultiAgentPlanner):
         occupant first so every target cell is already empty when its mover steps."""
         for u in sorted(sim.free):  # row-major over all free cells
             if _occupant(sim, u) is not None:
-                continue  # only unoccupied vertices are scanned as hole candidates
+                continue  # only unoccupied vertices are scanned as candidates
             par = self._bfs_parent(sim, u, frozenset(U))
             if v not in par:
                 continue
@@ -248,7 +249,7 @@ class PushAndRotate(MultiAgentPlanner):
     def _push(self, sim: _Sim, r: int, v: Cell, U: frozenset[Cell]) -> bool:
         """Walk r one step onto v. If v is occupied, clear_vertex first (its blocked set is the
         finished agents' cells plus r's own cell, so finished agents are never pushed); if no
-        hole reaches v, push fails."""
+        empty vertex reaches v, push fails."""
         if _occupant(sim, v) is not None:
             u2 = frozenset(set(U) | {sim.A[r]})
             if not self._clear_vertex(sim, None, v, u2):
@@ -260,7 +261,7 @@ class PushAndRotate(MultiAgentPlanner):
 
     def _multipush(self, sim: _Sim, segment: list[Move], r0: int, s0: int, v: Cell) -> bool:
         """Bring the adjacent pair (r0, s0) to the candidate vertex v: the closer one leads along a
-        static BFS path, the other follows into each vacated cell. The pinned reading skips p[0]
+        static BFS path, the other follows into each vacated cell. The fixed reading skips p[0]
         (the leader's own start — clearing it literally would push the leader off its own start
         cell); a path through the follower's own cell fails the candidate exactly like Push and
         Swap's rule."""
@@ -273,7 +274,7 @@ class PushAndRotate(MultiAgentPlanner):
             r, s, p = s0, r0, ps
         else:
             return False
-        for x in p[1:]:  # pinned: skip the start cell
+        for x in p[1:]:  # fixed: skip the start cell
             vr, vs = sim.A[r], sim.A[s]
             if _occupant(sim, x) is not None:
                 if not self._clear_vertex(sim, segment, x, frozenset({vr, vs})):
@@ -369,7 +370,7 @@ class PushAndRotate(MultiAgentPlanner):
             n2 = [n for n in neigh(v) if n != vp and n not in e_set]
             if not n2:
                 return False
-            n = n2[0]  # pinned: fixed-order first ("any vertex")
+            n = n2[0]  # fixed: fixed-order first ("any vertex")
             t = _occupant(sim, n)
             assert t is not None
             _move(sim, segment, t, v)     # line 34 (through v ...)
@@ -411,7 +412,7 @@ class PushAndRotate(MultiAgentPlanner):
         included) back home."""
         if sub_cells is None:
             return False
-        par = self._bfs_parent(sim, sim.A[r0])  # pinned candidate order: BFS dequeue from A(r)
+        par = self._bfs_parent(sim, sim.A[r0])  # fixed candidate order: BFS dequeue from A(r)
         cands = [x for x in par.keys() if x in sub_cells and len(_nbrs(sim.free, x)) >= 3]
         for v in cands:
             before = list(sim.A)
@@ -440,12 +441,12 @@ class PushAndRotate(MultiAgentPlanner):
 
     # --- Algorithm 6: rotate -------------------------------------------------------------------
 
-    def _cascade(self, sim: _Sim, c: list[Cell], e: Cell) -> None:
-        """Move EVERY rider on cycle c one step forward (cycle order = c's list order, the wrap edge
-        closing it). The empty slot e is filled by the rider on its predecessor, whose old cell is
+    def _advance_cycle(self, sim: _Sim, c: list[Cell], e: Cell) -> None:
+        """Move EVERY agent on cycle c one step forward (cycle order = c's list order, the wrap edge
+        closing it). The empty slot e is filled by the agent on its predecessor, whose old cell is
         filled in turn, propagating backwards — exactly n-1 visits (every cycle cell except e
-        itself), so every rider moves EXACTLY once; visiting c[j]=e itself would move the first
-        moved rider a second time, which is why the loop stops at n-1."""
+        itself), so every agent moves EXACTLY once; visiting c[j]=e itself would move the first
+        moved agent a second time, which is why the loop stops at n-1."""
         n = len(c)
         j = c.index(e)
         for k in range(1, n):
@@ -462,15 +463,15 @@ class PushAndRotate(MultiAgentPlanner):
         s_list: list[frozenset[Cell]],
     ) -> bool:
         """Move every agent on cycle c one step forward. Phase 1 (lines 1-4): an empty cell exists —
-        cascade from it. Phase 2 (lines 5-16, fully occupied): push the rider at the first clearable
-        cycle vertex off the cycle, step its predecessor up onto the vacated slot, SWAP the pair
-        (the rotate borrows swap's junction machinery), cascade from the new empty cell, then replay
-        the push-off reversed with roles exchanged — walking the pushed-off rider back onto the
-        vacated slot and completing the rotation."""
+        advance the cycle from it. Phase 2 (lines 5-16, fully occupied): push the agent at the
+        first clearable cycle vertex off the cycle, step its predecessor up onto the vacated slot,
+        SWAP the pair (the rotate borrows swap's junction machinery), advance the cycle from the
+        new empty cell, then replay the push-off reversed with roles exchanged — walking the
+        pushed-off agent back onto the vacated slot and completing the rotation."""
         # Phase 1: first empty cycle vertex in c order.
         for v in c:
             if _occupant(sim, v) is None:
-                self._cascade(sim, c, v)
+                self._advance_cycle(sim, c, v)
                 return True
         # Phase 2: first clearable cycle vertex in c order.
         n = len(c)
@@ -495,8 +496,8 @@ class PushAndRotate(MultiAgentPlanner):
             except AssertionError:
                 ok = False
             if not ok:
-                return False  # honest failure propagates out of solve
-            self._cascade(sim, c, vp)  # line 14: everyone forward starting at the new empty cell
+                return False  # failure propagates out of solve
+            self._advance_cycle(sim, c, vp)  # line 14: everyone forward from the new empty cell
             for agent, frm, to in reversed(seg):  # line 15: replay reversed with roles exchanged
                 who = rp_ if agent == r else (r if agent == rp_ else agent)
                 assert sim.A[who] == to, "rotate replay does not land"
@@ -513,7 +514,7 @@ class PushAndRotate(MultiAgentPlanner):
         f: list[int | None],
         closure: set[tuple[int, int]],
     ) -> bool:
-        """Alg 8 verbatim. F = finished agents; q = the trail of resolving cells; r = the agent
+        """Alg 8 verbatim. F = finished agents; q = the path of resolving agents; r = the agent
         being walked (None between walks). is_polygon gates whether finished agents' cells block
         r's path BFS."""
         free = sim.free
@@ -534,7 +535,7 @@ class PushAndRotate(MultiAgentPlanner):
                 while sim.A[r] != sim.T[r]:  # line 14
                     v = p[p.index(sim.A[r]) + 1]  # line 15 (A(r) is on p, never at its end here)
                     if v in q:  # line 16 — cycle of resolving agents detected
-                        c = q[q.index(v):]  # get_cycle pinned: first occurrence to the end
+                        c = q[q.index(v):]  # get_cycle fixed: first occurrence to the end
                         q = q[: q.index(v)]
                         if not self._rotate(sim, c, f, s_list):
                             return False
@@ -546,7 +547,7 @@ class PushAndRotate(MultiAgentPlanner):
                             cells = s_list[fr] if fr is not None else None
                             if not self._swap(sim, r, occ, cells):  # line 22
                                 return False
-                    q.append(v)  # line 23 (UNCONDITIONAL — pinned)
+                    q.append(v)  # line 23 (UNCONDITIONAL — fixed)
             except AssertionError:
                 return False
             F.add(r)  # line 24
@@ -573,7 +574,7 @@ class PushAndRotate(MultiAgentPlanner):
         """Alg 1: nontrivial biconnected components (Hopcroft-Tarjan DFS, roots row-major, neighbors
         fixed order), singleton subgraphs for uncovered degree >= 3 cells in row-major order, then
         the merge loop over pairs by index order (the first pair whose set distance <= m-2 merges;
-        the path is pinned by a multi-source BFS seeded from Si's cells row-major)."""
+        the path is fixed by a multi-source BFS seeded from Si's cells row-major)."""
         comps: list[frozenset[Cell]] = []
         disc: dict[Cell, int] = {}
         low: dict[Cell, int] = {}
@@ -625,7 +626,7 @@ class PushAndRotate(MultiAgentPlanner):
             if len(_nbrs(free, v)) >= 3 and v not in covered:
                 comps.append(frozenset({v}))
         changed = True
-        while changed:  # merge loop (Alg 1 lines 3-5), pinned scan order + restart
+        while changed:  # merge loop (Alg 1 lines 3-5), fixed scan order + restart
             changed = False
             for i in range(len(comps)):
                 merged_found = None
@@ -639,7 +640,7 @@ class PushAndRotate(MultiAgentPlanner):
                     merged = frozenset(set(comps[i]) | set(comps[j]) | set(path_cells))
                     comps = comps[:i] + [merged] + comps[i + 1 : j] + comps[j + 1 :]
                     changed = True
-                    break  # restart the scan from the top (pinned)
+                    break  # restart the scan from the top (fixed)
         return comps
 
 
@@ -647,8 +648,8 @@ def _merge_path(
     free: frozenset[Cell], si: frozenset[Cell], sj: frozenset[Cell], m: int
 ) -> list[Cell] | None:
     """Alg 1 merge test: multi-source BFS seeded from Si's cells in row-major order (fixed neighbor
-    order); the FIRST Sj cell dequeued pins the pair and their path. Returns the path cells when
-    that distance <= m-2, else None."""
+    order); the FIRST Sj cell dequeued determines the pair and their path. Returns the path cells
+    when that distance <= m-2, else None."""
     par: dict[Cell, Cell | None] = {}
     depth: dict[Cell, int] = {}
     q: deque[Cell] = deque()
@@ -660,7 +661,7 @@ def _merge_path(
     while q:
         c = q.popleft()
         d = depth[c]
-        if c in sj:  # first Sj cell in BFS order — the pinned pair, decide now
+        if c in sj:  # first Sj cell in BFS order — the fixed pair, decide now
             if d <= m - 2:
                 path: list[Cell] = []
                 cur: Cell | None = c
@@ -681,7 +682,7 @@ def _assign_agents(
     sim: _Sim, x: list[Cell], s_list: list[frozenset[Cell]], m: int
 ) -> list[int | None]:
     """Alg 2: which subgraph confines each agent under assignment X (A or T). Later assignments
-    overwrite earlier ones (pinned)."""
+    overwrite earlier ones (fixed)."""
     f: list[int | None] = [None] * len(x)
 
     def x_inv(c: Cell) -> int | None:
@@ -846,7 +847,7 @@ def _closure(rels: list[tuple[int, int]]) -> set[tuple[int, int]]:
 def _next_agent(
     unfinished: set[int], f: list[int | None], closure: set[tuple[int, int]]
 ) -> int:
-    """Pinned next-agent rule (the paper leaves it open): assigned agents go first — candidates are
+    """Fixed next-agent rule (the paper leaves it open): assigned agents go first — candidates are
     unfinished agents whose subgraph has no ACTIVE predecessor (active = subgraphs with unfinished
     members; transitive closure of <); lowest index among candidates wins. With no assigned
     unfinished agent left, the lowest-index unassigned one goes."""
@@ -859,6 +860,6 @@ def _next_agent(
             preds = [a for (a, b) in closure if a != b and b == si and a in active]
             if not preds:
                 cands.append(i)
-        return min(cands)  # pinned lowest index
+        return min(cands)  # fixed lowest index
     unassigned = [i for i in sorted(unfinished) if f[i] is None]
     return min(unassigned)

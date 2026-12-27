@@ -1,5 +1,5 @@
 // Joint-space A*: joint-optimal costs on every solvable scenario (including the
-// head-on corridor swap prioritized honestly fails), duplicate-start failure,
+// head-on corridor swap prioritized fails), duplicate-start failure,
 // and the trace shape of joint-state expansion (no agent/t fields). Mirrors
 // python/tests/test_joint_astar.py case for case.
 
@@ -22,7 +22,7 @@ using namespace mrmp;
 
 namespace {
 
-// Stay-at-goal occupancy of a finished path (same rule as the planner).
+// Stay-at-target occupancy of a finished path (same rule as the planner).
 core::Cell occ(const std::vector<core::Cell>& p, int t) {
   return static_cast<size_t>(t) < p.size() ? p[static_cast<size_t>(t)] : p.back();
 }
@@ -131,7 +131,7 @@ TEST(JointAStar, Open01CrossBothGoStraight) {
   EXPECT_EQ(makespan, 17);
 }
 
-TEST(JointAStar, Open01SwapDetoursAroundTheMovingWall) {
+TEST(JointAStar, Open01SwapDetoursAroundTheOtherAgent) {
   // Head-on swap on row 10: parity rules out cost 15, so the detour costs
   // exactly 16 and the sum 30 is the joint optimum (prioritized hit it too —
   // here that is a theorem, not luck).
@@ -147,7 +147,7 @@ TEST(JointAStar, Open01SwapDetoursAroundTheMovingWall) {
 
 TEST(JointAStar, HeadOnCorridorSwapIsUnsolvable) {
   // One-wide corridor, agents swapping ends: no wait or detour exists anywhere,
-  // so the complete search exhausts its state space and honestly reports
+  // so the complete search exhausts its state space and reports
   // failure — this is exactly where prioritized's incompleteness was a limit.
   auto grid = test::make_grid({"#####", ".....", "#####"});
   std::vector<core::AgentTask> tasks{{core::Cell{1, 0}, core::Cell{1, 4}},
@@ -160,7 +160,7 @@ TEST(JointAStar, HeadOnCorridorSwapIsUnsolvable) {
 TEST(JointAStar, PocketYieldMakesTheSwapSolvable) {
   // Same head-on swap with one pocket cell at (1,4): solvable, and the joint
   // optimum equals what prioritized achieved by priority luck — agent 0 keeps
-  // its straight path (cost 6), agent 1 ducks through the pocket (cost 9).
+  // its straight path (cost 6), agent 1 moves through the pocket (cost 9).
   auto grid = test::make_grid({"#######", "####.##", ".......", "#######"});
   std::vector<core::AgentTask> tasks{{core::Cell{2, 0}, core::Cell{2, 6}},
                                      {core::Cell{2, 6}, core::Cell{2, 0}}};
@@ -172,10 +172,10 @@ TEST(JointAStar, PocketYieldMakesTheSwapSolvable) {
   EXPECT_EQ(cost_of(r.paths[1]), 9);
 }
 
-TEST(JointAStar, ParkedGoalBlocksTheOnlyLane) {
+TEST(JointAStar, AgentAtItsGoalBlocksTheOnlyCorridor) {
   // Agent 0's goal is the corridor cell agent 1 must pass through to reach its
-  // own goal. Stay-at-goal semantics are shared across both planners: once
-  // agent 0 parks there forever, no joint plan exists — the complete search
+  // own goal. Stay-at-target semantics are shared across both planners: once
+  // agent 0 stays there forever, no joint plan exists — the complete search
   // exhausts and says so (after actually searching, unlike the duplicate start).
   auto grid = test::make_grid({"#####", ".....", "#####" });
   std::vector<core::AgentTask> tasks{{core::Cell{1, 0}, core::Cell{1, 2}},

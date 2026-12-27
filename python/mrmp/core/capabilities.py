@@ -68,7 +68,7 @@ class ContinuousSpace(Protocol):
     planner samples its configurations uniformly from. `area()` is mu(C_f), the
     free-space MEASURE the asymptotic-optimality radius bound reads: free cell
     count x resolution^2 — the raster's own measure (the disc-inflated region is
-    deliberately NOT modeled; the algorithm's eta constant absorbs that slack).
+    deliberately NOT modeled; the algorithm's eta constant covers that difference).
     """
 
     def extent(self) -> tuple[float, float, float, float]:

@@ -25,7 +25,7 @@ params:
     description: >-
       MINSTD Lehmer PRNG state (s ← 16807·s mod 2³¹−1). Fixed so every language
       engine replays byte-identical sample streams; the seed is part of a run's
-      identity, not a tuning knob.
+      identity, not a tuned parameter.
   - name: goal_sampling_probability
     type: float
     default: 0.5
@@ -46,4 +46,4 @@ params:
       what turns an unproven guarantee into a run that ends. Generous on purpose:
       sparse scenarios converge in tens of expansions, and the headroom is what
       dense sandbox play (more agents, dragged endpoints) gets to spend before
-      the honest "no solution found within budget" verdict.
+      the "no solution found within budget" result.

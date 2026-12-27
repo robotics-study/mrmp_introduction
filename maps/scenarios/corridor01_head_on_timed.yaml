@@ -1,6 +1,6 @@
 # corridor01_head_on의 timed판: 폭 1 통로의 정면 swap은 이산 단계에서 이미 풀리지
-# 않는다. MAPF-POST는 새 계획을 만들지 않으므로, 내부의 CBS가 예산(256)을 다 쓰고
-# 실패하면 그대로 실패로 보고한다. expanded_nodes를 포함한 지표는 모두 0이다.
+# 않는다. MAPF-POST는 새 계획을 만들지 않으므로, 내부의 CBS가 budget(256)을 다 쓰고
+# 실패하면 그대로 실패로 보고한다. expanded_nodes를 포함한 metric은 모두 0이다.
 # db-CBS는 이동이 엇갈리는 것을 충돌로 보지 않아 이 시나리오를 푼다.
 map: ../grid/corridor01.yaml   # scenario 파일 기준 상대 경로
 agents:                        # agent 순서 = agent index (우선순위와 무관, 표시 순서)

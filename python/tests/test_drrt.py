@@ -1,9 +1,9 @@
 """dRRT: seeded determinism (the PRNG stream — roadmap samples first, joint samples
 after — is part of the algorithm's identity), valid collision-free joint paths on
-both disc scenarios, and the two FAILURE verdicts dRRT gives — an instant instance
-verdict (a start/goal disc overlapping an obstacle cell, or two discs overlapping at
-BOTH starts or BOTH goals: no valid initial/final configuration exists at all), and an
-honest budget failure that is NOT a verdict (the roadmap's individual component
+both disc scenarios, and the two failure cases of dRRT — an immediate
+failure (a start/goal disc overlapping an obstacle cell, or two discs overlapping at
+BOTH starts or BOTH goals: no valid initial/final configuration exists at all), and a
+budget failure that does NOT prove unsolvability (the roadmap's individual component
 never reaches the goal vertex; more samples might change that, so dRRT can only
 say "no solution found within budget").
 
@@ -104,10 +104,10 @@ def test_open01_swap_discs_solves_with_valid_joint_paths() -> None:
     assert_joint_valid(result.paths, [t.radius for t in tasks], grid)
 
 
-def test_goal_on_obstacle_fails_immediately_as_an_instance_verdict() -> None:
+def test_goal_on_obstacle_fails_before_sampling() -> None:
     # A goal whose disc overlaps an obstacle cell admits no valid configuration —
-    # a verdict on the instance itself at zero expansions (unlike budget
-    # exhaustion, which is never a verdict).
+    # a proof of unsolvability at zero expansions (unlike budget
+    # exhaustion, which never proves unsolvability).
     planner = Drrt(config("drrt"))
     grid = grid_from(["#."])
     tasks = [ContinuousTask(start=(1.5, 0.5), goal=(0.5, 0.5), radius=0.4)]
@@ -119,7 +119,7 @@ def test_goal_on_obstacle_fails_immediately_as_an_instance_verdict() -> None:
 
 def test_overlapping_start_discs_fail_immediately() -> None:
     # Two start discs overlapping each other: no valid initial configuration
-    # exists at all — the same kind of instance verdict, still zero expansions.
+    # exists at all — the same kind of proof that the instance is unsolvable, still zero expansions.
     planner = Drrt(config("drrt"))
     grid = grid_from(["#.#"])
     tasks = [
@@ -132,14 +132,14 @@ def test_overlapping_start_discs_fail_immediately() -> None:
 
 
 def test_overlapping_goal_discs_fail_immediately() -> None:
-    # The mirror verdict: two GOAL discs overlapping each other. Every plan must
+    # The symmetric case: two GOAL discs overlapping each other. Every plan must
     # hold both discs at their goals simultaneously, so no valid final
-    # configuration exists — an instance verdict at zero expansions, not a budget
-    # failure that depends on the seed. (A start overlapping the OTHER robot's
-    # goal is deliberately NOT a verdict: i can vacate before j arrives.)
+    # configuration exists — a proof that the instance is unsolvable at zero expansions, not a
+    # budget failure that depends on the seed. (A start overlapping the OTHER robot's
+    # goal deliberately does not count as unsolvable: i can vacate before j arrives.)
     planner = Drrt(config("drrt"))
     grid = grid_from(["#.", "#.", "#."])
-    # Starts sit 1.0 apart (>= r_i + r_j = 0.8 — no start verdict fires), every
+    # Starts sit 1.0 apart (>= r_i + r_j = 0.8 — the start check passes), every
     # point is free (x = 1.5 keeps every disc clear of the obstacle column), and
     # only the two GOALS overlap: |0.9 - 0.4| = 0.5 < 0.8.
     tasks = [
@@ -151,11 +151,11 @@ def test_overlapping_goal_discs_fail_immediately() -> None:
     assert result.stats.expanded_nodes == 0
 
 
-def test_unreachable_goal_is_a_budget_failure_not_a_verdict(tmp_path) -> None:
+def test_unreachable_goal_exhausts_the_budget(tmp_path) -> None:
     # The wall separates start from goal for the single agent — but free_point
-    # holds at both endpoints, so this is NOT an instance verdict: every roadmap
+    # holds at both endpoints, so this is NOT a proof that the instance is unsolvable: every roadmap
     # edge crossing the wall is segment_blocked, the tree grows on the start's
-    # side and CONNECT_TO_TARGET never reaches vertex 1. Honest "no solution
+    # side and CONNECT_TO_TARGET never reaches vertex 1. "No solution
     # found within budget" — with a grown tree (expanded_nodes > 0).
     planner = Drrt(_with_params(tmp_path, samples_per_robot=8, max_rounds=2))
     grid = grid_from(["#.#.#"])
