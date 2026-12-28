@@ -631,8 +631,10 @@ const closure = (rels: Array<[number, number]>): Set<string> => {
 };
 
 // 고정된 next-agent 규칙(논문은 이걸 비워뒀다): 할당된 agent가 먼저 — 후보는 unfinished이고
-// subgraph에 ACTIVE predecessor(활성 = unfinished 구성원이 있는 subgraph)가 없는 agent들, 그중
-// index 최소. 할당된 unfinished가 없으면 index 최소의 미assignment agent.
+// subgraph에 ACTIVE predecessor(활성 = unfinished 구성원이 있는 subgraph)가 없는 agent들이다.
+// 끝난 agent가 있는 subgraph는 그 agent가 모두 끝날 때까지 이어서 처리한다. goal에 멈춘 agent가 다른
+// subgraph를 빈 vertex에서 끊어 놓을 수 있고, 그 subgraph의 agent는 swap으로 지나갈 수 없기 때문이다.
+// 동률이면 index 최소. 할당된 unfinished가 없으면 index 최소의 미assignment agent.
 const nextAgent = (unfinished: number[], f: (number | null)[], closureSet: Set<string>): number => {
     const assignedUnfinished = unfinished.filter((i) => f[i] !== null);
     if (assignedUnfinished.length > 0) {
@@ -648,7 +650,9 @@ const nextAgent = (unfinished: number[], f: (number | null)[], closureSet: Set<s
             }
             if (!hasPred) cands.push(i);
         }
-        return Math.min(...cands);  // 고정: 가장 낮은 index
+        const started = new Set(f.filter((s, i) => s !== null && !unfinished.includes(i)));
+        // cands는 오름차순이라 처음 찾은 것이 가장 낮은 index다.
+        return cands.find((i) => started.has(f[i])) ?? cands[0];
     }
     for (const i of unfinished) if (f[i] === null) return i;
     throw new Error("push_and_rotate: no unfinished agent left");  // 도달 불가

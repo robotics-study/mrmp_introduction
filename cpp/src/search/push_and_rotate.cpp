@@ -774,9 +774,11 @@ int PushAndRotate::next_agent(const std::set<int>& unfinished,
                               const std::set<std::pair<int, int>>& closure) {
   // Fixed next-agent rule (the paper leaves it open): assigned agents go first —
   // candidates are unfinished agents whose subgraph has no ACTIVE predecessor
-  // (active = subgraphs with unfinished members; transitive closure of <); lowest
-  // index among candidates wins. With no assigned unfinished agent left, the
-  // lowest-index unassigned one goes.
+  // (active = subgraphs with unfinished members; transitive closure of <). A subgraph
+  // that has a finished agent goes on until all its agents are done: an agent parked at
+  // its goal can cut off another subgraph from the empty vertices, and an agent of that
+  // other subgraph cannot swap past it. Lowest index breaks ties. With no assigned
+  // unfinished agent left, the lowest-index unassigned one goes.
   std::vector<int> assigned_unfinished;
   for (int i : unfinished) {  // std::set iterates ascending
     if (f[static_cast<size_t>(i)].has_value()) assigned_unfinished.push_back(i);
@@ -795,7 +797,14 @@ int PushAndRotate::next_agent(const std::set<int>& unfinished,
       }
       if (!has_pred) cands.push_back(i);
     }
-    return *std::min_element(cands.begin(), cands.end());  // fixed lowest index
+    std::set<int> started;
+    for (size_t i = 0; i < f.size(); ++i) {
+      if (f[i].has_value() && !unfinished.count(static_cast<int>(i))) started.insert(*f[i]);
+    }
+    for (int i : cands) {  // ascending, so the first hit has the lowest index
+      if (started.count(*f[static_cast<size_t>(i)])) return i;
+    }
+    return cands.front();
   }
   for (int i : unfinished) {
     if (!f[static_cast<size_t>(i)].has_value()) return i;
