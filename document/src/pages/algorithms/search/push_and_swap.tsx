@@ -87,11 +87,41 @@ const PushAndSwap = () => {
                         clear the way. That happens when the blocker has already finished (it is in{" "}
                         <InlineMath math="U"/>), or when no empty cell can be reached from it.
                     </p>
+                    <h3>Motion model and graph condition</h3>
                     <p>
-                        In the paper, a swap takes place at any vertex of degree 3 or more with two empty
-                        neighbors besides the cell of the other agent. The implementation on this page uses a
-                        narrower rule: the two agents circle around a free 2×2 block. On an open grid such blocks
-                        are everywhere, but a T-junction in a width-1 corridor has none. There the paper's swap can
+                        Exactly one agent moves at a time, into a neighboring vertex that is empty:
+                    </p>
+                    <BlockMath math="A \to A' \iff \exists\, r:\; \bigl(A[r], A'[r]\bigr) \in E, \;\; A'[r] \notin \{A[k]\}_{k}, \;\; A'[k] = A[k] \;\text{ for all } k \ne r"/>
+                    <Terms items={[
+                        ["A,\\; A'", <>new term: assignment before and after the move</>],
+                        ["r", <>new term: the agent that moves</>],
+                        ["E", <>new term: edge set of the map graph</>],
+                        ["k", <>agent index. All agents other than <InlineMath math="r"/> stay where they are</>],
+                    ]}/>
+                    <p>
+                        Conflicts cannot occur in this model, and every move can be undone, because the cell an agent has left
+                        is empty. A plan is therefore reversible, which the swap uses to put bystanders back.
+                    </p>
+                    <p>
+                        On a path graph two agents can never change their order, whatever the number of empty cells. An
+                        exchange needs a vertex at which one agent can step aside while the other passes. In the paper this is any
+                        vertex <InlineMath math="v"/> of degree 3 or more, reached by the pair, with two empty neighbors besides the
+                        cell of the other agent. If <InlineMath math="r"/> is on <InlineMath math="v"/> and{" "}
+                        <InlineMath math="s"/> on its neighbor <InlineMath math="w"/>, and <InlineMath math="a, b"/> are the empty
+                        neighbors, six moves are enough:
+                    </p>
+                    <BlockMath math="r: v \to a, \quad s: w \to v, \quad s: v \to b, \quad r: a \to v, \quad r: v \to w, \quad s: b \to v"/>
+                    <Terms items={[
+                        ["r,\\; s", <>new term: the agent being planned and the agent that blocks it</>],
+                        ["v", <>new term: vertex of degree 3 or more</>],
+                        ["w", <>new term: neighbor of <InlineMath math="v"/> on which <InlineMath math="s"/> stands. After the six moves <InlineMath math="r"/> is on <InlineMath math="w"/> and <InlineMath math="s"/> on <InlineMath math="v"/></>],
+                        ["a,\\; b", <>new term: two empty neighbors of <InlineMath math="v"/></>],
+                    ]}/>
+                    <p>
+                        Two empty vertices are needed for this, and this is where the condition{" "}
+                        <InlineMath math="n \le |V| - 2"/> of the paper comes from. <em>The implementation on this page uses a
+                        narrower rule: the two agents circle around a free 2×2 block</em>, which takes four moves. On an open grid
+                        such blocks are everywhere, but a T-junction in a width-1 corridor has none. There the paper's swap can
                         work and this implementation fails.
                     </p>
                 </>}
@@ -115,11 +145,40 @@ const PushAndSwap = () => {
                         칸씩 빈 셀 쪽으로 옮긴다. push로 길을 열지 못하면 SWAP을 쓴다. 막고 있는 agent가 이미
                         끝나서 <InlineMath math="U"/>에 있거나, 그 자리에서 도달할 수 있는 빈 셀이 없는 경우다.
                     </p>
+                    <h3>이동 모델과 그래프 조건</h3>
                     <p>
-                        논문의 swap은 degree가 3 이상이고, 상대 agent가 있는 셀 말고도 빈 이웃이 둘 있는 vertex이면
-                        어디서든 할 수 있다. 이 페이지의 구현은 그보다 좁은 조건을 쓴다. 두 agent가 빈 2×2 block을 돌며
-                        자리를 바꾸는 방식이다. 열린 격자에는 이런 block이 흔하지만, 폭 1 통로에 붙은 T자 갈림길에는
-                        없다. 그런 맵에서는 논문의 swap은 가능해도 이 구현은 실패한다.
+                        한 번에 agent 하나만, 비어 있는 이웃 vertex로 움직인다.
+                    </p>
+                    <BlockMath math="A \to A' \iff \exists\, r:\; \bigl(A[r], A'[r]\bigr) \in E, \;\; A'[r] \notin \{A[k]\}_{k}, \;\; A'[k] = A[k] \;\text{ for all } k \ne r"/>
+                    <Terms items={[
+                        ["A,\\; A'", <>새로 추가된 항. 이동 전과 후의 assignment</>],
+                        ["r", <>새로 추가된 항. 움직이는 agent</>],
+                        ["E", <>새로 추가된 항. 맵 그래프의 edge 집합</>],
+                        ["k", <>agent index. <InlineMath math="r"/>이 아닌 agent는 모두 제자리에 있다</>],
+                    ]}/>
+                    <p>
+                        이 모델에서는 conflict가 생기지 않는다. 또 agent가 떠난 셀은 비어 있으므로 모든 이동을 되돌릴 수 있다. swap이
+                        다른 agent들을 제자리로 돌려놓을 때 이 성질을 이용한다.
+                    </p>
+                    <p>
+                        그래프가 한 줄이면 빈 셀이 아무리 많아도 두 agent의 순서는 바뀌지 않는다. 자리를 바꾸려면 한쪽이 비켜 있는
+                        동안 다른 쪽이 지나갈 vertex가 필요하다. 논문에서는 두 agent가 함께 갈 수 있고, degree가 3 이상이며, 상대가 있는
+                        셀 말고도 빈 이웃이 둘 있는 vertex <InlineMath math="v"/>이면 된다. <InlineMath math="r"/>이{" "}
+                        <InlineMath math="v"/>에, <InlineMath math="s"/>가 이웃 <InlineMath math="w"/>에 있고 빈 이웃이{" "}
+                        <InlineMath math="a, b"/>라면 여섯 번의 이동으로 자리가 바뀐다.
+                    </p>
+                    <BlockMath math="r: v \to a, \quad s: w \to v, \quad s: v \to b, \quad r: a \to v, \quad r: v \to w, \quad s: b \to v"/>
+                    <Terms items={[
+                        ["r,\\; s", <>새로 추가된 항. 지금 계획하는 agent와 그 앞을 막고 있는 agent</>],
+                        ["v", <>새로 추가된 항. degree가 3 이상인 vertex</>],
+                        ["w", <>새로 추가된 항. <InlineMath math="s"/>가 서 있는 <InlineMath math="v"/>의 이웃. 여섯 번 이동하면 <InlineMath math="r"/>은 <InlineMath math="w"/>에, <InlineMath math="s"/>는 <InlineMath math="v"/>에 있다</>],
+                        ["a,\\; b", <>새로 추가된 항. <InlineMath math="v"/>의 빈 이웃 둘</>],
+                    ]}/>
+                    <p>
+                        빈 vertex 둘이 필요하므로 논문의 조건 <InlineMath math="n \le |V| - 2"/>가 나온다.{" "}
+                        <em>이 페이지의 구현은 그보다 좁은 조건을 쓴다. 두 agent가 빈 2×2 block을 돌며 자리를 바꾸는 방식</em>이고,
+                        네 번 움직인다. 열린 격자에는 이런 block이 흔하지만, 폭 1 통로에 붙은 T자 갈림길에는 없다. 그런 맵에서는
+                        논문의 swap은 가능해도 이 구현은 실패한다.
                     </p>
                 </>}
             />
@@ -144,7 +203,7 @@ const PushAndSwap = () => {
                             solvable instance with at most{" "}
                             <InlineMath math="|V|-2"/> agents, on any graph. De Wilde et al. later showed that this
                             does not hold, for example on a graph that is a single cycle, and proposed Push and
-                            Rotate as a fix. The implementation here is further limited by its 2×2-block swap.
+                            Rotate as a fix. The section on guarantees lists the four shortcomings. The implementation here is further limited by its 2×2-block swap.
                         </li>
                         <li>
                             <strong>Cost:</strong> every primitive is a BFS over free cells and every move is
@@ -169,7 +228,7 @@ const PushAndSwap = () => {
                             <strong>completeness.</strong> 논문은 agent 수가 <InlineMath math="|V|-2"/> 이하이면 어떤
                             그래프에서든 풀 수 있는 instance를 모두 푼다고 주장한다. 이후 de Wilde 등이 이 주장이
                             성립하지 않음을 보였다. 그래프가 cycle 하나로만 이루어진 경우가 한 예다. 이를 보완한
-                            것이 Push and Rotate다. 여기의 구현은 2×2 block swap만 쓰므로 풀 수 있는 범위가 더 좁다.
+                            것이 Push and Rotate다. 네 가지 결함은 아래 보장과 한계에서 다룬다. 여기의 구현은 2×2 block swap만 쓰므로 풀 수 있는 범위가 더 좁다.
                         </li>
                         <li>
                             <strong>비용:</strong> 모든 primitive가 free 셀 위의 BFS이고 이동은 한 번에 한 스텝이므로
@@ -274,6 +333,57 @@ const PushAndSwap = () => {
                 </ol>}
             />
 
+            <h2>{t("Worked Example", "계산 예제")}</h2>
+            <T
+                en={<>
+                    <p>
+                        On an open 2×3 grid agent 0 goes from (0,0) to (0,2) and agent 1 from (0,2) to (0,0). There are four empty
+                        cells. The table lists all 14 moves made by the Python implementation.
+                    </p>
+                    <table>
+                        <thead><tr><th>Moves</th><th>Operation</th><th>Agent 0</th><th>Agent 1</th></tr></thead>
+                        <tbody>
+                        <tr><td>1</td><td>agent 0 advances</td><td>(0,0) → (0,1)</td><td>(0,2)</td></tr>
+                        <tr><td>2–3</td><td>PUSH. Agent 1 steps into the nearest empty cell, agent 0 takes its place and is finished, so <InlineMath math="U = \{(0,2)\}"/></td><td>(0,1) → (0,2)</td><td>(0,2) → (1,2)</td></tr>
+                        <tr><td>4–5</td><td>The shortest path of agent 1 starts with (0,2), which is in <InlineMath math="U"/>, so PUSH fails. MULTIPUSH moves the pair to <InlineMath math="v = (1,1)"/>, with <InlineMath math="r = 1,\; s = 0"/></td><td>(0,2) → (1,2)</td><td>(1,2) → (1,1)</td></tr>
+                        <tr><td>6–9</td><td>exchange on the block (0,1), (0,2), (1,1), (1,2)</td><td>(1,2) → (1,1)</td><td>(1,1) → (0,1) → (0,2) → (1,2)</td></tr>
+                        <tr><td>10–11</td><td>moves 4–5 reversed with the roles exchanged. The agents have traded places</td><td>(1,1) → (1,2)</td><td>(1,2) → (0,2)</td></tr>
+                        <tr><td>12–13</td><td>RESOLVE. Agent 1 leaves the goal of agent 0 and reaches its own</td><td>(1,2)</td><td>(0,2) → (0,1) → (0,0)</td></tr>
+                        <tr><td>14</td><td>agent 0 returns to its goal</td><td>(1,2) → (0,2)</td><td>(0,0)</td></tr>
+                        </tbody>
+                    </table>
+                    <p>
+                        The total is 14 moves, while the joint optimum of the same instance has 6 moves and makespan 4. Two features of
+                        the algorithm account for the difference. Agent 0 is sent to its goal without regard to agent 1, although that
+                        goal lies on the only shortest first step of agent 1. The exchange is then carried out in full and partly
+                        undone again, moves 8–10 being a visible detour of agent 1 through (0,2), (1,2) and (0,2).
+                    </p>
+                </>}
+                ko={<>
+                    <p>
+                        빈 2×3 격자에서 agent 0은 (0,0)에서 (0,2)로, agent 1은 (0,2)에서 (0,0)으로 간다. 빈 셀은 넷이다. Python 구현이
+                        실행한 이동 14번을 모두 적으면 다음과 같다.
+                    </p>
+                    <table>
+                        <thead><tr><th>이동</th><th>연산</th><th>Agent 0</th><th>Agent 1</th></tr></thead>
+                        <tbody>
+                        <tr><td>1</td><td>agent 0이 전진한다</td><td>(0,0) → (0,1)</td><td>(0,2)</td></tr>
+                        <tr><td>2–3</td><td>PUSH. agent 1이 가장 가까운 빈 셀로 비키고 agent 0이 그 자리에 들어가 끝난다. 이제 <InlineMath math="U = \{(0,2)\}"/>다</td><td>(0,1) → (0,2)</td><td>(0,2) → (1,2)</td></tr>
+                        <tr><td>4–5</td><td>agent 1의 최단 경로는 (0,2)로 시작하는데 이 셀이 <InlineMath math="U"/>에 있어 PUSH가 실패한다. MULTIPUSH가 두 agent를 <InlineMath math="v = (1,1)"/>로 옮긴다. <InlineMath math="r = 1,\; s = 0"/>이다</td><td>(0,2) → (1,2)</td><td>(1,2) → (1,1)</td></tr>
+                        <tr><td>6–9</td><td>block (0,1), (0,2), (1,1), (1,2)에서 자리를 바꾼다</td><td>(1,2) → (1,1)</td><td>(1,1) → (0,1) → (0,2) → (1,2)</td></tr>
+                        <tr><td>10–11</td><td>4–5번 이동을 역할만 바꿔 역순으로 실행한다. 두 agent의 자리가 서로 바뀌었다</td><td>(1,1) → (1,2)</td><td>(1,2) → (0,2)</td></tr>
+                        <tr><td>12–13</td><td>RESOLVE. agent 1이 agent 0의 goal에서 나와 자기 goal로 간다</td><td>(1,2)</td><td>(0,2) → (0,1) → (0,0)</td></tr>
+                        <tr><td>14</td><td>agent 0이 goal로 돌아간다</td><td>(1,2) → (0,2)</td><td>(0,0)</td></tr>
+                        </tbody>
+                    </table>
+                    <p>
+                        모두 14번 움직인다. 같은 instance의 joint 최적해는 이동 6번에 makespan 4다. 차이는 두 가지에서 온다. agent 0은
+                        agent 1을 고려하지 않고 goal로 가는데, 그 goal이 agent 1의 최단 경로에서 첫 셀이다. 그다음 맞교환을 끝까지 하고
+                        일부를 되돌리므로, 8–10번 이동에서 agent 1은 (0,2), (1,2), (0,2)로 불필요하게 오간다.
+                    </p>
+                </>}
+            />
+
             <h2>{t("Guarantees and Limitations", "보장과 한계")}</h2>
             <T
                 en={<p>
@@ -363,6 +473,74 @@ const PushAndSwap = () => {
                     </p>}
                 />
             </Proof>
+
+            <T
+                en={<>
+                    <h3>The completeness claim and its correction</h3>
+                    <p>
+                        Theorem 3.1 of Luna and Bekris (2011) states that Push and Swap is complete for cooperative path-finding
+                        problems in which the number of agents <InlineMath math="n"/> is at most{" "}
+                        <InlineMath math="|V| - 2"/>. The paper gives a proof sketch. Its central step, Lemma 3.2, says that a problem is
+                        solvable if and only if SWAP can bring the two agents to a vertex of degree 3 or more with two empty vertices.
+                        De Wilde, ter Mors and Witteveen (2014) show that the algorithm is not complete and list four shortcomings:
+                    </p>
+                    <ol>
+                        <li>On a polygon, a graph that is a single cycle, all degrees are 2 and no swap is possible. The later agent
+                            follows its shortest path into a finished one and fails, although the other way around may be free.</li>
+                        <li>The description of CLEAR covers only two of the four cases that can arise when two neighbors of the
+                            swap vertex have to be emptied.</li>
+                        <li>RESOLVE can call SWAP again. In some instances these nested calls leave a finished agent two steps away
+                            from its goal, and it is not brought back.</li>
+                        <li>Agents separated by an isthmus longer than the number of empty vertices minus two cannot be swapped
+                            (Kornhauser, 1984). If the wrong one of two such agents has the higher priority, the algorithm fails on a
+                            solvable instance.</li>
+                    </ol>
+                    <p>
+                        The first case is easy to reproduce. In a ring of ten cells (a 3×4 grid without its two inner cells) agent 0 goes
+                        from (0,0) to (0,3) and agent 1 from (0,3) to (0,0). Agent 0 pushes agent 1 off (0,3) and finishes. The
+                        shortest path of agent 1 runs back through (0,3), and the planner reports failure. Agent 1 could walk
+                        around the ring in the free direction, and Push and Rotate solves the instance this way in 10 moves.
+                    </p>
+                    <p>
+                        To see how often failures occur, the repository's planner was compared with an exhaustive search of all
+                        assignments on 10,000 random instances with 2 to 4 agents, at most 10 free cells and at least two of them
+                        empty. Of the 8,061 solvable instances it solved 6,242, or 77%. Most of these maps are narrow, so the 2×2
+                        rule of this implementation weighs heavily in this number, which does not measure the algorithm of the
+                        paper.
+                    </p>
+                </>}
+                ko={<>
+                    <h3>completeness 주장과 그 정정</h3>
+                    <p>
+                        Luna와 Bekris(2011)의 Theorem 3.1은 agent 수 <InlineMath math="n"/>이 <InlineMath math="|V| - 2"/> 이하인 cooperative
+                        path-finding 문제에서 Push and Swap이 complete하다고 말한다. 논문에는 증명의 개요만 실려 있다. 핵심인 Lemma
+                        3.2는 SWAP이 두 agent를 degree 3 이상이고 빈 vertex가 둘 있는 vertex로 데려갈 수 있을 때, 그리고 그때만 문제를 풀
+                        수 있다는 내용이다. de Wilde, ter Mors, Witteveen(2014)은 이 알고리즘이 complete하지 않음을 보이고 네 가지 결함을
+                        든다.
+                    </p>
+                    <ol>
+                        <li>그래프 전체가 cycle 하나인 polygon에서는 모든 degree가 2이므로 swap을 할 수 없다. 나중 agent는 최단 경로를
+                            따라가다 끝난 agent에게 막혀 실패한다. 반대 방향이 비어 있어도 마찬가지다.</li>
+                        <li>swap vertex의 이웃 둘을 비워야 할 때 생기는 네 가지 경우 중 CLEAR의 서술은 두 가지만 다룬다.</li>
+                        <li>RESOLVE가 다시 SWAP을 부를 수 있다. 어떤 instance에서는 이렇게 중첩된 호출 때문에 끝난 agent가 goal에서 두
+                            스텝 떨어진 채 남고, 되돌아오지 못한다.</li>
+                        <li>빈 vertex 수에서 2를 뺀 것보다 긴 isthmus로 떨어진 agent끼리는 swap할 수 없다(Kornhauser, 1984). 이런 두
+                            agent 중 순서가 잘못된 쪽이 높은 우선순위를 가지면 풀 수 있는 instance에서도 실패한다.</li>
+                    </ol>
+                    <p>
+                        첫 번째 결함은 쉽게 재현된다. 셀 10개로 된 고리(3×4 격자에서 안쪽 두 셀을 뺀 것)에서 agent 0은 (0,0)에서
+                        (0,3)으로, agent 1은 (0,3)에서 (0,0)으로 간다. agent 0은 agent 1을 (0,3)에서 밀어내고 끝난다. agent 1의 최단
+                        경로는 다시 (0,3)을 지나므로 planner는 실패를 보고한다. 비어 있는 반대 방향으로 돌면 풀리는 문제이고, Push and
+                        Rotate는 실제로 그렇게 10번의 이동으로 푼다.
+                    </p>
+                    <p>
+                        실패가 얼마나 잦은지 알아보려고, 가능한 assignment를 모두 탐색한 결과와 저장소의 planner를 비교했다. agent 2~4대,
+                        free 셀 10개 이하, 빈 셀 둘 이상인 무작위 instance 10,000개를 썼다. 풀 수 있는 8,061개 가운데 6,242개(77%)를
+                        풀었다. 이 맵들은 대부분 좁아서 구현의 2×2 조건이 이 수치에 크게 작용한다. 논문의 알고리즘 자체를 평가한 값은
+                        아니다.
+                    </p>
+                </>}
+            />
 
             <h2>Demo</h2>
             <T
@@ -469,6 +647,13 @@ const PushAndSwap = () => {
                         <em>Push and Rotate: a Complete Multi-agent Pathfinding Algorithm</em>
                     </a>,
                     Journal of Artificial Intelligence Research, 2014.
+                </li>
+                <li>
+                    D. Kornhauser, G. Miller, P. Spirakis,{" "}
+                    <a href="https://doi.org/10.1109/SFCS.1984.715921" target="_blank" rel="noopener noreferrer">
+                        <em>Coordinating Pebble Motion on Graphs, the Diameter of Permutation Groups, and Applications</em>
+                    </a>,
+                    FOCS, 1984.
                 </li>
             </ol>
         </>

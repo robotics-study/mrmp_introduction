@@ -306,6 +306,57 @@ result: chain root → goal concatenated per agent, trimmed after each last move
                 </ol>}
             />
 
+            <h2>{t("Worked Example", "계산 예제")}</h2>
+            <T
+                en={<>
+                    <p>
+                        On an open 2×5 grid robot 0 goes from (0,0) to (0,4) and robot 1 from (0,4) to (0,0). Both policies follow the upper
+                        row. The table lists all iterations of the Python implementation with seed 1.{" "}
+                        <InlineMath math="q_n"/> is the node inserted <InlineMath math="n"/>-th after the root <InlineMath math="q_0"/>.
+                    </p>
+                    <table>
+                        <thead><tr><th>Iteration</th><th>Sample</th><th>Nearest, <InlineMath math="C_r"/></th><th>Projected sample</th><th>Result</th></tr></thead>
+                        <tbody>
+                        <tr><td>1</td><td>goal tuple</td><td><InlineMath math="q_0"/>, <InlineMath math="\varnothing"/></td><td>(0,1), (0,3)</td><td><InlineMath math="q_1"/> = (0,1), (0,3) is added with <InlineMath math="C_1 = \varnothing"/></td></tr>
+                        <tr><td>2</td><td>goal tuple</td><td><InlineMath math="q_1"/>, <InlineMath math="\varnothing"/></td><td>(0,2), (0,2)</td><td>vertex conflict. <InlineMath math="C_1 = \{0,1\}"/>, propagated to <InlineMath math="C_0 = \{0,1\}"/></td></tr>
+                        <tr><td>3</td><td>(0,4), (1,0)</td><td><InlineMath math="q_1"/>, <InlineMath math="\{0,1\}"/></td><td>(0,4), (1,0)</td><td>robot 0 follows the upper row, robot 1 goes down to (1,3) and along the lower row. <InlineMath math="q_2"/> is added</td></tr>
+                        <tr><td>4</td><td>goal tuple</td><td><InlineMath math="q_2"/>, <InlineMath math="\{0,1\}"/></td><td>(0,4), (0,0)</td><td>robot 1 moves up. The goal tuple is reached</td></tr>
+                        </tbody>
+                    </table>
+                    <p>
+                        Iterations 2 and 3 expand the same node. In iteration 2 the search space at <InlineMath math="q_1"/> is one path,
+                        and the sample has no influence on it. After the update the same node can be extended toward any pair of
+                        cells. The cost is 4 + 6 = 10, which is optimal here. The propagation to <InlineMath math="q_0"/> matters when the
+                        conflict can only be avoided earlier. With seed 42 the third node is grown from the root, and
+                        robot 1 waits at (0,4) until robot 0 has gone around on the lower row. That solution costs 15, because
+                        the first collision-free walk is kept and never improved.
+                    </p>
+                </>}
+                ko={<>
+                    <p>
+                        빈 2×5 격자에서 robot 0은 (0,0)에서 (0,4)로, robot 1은 (0,4)에서 (0,0)으로 간다. 두 policy 모두 윗줄을 따라간다. Python
+                        구현을 seed 1로 실행한 모든 반복을 적었다. <InlineMath math="q_n"/>은 root <InlineMath math="q_0"/> 다음에{" "}
+                        <InlineMath math="n"/>번째로 넣은 node다.
+                    </p>
+                    <table>
+                        <thead><tr><th>반복</th><th>Sample</th><th>Nearest, <InlineMath math="C_r"/></th><th>Projection을 거친 sample</th><th>결과</th></tr></thead>
+                        <tbody>
+                        <tr><td>1</td><td>goal tuple</td><td><InlineMath math="q_0"/>, <InlineMath math="\varnothing"/></td><td>(0,1), (0,3)</td><td><InlineMath math="q_1"/> = (0,1), (0,3)을 <InlineMath math="C_1 = \varnothing"/>으로 추가한다</td></tr>
+                        <tr><td>2</td><td>goal tuple</td><td><InlineMath math="q_1"/>, <InlineMath math="\varnothing"/></td><td>(0,2), (0,2)</td><td>vertex conflict. <InlineMath math="C_1 = \{0,1\}"/>이 되고 <InlineMath math="C_0 = \{0,1\}"/>로 전파된다</td></tr>
+                        <tr><td>3</td><td>(0,4), (1,0)</td><td><InlineMath math="q_1"/>, <InlineMath math="\{0,1\}"/></td><td>(0,4), (1,0)</td><td>robot 0은 윗줄을 따라가고 robot 1은 (1,3)으로 내려가 아랫줄을 따라간다. <InlineMath math="q_2"/>를 추가한다</td></tr>
+                        <tr><td>4</td><td>goal tuple</td><td><InlineMath math="q_2"/>, <InlineMath math="\{0,1\}"/></td><td>(0,4), (0,0)</td><td>robot 1이 위로 올라가 goal tuple에 도달한다</td></tr>
+                        </tbody>
+                    </table>
+                    <p>
+                        반복 2와 3은 같은 node를 확장한다. 반복 2에서 <InlineMath math="q_1"/>의 탐색 공간은 경로 하나뿐이라 sample이 아무
+                        영향을 주지 못한다. 집합이 갱신된 뒤에는 같은 node를 임의의 셀 쌍 쪽으로 확장할 수 있다. 비용은 4 + 6 = 10이고 이
+                        예에서는 최적이다. <InlineMath math="q_0"/>으로의 전파는 충돌을 더 일찍 피해야만 하는 경우에 필요하다. seed 42에서는
+                        세 번째 node가 root에서 자라고, robot 0이 아랫줄로 돌아가는 동안 robot 1이 (0,4)에서 기다린다. 이 해의 비용은 15다.
+                        처음 찾은 충돌 없는 walk을 그대로 쓰고 개선하지 않기 때문이다.
+                    </p>
+                </>}
+            />
+
             <h2>{t("Guarantees and Limitations", "보장과 한계")}</h2>
             <T
                 en={<>

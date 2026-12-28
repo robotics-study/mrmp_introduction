@@ -158,10 +158,11 @@ const MaRrtStar = () => {
                 en={<>
                     <ul>
                         <li>
-                            <strong>Probabilistically complete and asymptotically optimal.</strong> These are the guarantees
-                            of RRT* applied to the joint space. If a solution exists, the probability of finding it tends to
-                            1, and the cost converges to the optimum as the number of iterations goes to infinity. Neither
-                            says anything about a finite run. If the budget ends without a solution, the result is “no
+                            <strong>The guarantees of RRT* do not carry over completely.</strong> In a continuous space RRT* is
+                            probabilistically complete and asymptotically optimal, because new samples keep arriving near an optimal
+                            path. A grid has only finitely many joint states. A first solution is still found with probability tending
+                            to 1 under a mild condition (theorem below), but the cost need not converge to the optimum. An
+                            example follows in the section on guarantees. If the budget ends without a solution, the result is “no
                             solution found within budget”, not a proof that none exists. On <code>open01_cross</code> the
                             planner finds cost 33, the same as the optimum of joint-space A*. On <code>maze01_two</code> it
                             returns 118 where the optimum is 66.
@@ -186,9 +187,10 @@ const MaRrtStar = () => {
                 ko={<>
                     <ul>
                         <li>
-                            <strong>probabilistically complete하고 asymptotically optimal이다.</strong> RRT*의 보장을 joint 공간에 적용한 것이다.
-                            해가 존재하면 찾을 확률이 1로 수렴하고, 반복 횟수가 무한히 커지면 비용이 최적으로 수렴한다. 둘 다
-                            유한한 실행에 대한 보장은 아니다. 해 없이 budget이 끝나면 “budget 안에서 해를 찾지
+                            <strong>RRT*의 보장이 그대로 이어지지는 않는다.</strong> 연속 공간에서 RRT*는 probabilistically complete하고
+                            asymptotically optimal이다. 최적 경로 근처에 새 sample이 계속 들어오기 때문이다. 격자에는 joint 상태가 유한
+                            개뿐이다. 약한 조건 아래에서 첫 해를 찾을 확률은 여전히 1로 수렴하지만(아래 정리), 비용은 최적으로 수렴하지
+                            않을 수 있다. 예는 보장과 한계 절에 있다. 해 없이 budget이 끝나면 “budget 안에서 해를 찾지
                             못했다”는 뜻이고, 해가 없다는 증명은 아니다. <code>open01_cross</code>에서는 비용 33을 찾는데, 이는
                             joint-space A*의 최적값과 같다. <code>maze01_two</code>에서는 최적값이 66인데 118을 반환한다.
                         </li>
@@ -303,25 +305,174 @@ repeat max_iterations times:                                                    
                 </ol>}
             />
 
-            <h2>{t("Guarantees and Limitations", "보장과 한계")}</h2>
+            <h2>{t("Worked Example", "계산 예제")}</h2>
             <T
                 en={<>
                     <p>
-                        MA-RRT* inherits probabilistic completeness and asymptotic optimality from RRT*. It guarantees nothing
-                        about a finite run. If the budget ends before the goal tuple becomes a vertex, the result is “no
-                        solution found within budget”, not “unsolvable”. Two properties do hold for every run. Every returned
-                        plan is valid, and pruning never discards a better solution. Both proofs are below.
+                        <strong>The radius.</strong> Two agents give <InlineMath math="d = 4"/>. With{" "}
+                        <InlineMath math="\gamma = 5"/>, <InlineMath math="r_n = 5 (\log n / n)^{1/4}"/> is 3.46 at{" "}
+                        <InlineMath math="n = 10"/>, 2.32 at <InlineMath math="n = 100"/> and 1.56 at{" "}
+                        <InlineMath math="n = 700"/>. The value matters because the joint distance is a sum over agents. If both agents move
+                        one cell, the two joint states are 2 apart. From <InlineMath math="n = 216"/> on the radius is below 2, and
+                        rewiring no longer connects states that differ by a simultaneous move of both agents in straight lines.
+                    </p>
+                    <p>
+                        <strong>Iterations.</strong> On an open 2×3 grid agent 0 goes from (0,0) to (0,2) and agent 1 from (0,2) to (0,0).
+                        The optimal sum of costs is 6. The rows are the iterations of the Python implementation (seed 42, default parameters) that lead to the
+                        solution.
+                    </p>
+                    <table>
+                        <thead><tr><th>Iteration</th><th>Sample</th><th>GREEDY</th><th>Result</th></tr></thead>
+                        <tbody>
+                        <tr><td>1</td><td>goal tuple</td><td>both agents choose (0,1) in the first step</td><td>vertex conflict, empty segment, nothing is added</td></tr>
+                        <tr><td>2</td><td>(1,1), (0,1)</td><td>agent 0: (1,0), (1,1). Agent 1: (0,1), then a wait</td><td><InlineMath math="v_1"/> is added with cost 2 + 2 = 4. The wait costs 1 because (0,1) is not the goal</td></tr>
+                        <tr><td>3</td><td>goal tuple</td><td>from <InlineMath math="v_1"/>, agent 0: (0,1), (0,2). Agent 1: (0,0), then a wait at its goal</td><td>the goal tuple <InlineMath math="v_2"/> is added with cost 4 + 2 + 1 = 7. First solution</td></tr>
+                        <tr><td>34</td><td>(0,2), (1,1)</td><td>from the root, agent 0: (0,1), (0,2). Agent 1: (1,2), (1,1)</td><td><InlineMath math="v_6"/> is added with cost 4 under the root</td></tr>
+                        </tbody>
+                    </table>
+                    <p>
+                        In iteration 34 the tree has 6 vertices, so <InlineMath math="r_6 = 3.69"/> after rounding. The goal tuple is at joint distance{" "}
+                        <InlineMath math="\sqrt{2} \approx 1.41"/> from <InlineMath math="v_6"/> and is a rewiring candidate. From{" "}
+                        <InlineMath math="v_6"/> agent 1 needs two moves and agent 0 waits at its goal for free. The cost through{" "}
+                        <InlineMath math="v_6"/> is 4 + 2 = 6, less than 7, so the goal tuple changes its parent from{" "}
+                        <InlineMath math="v_1"/> to <InlineMath math="v_6"/>. The incumbent is now optimal. The solution improved without any new
+                        path being searched from the start.
                     </p>
                 </>}
                 ko={<>
                     <p>
-                        MA-RRT*는 RRT*의 probabilistic completeness와 asymptotic optimality를 이어받는다. 유한한 실행에 대해서는
-                        보장이 없다. goal tuple이 vertex가 되기 전에 budget이 끝나면 “budget 안에서 해를 찾지 못했다”는 뜻이지
-                        “unsolvable”이라는 뜻이 아니다. 다만 모든 실행에서 성립하는 성질이 둘 있다. 반환하는 계획은 항상 유효하고,
-                        pruning은 더 나은 해를 버리지 않는다. 증명은 아래에 있다.
+                        <strong>반지름.</strong> agent가 두 대이면 <InlineMath math="d = 4"/>다. <InlineMath math="\gamma = 5"/>일 때{" "}
+                        <InlineMath math="r_n = 5 (\log n / n)^{1/4}"/>은 <InlineMath math="n = 10"/>에서 3.46,{" "}
+                        <InlineMath math="n = 100"/>에서 2.32, <InlineMath math="n = 700"/>에서 1.56이다. joint 거리는 agent별 거리의 합이므로
+                        이 값이 중요하다. 두 agent가 한 칸씩 움직이면 두 joint 상태의 거리는 2다. <InlineMath math="n = 216"/>부터는 반지름이
+                        2보다 작아서, 두 agent가 동시에 직선으로 한 칸씩 움직여야 닿는 상태끼리는 rewiring으로 연결되지 않는다.
+                    </p>
+                    <p>
+                        <strong>반복 과정.</strong> 빈 2×3 격자에서 agent 0은 (0,0)에서 (0,2)로, agent 1은 (0,2)에서 (0,0)으로 간다. 최적
+                        sum of costs는 6이다. Python 구현(seed 42, 기본 파라미터)의 반복 중 해를 만드는 것만 적었다.
+                    </p>
+                    <table>
+                        <thead><tr><th>반복</th><th>Sample</th><th>GREEDY</th><th>결과</th></tr></thead>
+                        <tbody>
+                        <tr><td>1</td><td>goal tuple</td><td>첫 스텝에 두 agent가 모두 (0,1)을 고른다</td><td>vertex conflict가 나서 구간이 비고, 아무것도 추가하지 않는다</td></tr>
+                        <tr><td>2</td><td>(1,1), (0,1)</td><td>agent 0: (1,0), (1,1). agent 1: (0,1), 이어서 대기</td><td><InlineMath math="v_1"/>을 비용 2 + 2 = 4로 추가한다. (0,1)은 goal이 아니므로 대기에도 비용 1이 든다</td></tr>
+                        <tr><td>3</td><td>goal tuple</td><td><InlineMath math="v_1"/>에서 agent 0: (0,1), (0,2). agent 1: (0,0), 이어서 goal에서 대기</td><td>goal tuple <InlineMath math="v_2"/>를 비용 4 + 2 + 1 = 7로 추가한다. 첫 해다</td></tr>
+                        <tr><td>34</td><td>(0,2), (1,1)</td><td>root에서 agent 0: (0,1), (0,2). agent 1: (1,2), (1,1)</td><td><InlineMath math="v_6"/>을 root 아래에 비용 4로 추가한다</td></tr>
+                        </tbody>
+                    </table>
+                    <p>
+                        반복 34에서 트리의 vertex는 6개이고 내림한 반지름은 <InlineMath math="r_6 = 3.69"/>다. goal tuple은{" "}
+                        <InlineMath math="v_6"/>에서 joint 거리 <InlineMath math="\sqrt{2} \approx 1.41"/>에 있으므로 rewiring 후보가 된다.{" "}
+                        <InlineMath math="v_6"/>에서 agent 1은 두 번 움직이면 되고 agent 0은 goal에서 비용 없이 기다린다.{" "}
+                        <InlineMath math="v_6"/>을 거치는 비용은 4 + 2 = 6으로 7보다 작다. 그래서 goal tuple의 parent가{" "}
+                        <InlineMath math="v_1"/>에서 <InlineMath math="v_6"/>으로 바뀌고 incumbent가 최적값이 된다. start부터 경로를 다시 찾지
+                        않고도 해가 좋아졌다.
                     </p>
                 </>}
             />
+
+            <h2>{t("Guarantees and Limitations", "보장과 한계")}</h2>
+            <T
+                en={<>
+                    <p>
+                        If the budget ends before the goal tuple becomes a vertex, the result is “no solution found within budget”, not
+                        “unsolvable”. Two properties hold for every run. Every returned plan is valid, and pruning never discards a
+                        better solution. A third concerns long runs: a first solution is found with probability tending to 1 if the
+                        instance can be solved by moving one agent at a time. The proofs are below.
+                    </p>
+                    <p>
+                        <strong>The cost can stop above the optimum.</strong> A joint state enters the tree at most once, and a sample
+                        that leads to an existing vertex changes nothing. Parents are therefore revised only when a vertex is
+                        inserted, which happens at most <InlineMath math="|V|^k"/> times. After the last insertion the cost is fixed. On a
+                        5×5 grid with walls at (1,1), (1,3), (3,1) and (3,3), two agents exchange (0,0) → (4,4) and (0,4) → (4,0) at an
+                        optimal cost of 16. With the default <InlineMath math="\gamma = 5"/> and seeds 1 to 10, two runs had reached 16
+                        after 2,000 iterations and four after 20,000. The other six remained at 17 or 18. On the 2×3 grid of the example,{" "}
+                        <InlineMath math="\gamma = 5"/> gave the optimum for all of 20 seeds, while with <InlineMath math="\gamma = 2"/> the radius
+                        never reaches 2 and only 4 of 20 seeds did, with the same costs after 2,000 and 20,000 iterations.
+                    </p>
+                    <p>
+                        A larger <InlineMath math="\gamma"/> gives more rewiring per insertion at a higher cost per iteration, since every
+                        candidate requires a GREEDY call. The exponent of the radius is also under discussion in the continuous case. Solovey
+                        et al. (2020) found a gap in the original optimality proof of RRT* and gave a corrected proof with{" "}
+                        <InlineMath math="1/(d+1)"/> in place of <InlineMath math="1/d"/>, that is, with a larger radius.
+                    </p>
+                </>}
+                ko={<>
+                    <p>
+                        goal tuple이 vertex가 되기 전에 budget이 끝나면 “budget 안에서 해를 찾지 못했다”는 뜻이지 “unsolvable”이라는
+                        뜻이 아니다. 모든 실행에서 성립하는 성질이 둘 있다. 반환하는 계획은 항상 유효하고, pruning은 더 나은 해를 버리지
+                        않는다. 세 번째 성질은 오래 실행할 때의 것이다. agent를 한 번에 한 대씩 움직여 풀 수 있는 instance라면 첫 해를
+                        찾을 확률이 1로 수렴한다. 증명은 아래에 있다.
+                    </p>
+                    <p>
+                        <strong>비용이 최적값보다 큰 곳에서 멈출 수 있다.</strong> joint 상태는 트리에 많아야 한 번 들어가고, 기존 vertex로
+                        이어지는 sample은 아무것도 바꾸지 않는다. parent는 vertex를 넣을 때만 바뀌는데, 삽입은 많아야{" "}
+                        <InlineMath math="|V|^k"/>번이다. 마지막 삽입 뒤에는 비용이 고정된다. (1,1), (1,3), (3,1), (3,3)이 벽인 5×5 격자에서
+                        두 agent가 (0,0) → (4,4), (0,4) → (4,0)으로 갈 때 최적 비용은 16이다. 기본값 <InlineMath math="\gamma = 5"/>와 seed
+                        1~10으로 실행하면 16에 도달한 것이 2,000번 반복 뒤에는 2개, 20,000번 뒤에는 4개였다. 나머지 6개는 17이나 18에
+                        머물렀다. 예제의 2×3 격자에서는 <InlineMath math="\gamma = 5"/>일 때 seed 20개가 모두 최적값을 얻었다.{" "}
+                        <InlineMath math="\gamma = 2"/>이면 반지름이 2에 이르지 못해 20개 중 4개만 최적값을 얻었고, 2,000번과 20,000번의
+                        비용이 같았다.
+                    </p>
+                    <p>
+                        <InlineMath math="\gamma"/>를 키우면 삽입할 때마다 rewiring을 더 많이 하지만, 후보마다 GREEDY를 호출하므로 반복당
+                        계산도 늘어난다. 연속 공간에서도 반지름의 지수는 다시 검토되었다. Solovey et al. (2020)은 RRT*의 원래 최적성 증명에
+                        빈틈이 있음을 보이고, <InlineMath math="1/d"/> 대신 <InlineMath math="1/(d+1)"/>을 쓰는, 즉 반지름이 더 큰 형태로
+                        고친 증명을 제시했다.
+                    </p>
+                </>}
+            />
+            <Proof title={t("Theorem (when a first solution is found with probability tending to 1)", "정리 (첫 해를 찾을 확률이 1로 수렴하는 조건)")}>
+                <T
+                    en={<>
+                        <p>
+                            <strong>Claim.</strong> Suppose the instance has a solution in which only one agent moves per step, into a
+                            cell that is empty at that moment. If <InlineMath math="p_{\text{goal}} < 1"/> and{" "}
+                            <InlineMath math="c_{\max} \ge k"/>, the probability that the planner has found a solution
+                            tends to 1 as the number of iterations grows.
+                        </p>
+                        <p>
+                            <strong>Proof.</strong> Let <InlineMath math="s_0, s_1, \dots, s_m"/> be the joint states of such a solution, and
+                            let <InlineMath math="s_j"/> be the first one that is not in the tree. Its predecessor{" "}
+                            <InlineMath math="s_{j-1}"/> is in the tree at joint distance 1. With probability at least{" "}
+                            <InlineMath math="(1 - p_{\text{goal}})/|V|^k"/> the next sample is <InlineMath math="s_j"/>. NEAREST then returns
+                            a vertex <InlineMath math="x"/> at distance 1, since distinct joint states are never closer. A
+                            distance of 1 means that <InlineMath math="x"/> and <InlineMath math="s_j"/> differ in one agent by one cell.
+                            GREEDY moves this agent to its coordinate and lets the others wait. This step is collision-free, because{" "}
+                            <InlineMath math="s_j"/> has no two agents in one cell and a single moving agent cannot swap. Before the first
+                            solution nothing is pruned, so <InlineMath math="s_j"/> is added. Each of the at most{" "}
+                            <InlineMath math="m"/> missing states is therefore added after a finite number of iterations with probability
+                            1, and the last one is the goal tuple. <InlineMath math="\blacksquare"/>
+                        </p>
+                        <p>
+                            The argument does not cover instances that require several agents to move at once, such as a rotation on a
+                            fully occupied cycle.
+                        </p>
+                    </>}
+                    ko={<>
+                        <p>
+                            <strong>주장.</strong> 스텝마다 agent 한 대만, 그 순간 비어 있는 셀로 움직이는 해가 있다고 하자.{" "}
+                            <InlineMath math="p_{\text{goal}} < 1"/>이고 <InlineMath math="c_{\max} \ge k"/>이면, 반복 횟수가 커질 때 해를
+                            찾았을 확률이 1로 수렴한다.
+                        </p>
+                        <p>
+                            <strong>증명.</strong> 그런 해의 joint 상태를 <InlineMath math="s_0, s_1, \dots, s_m"/>이라 하고, 아직 트리에
+                            없는 첫 상태를 <InlineMath math="s_j"/>라 하자. 바로 앞의 <InlineMath math="s_{j-1}"/>은 joint 거리 1만큼 떨어져
+                            트리에 있다. 다음 sample이 <InlineMath math="s_j"/>일 확률은 적어도{" "}
+                            <InlineMath math="(1 - p_{\text{goal}})/|V|^k"/>다. 서로 다른 joint 상태의 거리는 1보다 작을 수 없으므로 이때
+                            NEAREST는 거리 1인 vertex <InlineMath math="x"/>를 반환한다. 거리가 1이면 <InlineMath math="x"/>와{" "}
+                            <InlineMath math="s_j"/>는 agent 하나의 위치가 한 칸 다를 뿐이다. GREEDY는 그 agent를 자기 좌표로 옮기고 나머지는
+                            기다리게 한다. <InlineMath math="s_j"/>에서 두 agent가 한 셀에 있지 않고, 한 대만 움직이면 swap도 생기지
+                            않으므로 이 스텝에는 충돌이 없다. 첫 해를 찾기 전에는 pruning이 없으므로 <InlineMath math="s_j"/>가 추가된다.
+                            따라서 많아야 <InlineMath math="m"/>개인 빠진 상태가 확률 1로 유한 번의 반복 안에 하나씩 추가되고, 마지막
+                            상태가 goal tuple이다. <InlineMath math="\blacksquare"/>
+                        </p>
+                        <p>
+                            모든 셀이 찬 cycle 위의 회전처럼 여러 agent가 동시에 움직여야만 풀리는 instance에는 이 논증이 적용되지 않는다.
+                        </p>
+                    </>}
+                />
+            </Proof>
             <Proof title={t("Theorem (every returned plan is valid)", "정리 (반환하는 모든 계획은 유효하다)")}>
                 <T
                     en={<>
@@ -498,6 +649,13 @@ repeat max_iterations times:                                                    
                         <em>Sampling-based algorithms for optimal motion planning</em>
                     </a>,
                     International Journal of Robotics Research, 2011.
+                </li>
+                <li>
+                    K. Solovey, L. Janson, E. Schmerling, E. Frazzoli, M. Pavone,{" "}
+                    <a href="https://arxiv.org/abs/1909.09688" target="_blank" rel="noopener noreferrer">
+                        <em>Revisiting the Asymptotic Optimality of RRT*</em>
+                    </a>,
+                    ICRA, 2020. arXiv:1909.09688.
                 </li>
             </ol>
         </>

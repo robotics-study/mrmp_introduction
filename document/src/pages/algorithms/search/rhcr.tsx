@@ -1,7 +1,7 @@
 import {ReactNode} from "react";
 import {T, useTr} from "../../../libs/i18n";
 import Terms from "../../../components/math/Terms";
-import {InlineMath} from "../../../components/math/Tex";
+import {BlockMath, InlineMath} from "../../../components/math/Tex";
 import Sandbox, {ScenarioPreset} from "../../../components/panels/Sandbox";
 import CodeTabs from "../../../components/CodeTabs";
 import Pseudocode from "../../../components/Pseudocode";
@@ -89,6 +89,77 @@ const Rhcr = () => {
                         <InlineMath math="w"/> cannot influence the current decision. RHCR is therefore neither optimal nor
                         complete, even when the solver inside the window is CBS.
                     </p>
+                    <h3>The windowed instance</h3>
+                    <p>
+                        Let <InlineMath math="x_i"/> be the cell of agent <InlineMath math="i"/> at step{" "}
+                        <InlineMath math="T"/>. The episode looks for paths <InlineMath math="\pi_i"/> that start there, end at the
+                        goals and minimize the sum of the arrival times, subject to conflict constraints on{" "}
+                        <InlineMath math="w"/> steps only:
+                    </p>
+                    <BlockMath math="\begin{aligned} \min_{\pi_0, \dots, \pi_{k-1}} \;& \sum_i T_i \quad \text{s.t.} \quad \pi_i[T] = x_i, \;\; \pi_i[t] = g_i \;\text{ for } t \ge T_i, \\ & \forall i \ne j,\; \forall t \in (T,\, T+w]: \;\; \pi_i[t] \ne \pi_j[t], \;\; \neg\bigl(\pi_i[t] = \pi_j[t-1] \wedge \pi_j[t] = \pi_i[t-1]\bigr) \end{aligned}"/>
+                    <Terms items={[
+                        ["T", <>new term: step at which the episode starts</>],
+                        ["x_i", <>new term: cell of agent <InlineMath math="i"/> at step <InlineMath math="T"/></>],
+                        ["\\pi_i[t]", <>new term: planned cell of agent <InlineMath math="i"/> at step <InlineMath math="t"/>. Every step is a move to a free neighbor or a wait</>],
+                        ["g_i,\\; T_i", <>goal of agent <InlineMath math="i"/> and the step from which it stays there</>],
+                        ["w", <>new term: time horizon (window). Without the restriction <InlineMath math="t \le T+w"/> this is the MAPF problem itself</>],
+                        ["k", <>number of agents</>],
+                    ]}/>
+                    <p>
+                        The paths still reach the goals. Only the conflict constraints are cut off, so the part beyond the
+                        window is a relaxation in which agents pass through each other. The sum of costs of the windowed optimum
+                        is therefore a lower bound on that of the remaining MAPF problem, and it does not decrease as{" "}
+                        <InlineMath math="w"/> grows, because a larger window only adds constraints.
+                    </p>
+                    <h3>Horizon and replanning period</h3>
+                    <p>
+                        The episode checks the steps <InlineMath math="T+1, \dots, T+w"/> and the robots execute{" "}
+                        <InlineMath math="T+1, \dots, T+h"/>. Execution is safe for every instance exactly when the second set is
+                        contained in the first:
+                    </p>
+                    <BlockMath math="\{T+1, \dots, T+h\} \subseteq \{T+1, \dots, T+w\} \iff h \le w"/>
+                    <Terms items={[
+                        ["T", <>step at which the episode starts</>],
+                        ["h", <>new term: replanning period, the number of steps executed before the next episode</>],
+                        ["w", <>time horizon</>],
+                    ]}/>
+                    <p>
+                        If <InlineMath math="h > w"/>, step <InlineMath math="T+w+1"/> is executed without a check. The worked example
+                        below contains a plan whose first unchecked step is a head-on swap. Within{" "}
+                        <InlineMath math="h \le w"/> the difference <InlineMath math="w - h"/> is the number of steps that were already
+                        considered when the next episode begins. A small <InlineMath math="h"/> reacts sooner to new information, and
+                        the number of episodes grows like <InlineMath math="1/h"/>.
+                    </p>
+                    <h3>Lifelong MAPF and throughput</h3>
+                    <p>
+                        In the paper each agent has a <em>sequence</em> of goals, and a task assigner outside the planner appends new
+                        ones. The objective is the <em>throughput</em>, the average number of goals visited per step. An agent
+                        must not run out of goals before the next episode, so before planning goals are added until the distance
+                        bound covers the replanning period:
+                    </p>
+                    <BlockMath math="d_i = \operatorname{dist}(x_i, g_i[0]) + \sum_{j=1}^{m_i - 1} \operatorname{dist}\bigl(g_i[j-1], g_i[j]\bigr) \;\ge\; h"/>
+                    <Terms items={[
+                        ["d_i", <>new term: lower bound on the steps agent <InlineMath math="i"/> needs to visit all its assigned goals</>],
+                        ["g_i[j]", <>new term: <InlineMath math="j"/>-th goal in the sequence of agent <InlineMath math="i"/></>],
+                        ["m_i", <>new term: number of goals in that sequence</>],
+                        ["\\operatorname{dist}", <>new term: shortest-path length on the map</>],
+                        ["x_i", <>current cell of agent <InlineMath math="i"/></>],
+                        ["h", <>replanning period</>],
+                    ]}/>
+                    <p>
+                        The same distances limit what any planner can achieve. If consecutive goals are{" "}
+                        <InlineMath math="\bar d"/> steps apart on average, an agent visits at most one goal per{" "}
+                        <InlineMath math="\bar d"/> steps, so the throughput of <InlineMath math="k"/> agents cannot exceed{" "}
+                        <InlineMath math="k / \bar d"/>. With 50 agents and <InlineMath math="\bar d = 25"/> the limit is 2 goals per
+                        step. Waiting and detours caused by congestion lower the actual value, and this loss is what the
+                        choice of <InlineMath math="w"/> affects.
+                    </p>
+                    <p>
+                        <em>This repository implements the windowed solver and the rolling loop for one goal per agent.</em> It does
+                        not include the goal sequences and the Multi-Label A* that plans through them, the solvers ECBS, CA* and PBS
+                        that the paper also adapts to the window, or the potential function against deadlock described
+                        below.
+                    </p>
                 </>}
                 ko={<>
                     <p>
@@ -106,6 +177,71 @@ const Rhcr = () => {
                         길어졌고, throughput은 RHCR이 더 높았다. 단점은{" "}
                         <InlineMath math="w"/> 너머의 충돌이 지금의 결정에 반영되지 않는다는 것이다. 그래서 window 안에서 CBS를
                         쓰더라도 RHCR은 최적도 아니고 complete하지도 않다.
+                    </p>
+                    <h3>Windowed instance</h3>
+                    <p>
+                        스텝 <InlineMath math="T"/>에 agent <InlineMath math="i"/>가 있는 셀을 <InlineMath math="x_i"/>라 하자. 에피소드는
+                        그 셀에서 출발해 goal에서 끝나는 경로 <InlineMath math="\pi_i"/> 중 도착 시각의 합이 가장 작은 것을 찾는다. 다만
+                        conflict 조건은 <InlineMath math="w"/>스텝에만 건다.
+                    </p>
+                    <BlockMath math="\begin{aligned} \min_{\pi_0, \dots, \pi_{k-1}} \;& \sum_i T_i \quad \text{s.t.} \quad \pi_i[T] = x_i, \;\; \pi_i[t] = g_i \;\text{ for } t \ge T_i, \\ & \forall i \ne j,\; \forall t \in (T,\, T+w]: \;\; \pi_i[t] \ne \pi_j[t], \;\; \neg\bigl(\pi_i[t] = \pi_j[t-1] \wedge \pi_j[t] = \pi_i[t-1]\bigr) \end{aligned}"/>
+                    <Terms items={[
+                        ["T", <>새로 추가된 항. 에피소드가 시작하는 스텝</>],
+                        ["x_i", <>새로 추가된 항. 스텝 <InlineMath math="T"/>에 agent <InlineMath math="i"/>가 있는 셀</>],
+                        ["\\pi_i[t]", <>새로 추가된 항. 스텝 <InlineMath math="t"/>에 agent <InlineMath math="i"/>가 있도록 계획한 셀. 매 스텝은 free 이웃으로의 이동이거나 대기다</>],
+                        ["g_i,\\; T_i", <>agent <InlineMath math="i"/>의 goal과, 그곳에 계속 머물기 시작하는 스텝</>],
+                        ["w", <>새로 추가된 항. time horizon(window). <InlineMath math="t \le T+w"/> 제한이 없으면 MAPF 문제 그대로다</>],
+                        ["k", <>agent 수</>],
+                    ]}/>
+                    <p>
+                        경로 자체는 goal까지 이어진다. 잘라 내는 것은 conflict 조건뿐이므로, window 너머는 agent끼리 서로 통과해도 되는
+                        relaxation이다. 따라서 windowed 문제의 최적 비용은 남은 MAPF 문제의 최적 비용에 대한 하한이다. window가 커지면
+                        조건이 늘기만 하므로 이 하한은 <InlineMath math="w"/>가 커져도 줄지 않는다.
+                    </p>
+                    <h3>Horizon과 replanning period</h3>
+                    <p>
+                        에피소드가 검사하는 스텝은 <InlineMath math="T+1, \dots, T+w"/>이고 로봇이 실행하는 스텝은{" "}
+                        <InlineMath math="T+1, \dots, T+h"/>다. 어떤 instance에서든 실행이 안전하려면 실행하는 스텝이 모두 검사한 스텝에
+                        들어 있어야 한다.
+                    </p>
+                    <BlockMath math="\{T+1, \dots, T+h\} \subseteq \{T+1, \dots, T+w\} \iff h \le w"/>
+                    <Terms items={[
+                        ["T", <>에피소드가 시작하는 스텝</>],
+                        ["h", <>새로 추가된 항. replanning period. 다음 에피소드 전까지 실행하는 스텝 수</>],
+                        ["w", <>time horizon</>],
+                    ]}/>
+                    <p>
+                        <InlineMath math="h > w"/>이면 스텝 <InlineMath math="T+w+1"/>을 검사 없이 실행하게 된다. 아래 계산 예제에 검사하지
+                        않은 첫 스텝에서 두 agent가 정면으로 자리를 바꾸는 계획이 나온다. <InlineMath math="h \le w"/>일 때{" "}
+                        <InlineMath math="w - h"/>는 다음 에피소드가 시작할 때 이미 한 번 검토한 스텝의 수다. <InlineMath math="h"/>가
+                        작으면 새 정보에 빨리 반응하지만, 에피소드 수는 <InlineMath math="1/h"/>에 비례해 늘어난다.
+                    </p>
+                    <h3>Lifelong MAPF와 throughput</h3>
+                    <p>
+                        논문에서는 agent마다 goal의 <em>수열</em>이 있고, planner 밖의 task assigner가 새 goal을 덧붙인다. 목적함수는
+                        스텝당 방문한 goal 수의 평균인 <em>throughput</em>이다. 다음 에피소드 전에 agent의 goal이 떨어지면 안 되므로,
+                        계획하기 전에 거리의 하한이 replanning period 이상이 될 때까지 goal을 추가한다.
+                    </p>
+                    <BlockMath math="d_i = \operatorname{dist}(x_i, g_i[0]) + \sum_{j=1}^{m_i - 1} \operatorname{dist}\bigl(g_i[j-1], g_i[j]\bigr) \;\ge\; h"/>
+                    <Terms items={[
+                        ["d_i", <>새로 추가된 항. agent <InlineMath math="i"/>가 할당된 goal을 모두 방문하는 데 필요한 스텝 수의 하한</>],
+                        ["g_i[j]", <>새로 추가된 항. agent <InlineMath math="i"/>의 수열에서 <InlineMath math="j"/>번째 goal</>],
+                        ["m_i", <>새로 추가된 항. 그 수열에 있는 goal의 수</>],
+                        ["\\operatorname{dist}", <>새로 추가된 항. 지도에서의 최단 경로 길이</>],
+                        ["x_i", <>agent <InlineMath math="i"/>의 현재 셀</>],
+                        ["h", <>replanning period</>],
+                    ]}/>
+                    <p>
+                        어떤 planner를 쓰더라도 throughput에는 거리로 정해지는 한계가 있다. 이어지는 goal 사이의 거리가 평균{" "}
+                        <InlineMath math="\bar d"/>스텝이면 agent 하나는 <InlineMath math="\bar d"/>스텝에 goal을 많아야 하나 방문하므로,
+                        agent <InlineMath math="k"/>대의 throughput은 <InlineMath math="k / \bar d"/>를 넘지 못한다. agent 50대에{" "}
+                        <InlineMath math="\bar d = 25"/>라면 한계는 스텝당 goal 2개다. 혼잡 때문에 생기는 대기와 우회가 실제 값을
+                        낮추며, <InlineMath math="w"/>의 선택은 이 손실에 영향을 준다.
+                    </p>
+                    <p>
+                        <em>이 저장소는 agent마다 goal이 하나인 경우의 windowed solver와 rolling loop를 구현한다.</em> goal 수열과 이를
+                        따라 계획하는 Multi-Label A*, 논문이 window에 맞게 함께 바꾼 ECBS, CA*, PBS, 그리고 아래에서 설명할 deadlock 대응용
+                        potential function은 구현되어 있지 않다.
                     </p>
                 </>}
             />
@@ -250,6 +386,94 @@ loop:
                 </ol>}
             />
 
+            <h2>{t("Worked Example", "계산 예제")}</h2>
+            <T
+                en={<>
+                    <p>
+                        Two agents exchange the ends of the corridor L–C–R, which has one more cell B below C. The optimal plan
+                        costs 7: one agent steps into B, lets the other pass, and continues. The tables list what the repository's
+                        planner computes, with <InlineMath math="h = 1"/>. The planned paths start at the current step.
+                    </p>
+                    <p><strong>Window <InlineMath math="w = 1"/></strong></p>
+                    <table>
+                        <thead><tr><th><InlineMath math="T"/></th><th>Agent 0 plan</th><th>Agent 1 plan</th><th>Cost of the plan</th><th>Executed step</th></tr></thead>
+                        <tbody>
+                        <tr><td>0</td><td>L L C R</td><td>R C L</td><td>3 + 2 = 5</td><td>agent 0 waits, agent 1 moves to C</td></tr>
+                        <tr><td>1</td><td>L L C R</td><td>C C L</td><td>3 + 2 = 5</td><td>both wait</td></tr>
+                        <tr><td>2, 3, …</td><td>L L C R</td><td>C C L</td><td>5</td><td>both wait, in every later episode</td></tr>
+                        </tbody>
+                    </table>
+                    <p>
+                        The plan at <InlineMath math="T=0"/> has a swap between L and C at step 2, which is outside the window (0, 1]
+                        and therefore ignored. With <InlineMath math="h = 2"/> it would be executed, which illustrates the
+                        condition <InlineMath math="h \le w"/>. From <InlineMath math="T=1"/> on the agents are in a{" "}
+                        <em>deadlock</em>. Both direct paths together would cost 3 but swap at once. Delaying both by a step
+                        moves that swap out of the window, and it costs 5. The useful plan, in which agent 1 enters B, also costs 5
+                        (2 for agent 0 and 3 for agent 1). Inside the window the two are equally good, and the creation order of the
+                        nodes selects waiting. Since nothing but the positions carries over, the next episode is identical.
+                    </p>
+                    <p><strong>Window <InlineMath math="w = 2"/></strong></p>
+                    <table>
+                        <thead><tr><th><InlineMath math="T"/></th><th>Agent 0 plan</th><th>Agent 1 plan</th><th>Cost of the plan</th><th>Executed step</th></tr></thead>
+                        <tbody>
+                        <tr><td>0</td><td>L L L C R</td><td>R C C L</td><td>4 + 3 = 7</td><td>agent 0 waits, agent 1 moves to C</td></tr>
+                        <tr><td>1</td><td>L C R</td><td>C B C L</td><td>2 + 3 = 5</td><td>agent 1 moves to B, agent 0 to C</td></tr>
+                        <tr><td>2</td><td>C R</td><td>B C L</td><td>1 + 2 = 3</td><td>agent 0 moves to R, agent 1 to C</td></tr>
+                        <tr><td>3</td><td>R</td><td>C L</td><td>0 + 1 = 1</td><td>agent 1 moves to L</td></tr>
+                        </tbody>
+                    </table>
+                    <p>
+                        At <InlineMath math="T=1"/> postponing the swap past two steps needs two waits for each agent and costs 7, so
+                        the plan through B, with cost 5, is strictly better. The executed run costs 3 + 4 = 7 with makespan 4,
+                        which is optimal. The plan at <InlineMath math="T=0"/> still contained an unseen swap, but replanning after
+                        one step repaired it. With <InlineMath math="w = 2,\; h = 2"/> that plan is executed for two steps, both
+                        agents lose one more step, and the result is cost 9 with makespan 5. Counted as throughput, the two goals are
+                        reached in 4 steps (0.5 goals per step) and in 5 steps (0.4).
+                    </p>
+                </>}
+                ko={<>
+                    <p>
+                        통로 L–C–R이 있고 C 아래에 셀 B가 하나 있다. 두 agent가 통로의 양 끝을 맞바꾼다. 최적 비용은 7이다. 한 agent가
+                        B로 비켜 상대를 보낸 뒤 나아가면 된다. 아래 표는 저장소의 planner가 <InlineMath math="h = 1"/>로 계산한 결과이고,
+                        계획된 경로는 현재 스텝부터 적었다.
+                    </p>
+                    <p><strong>Window <InlineMath math="w = 1"/></strong></p>
+                    <table>
+                        <thead><tr><th><InlineMath math="T"/></th><th>Agent 0의 계획</th><th>Agent 1의 계획</th><th>계획의 비용</th><th>실행한 스텝</th></tr></thead>
+                        <tbody>
+                        <tr><td>0</td><td>L L C R</td><td>R C L</td><td>3 + 2 = 5</td><td>agent 0 대기, agent 1은 C로</td></tr>
+                        <tr><td>1</td><td>L L C R</td><td>C C L</td><td>3 + 2 = 5</td><td>둘 다 대기</td></tr>
+                        <tr><td>2, 3, …</td><td>L L C R</td><td>C C L</td><td>5</td><td>이후 모든 에피소드에서 둘 다 대기</td></tr>
+                        </tbody>
+                    </table>
+                    <p>
+                        <InlineMath math="T=0"/>의 계획에는 스텝 2에 L과 C를 맞바꾸는 swap이 있지만 window (0, 1] 밖이므로 무시된다.{" "}
+                        <InlineMath math="h = 2"/>였다면 이 스텝이 그대로 실행된다. <InlineMath math="h \le w"/>가 필요한 이유다.{" "}
+                        <InlineMath math="T=1"/>부터는 <em>deadlock</em>이다. 둘 다 곧장 가면 비용은 3이지만 바로 swap이 된다. 둘 다 한
+                        스텝씩 늦추면 swap이 window 밖으로 밀려나고 비용은 5다. agent 1이 B로 비키는 올바른 계획도 agent 0이 2, agent 1이
+                        3으로 비용이 5다. window 안에서는 둘의 가치가 같고, 노드의 생성 순서에 따라 대기하는 쪽이 선택된다. 다음
+                        에피소드로 이어지는 것은 위치뿐이므로 같은 일이 되풀이된다.
+                    </p>
+                    <p><strong>Window <InlineMath math="w = 2"/></strong></p>
+                    <table>
+                        <thead><tr><th><InlineMath math="T"/></th><th>Agent 0의 계획</th><th>Agent 1의 계획</th><th>계획의 비용</th><th>실행한 스텝</th></tr></thead>
+                        <tbody>
+                        <tr><td>0</td><td>L L L C R</td><td>R C C L</td><td>4 + 3 = 7</td><td>agent 0 대기, agent 1은 C로</td></tr>
+                        <tr><td>1</td><td>L C R</td><td>C B C L</td><td>2 + 3 = 5</td><td>agent 1은 B로, agent 0은 C로</td></tr>
+                        <tr><td>2</td><td>C R</td><td>B C L</td><td>1 + 2 = 3</td><td>agent 0은 R로, agent 1은 C로</td></tr>
+                        <tr><td>3</td><td>R</td><td>C L</td><td>0 + 1 = 1</td><td>agent 1은 L로</td></tr>
+                        </tbody>
+                    </table>
+                    <p>
+                        <InlineMath math="T=1"/>에서 swap을 두 스텝 너머로 미루려면 agent마다 두 번씩 기다려야 하므로 비용이 7이 된다.
+                        B를 거치는 비용 5의 계획이 확실히 낫다. 실행 결과는 비용 3 + 4 = 7, makespan 4로 최적이다.{" "}
+                        <InlineMath math="T=0"/>의 계획에도 window 밖의 swap이 남아 있었지만 한 스텝 뒤에 다시 계획하면서 해소되었다.{" "}
+                        <InlineMath math="w = 2,\; h = 2"/>이면 그 계획을 두 스텝 실행하므로 두 agent가 한 스텝씩 더 잃어 비용 9, makespan
+                        5가 된다. throughput으로 보면 goal 두 개를 각각 4스텝(스텝당 0.5개)과 5스텝(0.4개)에 방문한 셈이다.
+                    </p>
+                </>}
+            />
+
             <h2>{t("Guarantees and Limitations", "보장과 한계")}</h2>
             <T
                 en={<p>
@@ -305,6 +529,78 @@ loop:
                     </>}
                 />
             </Proof>
+
+            <T
+                en={<>
+                    <h3>Detecting a deadlock</h3>
+                    <p>
+                        Li et al. propose to measure after each episode how many agents have made progress, and to enlarge the
+                        window if there are too few. For one goal per agent their potential function becomes
+                    </p>
+                    <BlockMath math="P(w) = \Bigl|\bigl\{\, i : d_G\bigl(\pi_i[T+w],\, g_i\bigr) < d_G\bigl(x_i,\, g_i\bigr) \,\bigr\}\Bigr| \;\ge\; p"/>
+                    <Terms items={[
+                        ["P(w)", <>new term: number of agents that are closer to their goals at the end of the window than at its start</>],
+                        ["p", <>new term: threshold chosen by the user, between 0 and <InlineMath math="k"/></>],
+                        ["d_G", <>shortest-path length on the map</>],
+                        ["\\pi_i[T+w]", <>cell of agent <InlineMath math="i"/> at the end of the window</>],
+                        ["x_i,\\; g_i", <>current cell and goal of agent <InlineMath math="i"/></>],
+                    ]}/>
+                    <p>
+                        In the example above at <InlineMath math="T=1"/>, the plan for <InlineMath math="w=1"/> leaves both agents in
+                        place, so <InlineMath math="P(1) = 0"/>. With <InlineMath math="w = 2"/> agent 0 ends at its goal and{" "}
+                        <InlineMath math="P(2) = 1"/>. The threshold <InlineMath math="p = 1"/> therefore detects the deadlock and
+                        resolves it. The method remains incomplete. The paper describes an intersection at which a stream of agents keeps
+                        moving horizontally and a single vertical agent waits forever. <InlineMath math="P"/> stays above the
+                        threshold, and the throughput is even maximal.
+                    </p>
+                    <h3>Choosing the window</h3>
+                    <p>
+                        A larger window costs more, because each episode resolves more collisions. It does not always give
+                        better results in lifelong MAPF: Example 1 of the paper needs one wait with{" "}
+                        <InlineMath math="w = 4"/> and two with <InlineMath math="w = 8"/>, since the longer window reacts to a
+                        collision that later goal changes remove. A practical lower limit follows from the example above. To see
+                        the benefit of a detour, the window has to be long enough that waiting it out is more expensive than the
+                        detour. If a yielding maneuver takes <InlineMath math="m"/> extra steps, waiting costs both agents{" "}
+                        <InlineMath math="w"/> steps each, so the comparison favors yielding once{" "}
+                        <InlineMath math="2w > m"/>. In the example <InlineMath math="m = 2"/>, which gives a tie at{" "}
+                        <InlineMath math="w = 1"/> and the right decision at <InlineMath math="w = 2"/>. Maps with long
+                        single-lane corridors need correspondingly longer windows.
+                    </p>
+                </>}
+                ko={<>
+                    <h3>Deadlock 탐지</h3>
+                    <p>
+                        Li et al.은 에피소드마다 진전이 있는 agent의 수를 세고, 그 수가 적으면 window를 키우는 방법을 제안한다. agent마다
+                        goal이 하나일 때 이 potential function은 다음과 같다.
+                    </p>
+                    <BlockMath math="P(w) = \Bigl|\bigl\{\, i : d_G\bigl(\pi_i[T+w],\, g_i\bigr) < d_G\bigl(x_i,\, g_i\bigr) \,\bigr\}\Bigr| \;\ge\; p"/>
+                    <Terms items={[
+                        ["P(w)", <>새로 추가된 항. window가 끝날 때 시작할 때보다 goal에 가까워진 agent의 수</>],
+                        ["p", <>새로 추가된 항. 사용자가 0과 <InlineMath math="k"/> 사이에서 정하는 threshold</>],
+                        ["d_G", <>지도에서의 최단 경로 길이</>],
+                        ["\\pi_i[T+w]", <>window가 끝날 때 agent <InlineMath math="i"/>가 있는 셀</>],
+                        ["x_i,\\; g_i", <>agent <InlineMath math="i"/>의 현재 셀과 goal</>],
+                    ]}/>
+                    <p>
+                        위 예제의 <InlineMath math="T=1"/>에서 <InlineMath math="w=1"/>의 계획은 두 agent를 제자리에 두므로{" "}
+                        <InlineMath math="P(1) = 0"/>이다. <InlineMath math="w = 2"/>이면 agent 0이 goal에 도착해{" "}
+                        <InlineMath math="P(2) = 1"/>이 된다. 따라서 threshold <InlineMath math="p = 1"/>로 deadlock을 찾아내고 벗어날 수
+                        있다. 그래도 complete해지지는 않는다. 논문은 많은 agent가 가로로 계속 지나가고 세로로 가려는 agent 하나가 끝없이
+                        기다리는 교차로를 예로 든다. 이때 <InlineMath math="P"/>는 threshold를 계속 넘고 throughput은 오히려 최대다.
+                    </p>
+                    <h3>Window 크기 정하기</h3>
+                    <p>
+                        window가 크면 에피소드마다 해소할 충돌이 늘어 계산이 오래 걸린다. lifelong MAPF에서는 결과가 항상 나아지는 것도
+                        아니다. 논문의 Example 1에서 <InlineMath math="w = 4"/>는 한 번, <InlineMath math="w = 8"/>은 두 번 기다린다. 긴
+                        window가 나중에 goal이 바뀌면서 사라질 충돌에까지 대응하기 때문이다. 실용적인 하한은 위 예제에서 얻을 수 있다.
+                        우회가 이득임을 알려면, window가 끝날 때까지 기다리는 비용이 우회 비용보다 커야 한다. 비켜 주는 데{" "}
+                        <InlineMath math="m"/>스텝이 더 든다면, 기다리는 쪽은 두 agent가 각각 <InlineMath math="w"/>스텝을 쓰므로{" "}
+                        <InlineMath math="2w > m"/>일 때부터 비켜 주는 계획이 선택된다. 예제에서는 <InlineMath math="m = 2"/>라서{" "}
+                        <InlineMath math="w = 1"/>에서 동률이고 <InlineMath math="w = 2"/>에서 올바른 결정을 내린다. 긴 외길이 있는
+                        지도에서는 window도 그만큼 길어야 한다.
+                    </p>
+                </>}
+            />
 
             <h2>Demo</h2>
             <T

@@ -368,6 +368,104 @@ const DbCbs = () => {
                 />
             </Proof>
 
+            <h2>{t("Worked Example", "계산 예제")}</h2>
+            <T
+                en={<>
+                    <p>
+                        <strong>Transitions.</strong> Take <InlineMath math="v_{\max} = 1"/> and <InlineMath math="\delta = 0.5"/>. An agent at rest
+                        may choose <InlineMath math="u \in \{-1,0,1\}^2"/> and has 9 successors. With velocity (0,1) the
+                        column component can only be 0 or 1, and 6 successors remain. With velocity (1,1) there are 4. At{" "}
+                        <InlineMath math="\delta = 1.5"/> the numbers for rest and (0,1) are 133 and 107 in open space, because the cell and the
+                        velocity may each deviate by one. The looser bound therefore makes a single expansion more than ten times as expensive.
+                    </p>
+                    <p>
+                        <strong>Acceleration.</strong> With <InlineMath math="v_{\max} = 2"/> an agent starts from rest and has to cover{" "}
+                        <InlineMath math="D"/> cells in a straight line. The first step covers one cell and every later step at most two, so the
+                        minimum number of steps is <InlineMath math="1 + \lceil (D-1)/2 \rceil"/>.
+                    </p>
+                    <table>
+                        <thead><tr><th><InlineMath math="D"/></th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th></tr></thead>
+                        <tbody>
+                        <tr><td>heuristic <InlineMath math="\lceil D/2 \rceil"/></td><td>1</td><td>1</td><td>2</td><td>2</td><td>3</td><td>3</td></tr>
+                        <tr><td>steps, goal position only (this implementation)</td><td>1</td><td>2</td><td>2</td><td>3</td><td>3</td><td>4</td></tr>
+                        <tr><td>steps, goal state with velocity 0</td><td>2</td><td>3</td><td>4</td><td>4</td><td>5</td><td>5</td></tr>
+                        </tbody>
+                    </table>
+                    <p>
+                        The heuristic ignores the initial acceleration and is one step too low for even <InlineMath math="D"/>. The last row
+                        shows what the position-only goal test leaves out. For <InlineMath math="D = 4"/> the returned path has the
+                        velocities 1, 1, 2 and ends on the goal cell at velocity 2. A robot with the same limits that must stop there needs 1, 2, 1, 0. The
+                        output is therefore not a complete trajectory for a robot that has to come to rest.
+                    </p>
+                    <p>
+                        <strong>A conflict.</strong> On <code>tee01_head_on_timed</code> the two unconstrained paths follow the corridor and meet in (1,3)
+                        at step 2. The two children receive the constraint{" "}
+                        <InlineMath math="\langle (1,3), 2 \rangle"/> for one agent each. The solution, with cost 5 + 4 = 9, constrains agent 0:
+                    </p>
+                    <table>
+                        <thead><tr><th>Step</th><th>0</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr></thead>
+                        <tbody>
+                        <tr><td>Agent 0, cell</td><td>(1,1)</td><td>(1,2)</td><td>(0,3)</td><td>(0,3)</td><td>(1,4)</td><td>(1,5)</td></tr>
+                        <tr><td>Agent 0, velocity</td><td>(0,0)</td><td>(0,1)</td><td>(−1,1)</td><td>(0,0)</td><td>(1,1)</td><td>(0,1)</td></tr>
+                        <tr><td>Agent 1, cell</td><td>(1,5)</td><td>(1,4)</td><td>(1,3)</td><td>(1,2)</td><td>(1,1)</td><td>(1,1)</td></tr>
+                        </tbody>
+                    </table>
+                    <p>
+                        Agent 0 enters the side cell with row velocity −1. Leaving at the next step would require row velocity 1, a change of 2, so it
+                        spends step 3 at rest. This wait comes from the acceleration limit and not from a conflict. The diagonal
+                        moves (1,2) → (0,3) and (0,3) → (1,4) pass the corners of walls, which the model does not check. On a real map they would need a collision
+                        check of the swept shape.
+                    </p>
+                </>}
+                ko={<>
+                    <p>
+                        <strong>전이.</strong> <InlineMath math="v_{\max} = 1"/>, <InlineMath math="\delta = 0.5"/>라고 하자. 정지한 agent는{" "}
+                        <InlineMath math="u \in \{-1,0,1\}^2"/>를 고를 수 있어 successor가 9개다. 속도가 (0,1)이면 열 성분이 0이나 1만 될 수
+                        있으므로 6개가 남는다. 속도가 (1,1)이면 4개다. <InlineMath math="\delta = 1.5"/>이면 셀과 속도가 각각 1까지 어긋날 수
+                        있어, 빈 공간에서 정지 상태와 (0,1)의 successor가 133개와 107개로 늘어난다. bound를 느슨하게 하면 확장 한 번의 계산이 열
+                        배 넘게 비싸진다.
+                    </p>
+                    <p>
+                        <strong>가속.</strong> <InlineMath math="v_{\max} = 2"/>인 agent가 정지 상태에서 출발해 직선으로{" "}
+                        <InlineMath math="D"/>칸을 간다고 하자. 첫 스텝에는 한 칸, 그 뒤로는 스텝마다 많아야 두 칸을 가므로 최소 스텝 수는{" "}
+                        <InlineMath math="1 + \lceil (D-1)/2 \rceil"/>이다.
+                    </p>
+                    <table>
+                        <thead><tr><th><InlineMath math="D"/></th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th></tr></thead>
+                        <tbody>
+                        <tr><td>heuristic <InlineMath math="\lceil D/2 \rceil"/></td><td>1</td><td>1</td><td>2</td><td>2</td><td>3</td><td>3</td></tr>
+                        <tr><td>goal 위치만 볼 때의 스텝(이 구현)</td><td>1</td><td>2</td><td>2</td><td>3</td><td>3</td><td>4</td></tr>
+                        <tr><td>goal에서 속도가 0이어야 할 때의 스텝</td><td>2</td><td>3</td><td>4</td><td>4</td><td>5</td><td>5</td></tr>
+                        </tbody>
+                    </table>
+                    <p>
+                        heuristic은 초기 가속을 무시하므로 <InlineMath math="D"/>가 짝수일 때 한 스텝 작다. 마지막 행은 위치만 보는 goal 검사가
+                        빠뜨리는 것을 보여 준다. <InlineMath math="D = 4"/>일 때 반환되는 경로의 속도는 1, 1, 2이고 goal 셀에 속도 2로 도착한다.
+                        같은 한계를 가진 robot이 거기서 멈추려면 1, 2, 1, 0이 필요하다. 따라서 정지해야 하는 robot에게 이 출력은 완전한
+                        trajectory가 아니다.
+                    </p>
+                    <p>
+                        <strong>충돌.</strong> <code>tee01_head_on_timed</code>에서 제약 없이 구한 두 경로는 통로를 따라가다 스텝 2에 (1,3)에서
+                        만난다. 두 자식은 각각 한 agent에 제약 <InlineMath math="\langle (1,3), 2 \rangle"/>을 준다. 비용이 5 + 4 = 9인 해는
+                        agent 0에 제약을 준 쪽에서 나온다.
+                    </p>
+                    <table>
+                        <thead><tr><th>스텝</th><th>0</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr></thead>
+                        <tbody>
+                        <tr><td>Agent 0, 셀</td><td>(1,1)</td><td>(1,2)</td><td>(0,3)</td><td>(0,3)</td><td>(1,4)</td><td>(1,5)</td></tr>
+                        <tr><td>Agent 0, 속도</td><td>(0,0)</td><td>(0,1)</td><td>(−1,1)</td><td>(0,0)</td><td>(1,1)</td><td>(0,1)</td></tr>
+                        <tr><td>Agent 1, 셀</td><td>(1,5)</td><td>(1,4)</td><td>(1,3)</td><td>(1,2)</td><td>(1,1)</td><td>(1,1)</td></tr>
+                        </tbody>
+                    </table>
+                    <p>
+                        agent 0은 행 방향 속도 −1로 옆 셀에 들어간다. 다음 스텝에 바로 나오려면 행 방향 속도가 1이어야 하는데 변화량이 2이므로,
+                        스텝 3에는 정지해 있어야 한다. 이 대기는 충돌이 아니라 가속 한계 때문에 생긴다. 대각선 이동 (1,2) → (0,3)과 (0,3) →
+                        (1,4)는 벽의 모서리를 지나지만 모델은 이를 검사하지 않는다. 실제 맵에서는 robot 형상이 쓸고 지나가는 영역의 충돌
+                        검사가 필요하다.
+                    </p>
+                </>}
+            />
+
             <h2>{t("Guarantees and Limitations", "보장과 한계")}</h2>
             <T
                 en={<p>

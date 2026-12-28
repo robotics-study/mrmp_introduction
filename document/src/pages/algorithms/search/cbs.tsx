@@ -132,7 +132,7 @@ const Cbs = () => {
                             <strong>Sum-of-costs optimal.</strong> The first conflict-free node popped is
                             optimal (proof below). On the three demo scenarios CBS gives the same costs as
                             joint-space search, 66 / 33 / 30, without searching{" "}
-                            <InlineMath math="V^k"/>.
+                            <InlineMath math="|V|^k"/>.
                         </li>
                         <li>
                             <strong>Finds a solution whenever one exists, but may not terminate otherwise.</strong>{" "}
@@ -159,7 +159,7 @@ const Cbs = () => {
                         <li>
                             <strong>Sum-of-costs 최적.</strong> conflict 없이 pop된 첫 노드가 최적해다(증명은 아래).
                             데모의 세 시나리오에서 비용은 joint-space 탐색과 같은 66 / 33 / 30이고,{" "}
-                            <InlineMath math="V^k"/>를 탐색하지 않고 이 값을 얻는다.
+                            <InlineMath math="|V|^k"/>를 탐색하지 않고 이 값을 얻는다.
                         </li>
                         <li>
                             <strong>해가 있으면 반드시 찾지만, 없으면 끝나지 않을 수 있다.</strong> queue가 비었다면
@@ -265,6 +265,169 @@ return failure (queue empty: no plan exists; ct = budget: undecided)     # 11`}
                     <li>루프를 빠져나오면 실패다. queue가 비어서 나왔다면 해가 없다는 증명이고, budget이 떨어져서
                         나왔다면 budget 안에서 찾지 못했다는 뜻일 뿐이다.</li>
                 </ol>}
+            />
+
+            <h2>{t("Worked Example", "계산 예제")}</h2>
+            <T
+                en={<>
+                    <h3>A constraint tree by hand</h3>
+                    <p>
+                        Take the corridor L–C–R with one more cell B below C. Agent 0 starts at its goal C, and agent 1 goes
+                        from L to R. Prioritized planning and the joint-space planner of this repository both fail on this
+                        instance. The low level returns the following nodes. Paths are written cell by cell from{" "}
+                        <InlineMath math="t=0"/>, and <InlineMath math="(a, \mathrm{C}, t)"/> forbids cell C at step{" "}
+                        <InlineMath math="t"/> to agent <InlineMath math="a"/>.
+                    </p>
+                    <table>
+                        <thead><tr><th>Node</th><th>Constraints</th><th>Agent 0</th><th>Agent 1</th><th>Cost</th><th>First conflict</th></tr></thead>
+                        <tbody>
+                        <tr><td><InlineMath math="N_0"/></td><td>none</td><td>C</td><td>L C R</td><td>0 + 2 = 2</td><td>C at 1</td></tr>
+                        <tr><td><InlineMath math="N_1"/></td><td>(0, C, 1)</td><td>C B C</td><td>L C R</td><td>2 + 2 = 4</td><td>none</td></tr>
+                        <tr><td><InlineMath math="N_2"/></td><td>(1, C, 1)</td><td>C</td><td>L L C R</td><td>0 + 3 = 3</td><td>C at 2</td></tr>
+                        <tr><td><InlineMath math="N_3"/></td><td>(1, C, 1), (0, C, 2)</td><td>C C B C</td><td>L L C R</td><td>3 + 3 = 6</td><td>none</td></tr>
+                        <tr><td><InlineMath math="N_4"/></td><td>(1, C, 1), (1, C, 2)</td><td>C</td><td>L L L C R</td><td>0 + 4 = 4</td><td>C at 3</td></tr>
+                        </tbody>
+                    </table>
+                    <p>
+                        The queue is processed as follows. <InlineMath math="N_0"/> is popped first and produces{" "}
+                        <InlineMath math="N_1"/> and <InlineMath math="N_2"/>. <InlineMath math="N_2"/> is cheaper, so it comes
+                        next and produces <InlineMath math="N_3"/> and <InlineMath math="N_4"/>. Now{" "}
+                        <InlineMath math="N_1"/> and <InlineMath math="N_4"/> tie at cost 4, and <InlineMath math="N_1"/> was
+                        created earlier. It has no conflict, so CBS returns it after three pops. Two observations carry over to
+                        larger instances. The conflict-free plan <InlineMath math="N_1"/> was already known after the first
+                        pop, but it could be returned only once every cheaper node had been examined. The branch{" "}
+                        <InlineMath math="N_2, N_4, \dots"/>, in which agent 1 just waits longer, could be continued forever. Its
+                        cost grows by one per level, and this is what makes the search leave it.
+                    </p>
+                    <p>
+                        The low level finds the path C B C because its goal test asks whether agent 0 can stay at C from step{" "}
+                        <InlineMath math="t"/> on. At <InlineMath math="t=0"/> it cannot, since the constraint at step 1 is still ahead.
+                    </p>
+                    <h3>Growth of the tree</h3>
+                    <p>
+                        In the 3×3 crossing of the previous pages, the root has cost 4 and one conflict at (1,1), and both children
+                        cost 5 and are conflict-free. CBS needs 2 pops. Now place <InlineMath math="n"/> such crossings side by
+                        side, separated by walls, so that the pairs do not interact at all. The root costs{" "}
+                        <InlineMath math="C_0 = 4n"/>. Each branching resolves the conflict of one pair and adds exactly 1 to the
+                        cost, whichever child is taken, so all <InlineMath math="2^j"/> nodes at depth <InlineMath math="j"/> cost{" "}
+                        <InlineMath math="C_0 + j"/>. The optimum is <InlineMath math="C^{*} = C_0 + n"/>, and best-first order must
+                        pop every node below it:
+                    </p>
+                    <BlockMath math="\#\text{pops} = \sum_{j=0}^{n-1} 2^{j} + 1 = 2^{n}"/>
+                    <Terms items={[
+                        ["n", <>new term: number of independent crossings, so there are <InlineMath math="2n"/> agents</>],
+                        ["j", <>new term: depth in the constraint tree</>],
+                        ["2^{j}", <>number of nodes at depth <InlineMath math="j"/>. All of them cost less than <InlineMath math="C^{*}"/> for <InlineMath math="j<n"/></>],
+                        ["1", <>the first conflict-free node at depth <InlineMath math="n"/>, which is returned</>],
+                    ]}/>
+                    <p>
+                        The Python implementation gives 2, 4, 8, 16, 32, 64 and 128 pops for{" "}
+                        <InlineMath math="n = 1, \dots, 7"/>. The default budget of 256 already counts the planning of the root and leaves
+                        255 pops, so <InlineMath math="n = 8"/> fails. The pairs are independent, so independence detection, described on the joint-space page,
+                        would solve each pair separately and need <InlineMath math="2n"/> pops in total. This repository does not
+                        include it.
+                    </p>
+                    <p>
+                        A single pair can cause the same growth in open space. On an open{" "}
+                        <InlineMath math="(m+2) \times (m+2)"/> grid let agent 0 go from (1,0) to{" "}
+                        <InlineMath math="(m, m+1)"/> and agent 1 from (0,1) to <InlineMath math="(m+1, m)"/>. Every shortest path
+                        moves only right and down, so both agents satisfy <InlineMath math="r + c = t + 1"/> at every step{" "}
+                        <InlineMath math="t"/>, where <InlineMath math="(r,c)"/> is the current cell. Two shortest paths of this kind
+                        must cross. At a shared cell the times are equal, so they always conflict there. The optimum is one more than
+                        the sum of the shortest lengths, but CBS excludes the shared cells one at a time:
+                    </p>
+                    <table>
+                        <thead><tr><th><InlineMath math="m"/></th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr></thead>
+                        <tbody>
+                        <tr><td>Root cost</td><td>4</td><td>8</td><td>12</td><td>16</td><td>20</td></tr>
+                        <tr><td>Optimal cost</td><td>5</td><td>9</td><td>13</td><td>17</td><td>21</td></tr>
+                        <tr><td>CT pops</td><td>2</td><td>7</td><td>45</td><td>622</td><td>more than 2,999</td></tr>
+                        </tbody>
+                    </table>
+                    <p>
+                        The pops were counted with the budget raised to 3,000. The optimal cost for <InlineMath math="m=5"/> comes
+                        from the argument above, since one agent waiting once at its start resolves every meeting. Sharon et al.
+                        (2015) discuss this weakness of CBS in open spaces and its opposite strength in bottlenecks, where
+                        few constraints separate the agents.
+                    </p>
+                </>}
+                ko={<>
+                    <h3>직접 만들어 보는 constraint tree</h3>
+                    <p>
+                        통로 L–C–R이 있고 C 아래에 셀 B가 하나 있다. agent 0은 처음부터 goal C에 있고, agent 1은 L에서 R로 간다.
+                        prioritized planning과 이 저장소의 joint-space planner는 모두 이 instance를 풀지 못한다. low level이 반환하는
+                        노드는 다음과 같다. 경로는 <InlineMath math="t=0"/>부터 셀을 차례로 적었고,{" "}
+                        <InlineMath math="(a, \mathrm{C}, t)"/>는 agent <InlineMath math="a"/>가 스텝 <InlineMath math="t"/>에 C에 있는
+                        것을 금지한다는 뜻이다.
+                    </p>
+                    <table>
+                        <thead><tr><th>노드</th><th>Constraint</th><th>Agent 0</th><th>Agent 1</th><th>비용</th><th>첫 conflict</th></tr></thead>
+                        <tbody>
+                        <tr><td><InlineMath math="N_0"/></td><td>없음</td><td>C</td><td>L C R</td><td>0 + 2 = 2</td><td>스텝 1의 C</td></tr>
+                        <tr><td><InlineMath math="N_1"/></td><td>(0, C, 1)</td><td>C B C</td><td>L C R</td><td>2 + 2 = 4</td><td>없음</td></tr>
+                        <tr><td><InlineMath math="N_2"/></td><td>(1, C, 1)</td><td>C</td><td>L L C R</td><td>0 + 3 = 3</td><td>스텝 2의 C</td></tr>
+                        <tr><td><InlineMath math="N_3"/></td><td>(1, C, 1), (0, C, 2)</td><td>C C B C</td><td>L L C R</td><td>3 + 3 = 6</td><td>없음</td></tr>
+                        <tr><td><InlineMath math="N_4"/></td><td>(1, C, 1), (1, C, 2)</td><td>C</td><td>L L L C R</td><td>0 + 4 = 4</td><td>스텝 3의 C</td></tr>
+                        </tbody>
+                    </table>
+                    <p>
+                        queue는 다음 순서로 처리된다. 먼저 <InlineMath math="N_0"/>를 pop해 <InlineMath math="N_1"/>과{" "}
+                        <InlineMath math="N_2"/>를 만든다. 비용이 더 작은 <InlineMath math="N_2"/>가 다음이고,{" "}
+                        <InlineMath math="N_3"/>과 <InlineMath math="N_4"/>가 생긴다. 이제 <InlineMath math="N_1"/>과{" "}
+                        <InlineMath math="N_4"/>가 비용 4로 같은데 <InlineMath math="N_1"/>이 먼저 만들어졌다. 여기에는 conflict가
+                        없으므로 CBS는 세 번째 pop에서 이를 반환한다. 이 예에서 두 가지를 확인할 수 있다. conflict 없는 계획{" "}
+                        <InlineMath math="N_1"/>은 첫 pop 직후에 이미 나왔지만, 더 싼 노드를 모두 확인한 다음에야 반환할 수 있었다. 또
+                        agent 1이 계속 기다리기만 하는 가지 <InlineMath math="N_2, N_4, \dots"/>는 끝없이 이어질 수 있다. 한 층
+                        내려갈 때마다 비용이 1씩 늘기 때문에 탐색이 이 가지에서 벗어난다.
+                    </p>
+                    <p>
+                        low level이 C B C라는 경로를 찾는 것은 goal test가 스텝 <InlineMath math="t"/> 이후 계속 C에 있을 수 있는지를
+                        묻기 때문이다. <InlineMath math="t=0"/>에는 스텝 1의 constraint가 남아 있으므로 통과하지 못한다.
+                    </p>
+                    <h3>트리의 크기</h3>
+                    <p>
+                        앞 페이지들에서 쓴 3×3 교차 예제에서는 root의 비용이 4이고 (1,1)에 conflict가 하나 있으며, 두 자식은 모두 비용이
+                        5이고 conflict가 없다. pop 두 번이면 끝난다. 이런 교차 <InlineMath math="n"/>개를 벽으로 막아 나란히 두면 서로
+                        다른 쌍끼리는 전혀 간섭하지 않는다. root의 비용은 <InlineMath math="C_0 = 4n"/>이다. 분기 한 번은 한 쌍의
+                        conflict를 해소하고 어느 자식이든 비용을 정확히 1 늘리므로, 깊이 <InlineMath math="j"/>에 있는{" "}
+                        <InlineMath math="2^j"/>개 노드의 비용은 모두 <InlineMath math="C_0 + j"/>다. 최적 비용은{" "}
+                        <InlineMath math="C^{*} = C_0 + n"/>이고, best-first 탐색은 그보다 싼 노드를 전부 pop해야 한다.
+                    </p>
+                    <BlockMath math="\#\text{pops} = \sum_{j=0}^{n-1} 2^{j} + 1 = 2^{n}"/>
+                    <Terms items={[
+                        ["n", <>새로 추가된 항. 서로 독립인 교차의 수. agent는 <InlineMath math="2n"/>대다</>],
+                        ["j", <>새로 추가된 항. constraint tree에서의 깊이</>],
+                        ["2^{j}", <>깊이 <InlineMath math="j"/>의 노드 수. <InlineMath math="j<n"/>이면 모두 <InlineMath math="C^{*}"/>보다 싸다</>],
+                        ["1", <>깊이 <InlineMath math="n"/>에서 처음 pop되는, conflict가 없어 반환되는 노드</>],
+                    ]}/>
+                    <p>
+                        Python 구현으로 <InlineMath math="n = 1, \dots, 7"/>을 실행하면 pop 수가 2, 4, 8, 16, 32, 64, 128이다. 기본
+                        budget 256은 root 계획을 첫 번째로 세므로 pop은 255번까지 가능하고, <InlineMath math="n = 8"/>은 실패한다. 쌍들이 서로 독립이므로 joint-space 페이지에서
+                        설명한 independence detection을 쓰면 쌍마다 따로 풀어 모두 <InlineMath math="2n"/>번의 pop으로 끝난다. 이
+                        저장소에는 구현되어 있지 않다.
+                    </p>
+                    <p>
+                        빈 공간에서는 한 쌍만으로도 트리가 이렇게 커진다. 빈 <InlineMath math="(m+2) \times (m+2)"/> 격자에서 agent
+                        0은 (1,0)에서 <InlineMath math="(m, m+1)"/>로, agent 1은 (0,1)에서 <InlineMath math="(m+1, m)"/>으로 간다. 모든
+                        최단 경로는 오른쪽과 아래로만 움직이므로, 현재 셀을 <InlineMath math="(r,c)"/>라 하면 두 agent 모두 매 스텝{" "}
+                        <InlineMath math="t"/>에 <InlineMath math="r + c = t + 1"/>을 만족한다. 이런 두 최단 경로는 반드시 교차하는데,
+                        공유하는 셀에 도착하는 시각이 같으므로 항상 충돌한다. 최적 비용은 최단 길이의 합보다 1 클 뿐이지만, CBS는
+                        공유 셀을 하나씩만 배제한다.
+                    </p>
+                    <table>
+                        <thead><tr><th><InlineMath math="m"/></th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr></thead>
+                        <tbody>
+                        <tr><td>Root 비용</td><td>4</td><td>8</td><td>12</td><td>16</td><td>20</td></tr>
+                        <tr><td>최적 비용</td><td>5</td><td>9</td><td>13</td><td>17</td><td>21</td></tr>
+                        <tr><td>CT pop 수</td><td>2</td><td>7</td><td>45</td><td>622</td><td>2,999회 초과</td></tr>
+                        </tbody>
+                    </table>
+                    <p>
+                        pop 수는 budget을 3,000으로 늘려 측정했다. <InlineMath math="m=5"/>의 최적 비용은 위 논의에서 나온다. 한
+                        agent가 start에서 한 번 기다리면 모든 충돌이 사라지기 때문이다. Sharon et al.(2015)도 CBS가 빈 공간에서 이렇게
+                        약하고, 반대로 적은 constraint로 agent들을 떼어 놓을 수 있는 bottleneck에서는 강하다는 점을 다룬다.
+                    </p>
+                </>}
             />
 
             <h2>{t("Guarantees and Limitations", "보장과 한계")}</h2>
@@ -401,6 +564,123 @@ return failure (queue empty: no plan exists; ct = budget: undecided)     # 11`}
                 />
             </Proof>
 
+            <T
+                en={<>
+                    <h3>Worst-case size of the tree</h3>
+                    <p>
+                        Sharon et al. (2015) bound the number of expanded nodes. Each level of the tree adds one constraint. In
+                        the worst case an agent must be kept away from every vertex except one at every step of its path, and the
+                        steps of all agents together number <InlineMath math="C^{*}"/>. The depth is then at most about{" "}
+                        <InlineMath math="|V| \cdot C^{*}"/>, and with two children per node this gives
+                    </p>
+                    <BlockMath math="\#\text{CT nodes} \le 2^{|V| \cdot C^{*}}"/>
+                    <Terms items={[
+                        ["|V|", <>number of vertices</>],
+                        ["C^{*}", <>optimal sum of costs</>],
+                        ["2", <>children per node, one for each agent in the conflict</>],
+                    ]}/>
+                    <p>
+                        The bound is loose in practice, but it shows that the exponent is no longer the number of agents. It is the
+                        number of constraints needed to rule out all cheaper plans. Gordon, Filmus and Salzman (2021) analyze
+                        this complexity in more detail.
+                    </p>
+                    <h3>Bounded-suboptimal variants</h3>
+                    <p>
+                        Most of the pops above were spent proving that no cheaper plan exists. If a cost within a factor{" "}
+                        <InlineMath math="w \ge 1"/> of the optimum is acceptable, this work can be reduced. Enhanced CBS (ECBS, Barer
+                        et al., 2014) uses focal search on both levels. The low level returns a path and also the smallest{" "}
+                        <InlineMath math="f"/> value left in its open list, a lower bound on the shortest path under the
+                        constraints. Among the paths within <InlineMath math="w"/> of that bound it prefers one with few conflicts
+                        with the other agents. The high level does the same with nodes:
+                    </p>
+                    <BlockMath math="\mathrm{LB}(N) = \sum_i f_{\min}^{i}(N), \qquad \mathrm{FOCAL} = \Bigl\{ N \in \mathrm{OPEN} : \mathrm{cost}(N) \le w \cdot \min_{N' \in \mathrm{OPEN}} \mathrm{LB}(N') \Bigr\}"/>
+                    <Terms items={[
+                        ["f_{\\min}^{i}(N)", <>new term: lower bound that the low level reports for agent <InlineMath math="i"/> in node <InlineMath math="N"/></>],
+                        ["\\mathrm{LB}(N)", <>new term: lower bound on the cost of every solution that satisfies the constraints of <InlineMath math="N"/></>],
+                        ["\\mathrm{OPEN}", <>new term: the queue of constraint-tree nodes that are not yet expanded</>],
+                        ["\\mathrm{FOCAL}", <>new term: the nodes that may be expanded next. The one with the fewest conflicts is taken</>],
+                        ["w", <>new term: suboptimality factor. <InlineMath math="w=1"/> gives back an optimal search</>],
+                        ["\\mathrm{cost}(N)", <>sum of the path lengths in <InlineMath math="N"/></>],
+                    ]}/>
+                    <p>
+                        The guarantee follows from the optimality proof. OPEN always contains a node{" "}
+                        <InlineMath math="N^{*}"/> that permits an optimal plan <InlineMath math="S^{*}"/>, so for any node{" "}
+                        <InlineMath math="N"/> taken from FOCAL
+                    </p>
+                    <BlockMath math="\mathrm{cost}(N) \;\le\; w \min_{N' \in \mathrm{OPEN}} \mathrm{LB}(N') \;\le\; w\, \mathrm{LB}(N^{*}) \;\le\; w\, C^{*}"/>
+                    <Terms items={[
+                        ["N", <>node taken from FOCAL. If it has no conflict, it is the returned solution</>],
+                        ["N'", <>any node in OPEN</>],
+                        ["N^{*}", <>new term: a node in OPEN whose constraints an optimal plan satisfies</>],
+                        ["\\mathrm{LB}", <>lower bound defined above</>],
+                        ["w", <>suboptimality factor</>],
+                        ["C^{*}", <>optimal sum of costs</>],
+                    ]}/>
+                    <p>
+                        Since many nodes of nearly equal cost are eligible, the search can move directly to nodes with few conflicts.
+                        Explicit Estimation CBS (EECBS, Li, Ruml and Koenig, 2021) keeps the bound and replaces the high-level
+                        focal search by one that also uses an estimate of the final cost. <em>This repository implements only the
+                        optimal CBS.</em>
+                    </p>
+                </>}
+                ko={<>
+                    <h3>최악의 경우 트리의 크기</h3>
+                    <p>
+                        Sharon et al.(2015)은 확장되는 노드 수의 상한을 제시한다. 트리에서 한 층 내려갈 때마다 constraint가 하나
+                        추가된다. 최악의 경우 agent는 경로의 매 스텝에서 vertex 하나를 뺀 나머지 전부를 금지당해야 하고, 모든 agent의
+                        스텝을 합하면 <InlineMath math="C^{*}"/>다. 그러면 깊이는 많아야 대략 <InlineMath math="|V| \cdot C^{*}"/>이고,
+                        노드마다 자식이 둘이므로 다음 상한을 얻는다.
+                    </p>
+                    <BlockMath math="\#\text{CT nodes} \le 2^{|V| \cdot C^{*}}"/>
+                    <Terms items={[
+                        ["|V|", <>vertex의 수</>],
+                        ["C^{*}", <>최적 sum of costs</>],
+                        ["2", <>노드당 자식 수. conflict에 관련된 agent마다 하나씩이다</>],
+                    ]}/>
+                    <p>
+                        실제 트리는 이보다 훨씬 작지만, 지수에 agent 수가 직접 나타나지 않는다는 점이 중요하다. 지수를 정하는 것은 더 싼
+                        계획을 모두 배제하는 데 필요한 constraint의 수다. Gordon, Filmus, Salzman(2021)은 이 복잡도를 더 자세히
+                        분석한다.
+                    </p>
+                    <h3>Bounded-suboptimal 변형</h3>
+                    <p>
+                        위 예제의 pop은 대부분 더 싼 계획이 없음을 확인하는 데 쓰였다. 최적 비용의 <InlineMath math="w \ge 1"/>배까지
+                        받아들일 수 있다면 이 작업을 줄일 수 있다. Enhanced CBS(ECBS, Barer et al., 2014)는 두 level 모두에서 focal
+                        search를 쓴다. low level은 경로와 함께 open list에 남은 가장 작은 <InlineMath math="f"/> 값을 반환하는데, 이는
+                        constraint를 지키는 최단 경로 길이의 하한이다. 그 하한의 <InlineMath math="w"/>배 이내인 경로 중에서 다른
+                        agent와의 conflict가 적은 것을 고른다. high level도 노드에 대해 같은 일을 한다.
+                    </p>
+                    <BlockMath math="\mathrm{LB}(N) = \sum_i f_{\min}^{i}(N), \qquad \mathrm{FOCAL} = \Bigl\{ N \in \mathrm{OPEN} : \mathrm{cost}(N) \le w \cdot \min_{N' \in \mathrm{OPEN}} \mathrm{LB}(N') \Bigr\}"/>
+                    <Terms items={[
+                        ["f_{\\min}^{i}(N)", <>새로 추가된 항. 노드 <InlineMath math="N"/>에서 low level이 agent <InlineMath math="i"/>에 대해 반환하는 하한</>],
+                        ["\\mathrm{LB}(N)", <>새로 추가된 항. <InlineMath math="N"/>의 constraint를 지키는 모든 해의 비용에 대한 하한</>],
+                        ["\\mathrm{OPEN}", <>새로 추가된 항. 아직 확장하지 않은 constraint tree 노드의 queue</>],
+                        ["\\mathrm{FOCAL}", <>새로 추가된 항. 다음에 확장할 수 있는 노드들. 이 중 conflict가 가장 적은 것을 고른다</>],
+                        ["w", <>새로 추가된 항. suboptimality factor. <InlineMath math="w=1"/>이면 최적 탐색이 된다</>],
+                        ["\\mathrm{cost}(N)", <><InlineMath math="N"/>에 있는 경로 길이의 합</>],
+                    ]}/>
+                    <p>
+                        보장은 최적성 증명에서 바로 나온다. OPEN에는 항상 최적 계획 <InlineMath math="S^{*}"/>를 permit하는 노드{" "}
+                        <InlineMath math="N^{*}"/>가 있으므로, FOCAL에서 고른 어떤 노드 <InlineMath math="N"/>에 대해서도 다음이
+                        성립한다.
+                    </p>
+                    <BlockMath math="\mathrm{cost}(N) \;\le\; w \min_{N' \in \mathrm{OPEN}} \mathrm{LB}(N') \;\le\; w\, \mathrm{LB}(N^{*}) \;\le\; w\, C^{*}"/>
+                    <Terms items={[
+                        ["N", <>FOCAL에서 고른 노드. conflict가 없으면 이것이 반환되는 해다</>],
+                        ["N'", <>OPEN의 임의의 노드</>],
+                        ["N^{*}", <>새로 추가된 항. 최적 계획이 그 constraint를 모두 지키는 OPEN의 노드</>],
+                        ["\\mathrm{LB}", <>위에서 정의한 하한</>],
+                        ["w", <>suboptimality factor</>],
+                        ["C^{*}", <>최적 sum of costs</>],
+                    ]}/>
+                    <p>
+                        비용이 비슷한 많은 노드 가운데서 고를 수 있으므로 conflict가 적은 노드로 바로 나아갈 수 있다. Explicit
+                        Estimation CBS(EECBS, Li, Ruml, Koenig, 2021)는 같은 상한을 유지하면서, high level의 focal search를 최종 비용의
+                        추정치까지 이용하는 탐색으로 바꾼다. <em>이 저장소는 최적 CBS만 구현한다.</em>
+                    </p>
+                </>}
+            />
+
             <h2>Demo</h2>
             <T
                 en={<p>
@@ -497,10 +777,11 @@ return failure (queue empty: no plan exists; ct = budget: undecided)     # 11`}
             <T en={<p>
                 CBS was introduced by Sharon, Stern, Felner and Sturtevant, first at AAAI 2012 and then in the
                 journal version, which this implementation follows. The second paper standardizes the MAPF
-                definitions.
+                definitions. The others cover the bounded-suboptimal variants and the complexity analysis.
             </p>} ko={<p>
                 CBS는 Sharon, Stern, Felner, Sturtevant가 제안했다. 2012년 AAAI에 먼저 발표되었고, 이 구현은 저널
-                논문을 따른다. 두 번째는 MAPF의 용어와 정의를 정리한 논문이다.
+                논문을 따른다. 두 번째는 MAPF의 용어와 정의를 정리한 논문이고, 나머지는 bounded-suboptimal 변형과
+                복잡도 분석을 다룬다.
             </p>} />
             <ol>
                 <li>
@@ -516,6 +797,27 @@ return failure (queue empty: no plan exists; ct = budget: undecided)     # 11`}
                         <em>Multi-Agent Pathfinding: Definitions, Variants, and Benchmarks</em>
                     </a>,
                     SoCS, 2019.
+                </li>
+                <li>
+                    M. Barer, G. Sharon, R. Stern, A. Felner,{" "}
+                    <a href="https://doi.org/10.1609/socs.v5i1.18315" target="_blank" rel="noopener noreferrer">
+                        <em>Suboptimal Variants of the Conflict-Based Search Algorithm for the Multi-Agent Pathfinding Problem</em>
+                    </a>,
+                    SoCS, 2014.
+                </li>
+                <li>
+                    J. Li, W. Ruml, S. Koenig,{" "}
+                    <a href="https://doi.org/10.1609/aaai.v35i14.17466" target="_blank" rel="noopener noreferrer">
+                        <em>EECBS: A Bounded-Suboptimal Search for Multi-Agent Path Finding</em>
+                    </a>,
+                    AAAI, 2021.
+                </li>
+                <li>
+                    O. Gordon, Y. Filmus, O. Salzman,{" "}
+                    <a href="https://doi.org/10.1609/socs.v12i1.18552" target="_blank" rel="noopener noreferrer">
+                        <em>Revisiting the Complexity Analysis of Conflict-Based Search: New Computational Techniques and Improved Bounds</em>
+                    </a>,
+                    SoCS, 2021.
                 </li>
             </ol>
         </>

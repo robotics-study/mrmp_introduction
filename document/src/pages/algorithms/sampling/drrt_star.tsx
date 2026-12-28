@@ -396,6 +396,87 @@ for iteration = 1 .. max_iterations:                                            
                 </ol>}
             />
 
+            <h2>{t("Worked Example", "계산 예제")}</h2>
+            <T
+                en={<>
+                    <p>
+                        <strong>What the radius means for the roadmap.</strong> In open space the expected number of samples within{" "}
+                        <InlineMath math="r(n)"/> of a vertex is <InlineMath math="n"/> times the area of the disc divided by the free area:
+                    </p>
+                    <BlockMath math="n \cdot \frac{\pi\, r(n)^2}{\mu(C_f)} = \frac{n\pi}{\mu(C_f)} \cdot \frac{4(1+\eta)^2 \mu(C_f) \log n}{2\pi n} = 2(1+\eta)^2 \log n"/>
+                    <Terms items={[
+                        ["r(n)", <>connection radius for <InlineMath math="d = 2"/></>],
+                        ["n", <>number of samples per robot</>],
+                        ["\\mu(C_f)", <>area of the free space. It cancels</>],
+                        ["\\eta", <>the constant that enlarges the radius beyond the limit case <InlineMath math="\eta = 0"/></>],
+                    ]}/>
+                    <p>
+                        The map <code>open01</code> has a free area of 66.75 m² in a 10 m × 10 m world. The values are
+                    </p>
+                    <table>
+                        <thead><tr><th><InlineMath math="n"/></th><th><InlineMath math="r(n)"/>, <InlineMath math="\eta \to 0"/></th><th>expected neighbors</th><th><InlineMath math="r(n)"/>, <InlineMath math="\eta = 2"/></th><th>expected neighbors</th></tr></thead>
+                        <tbody>
+                        <tr><td>120</td><td>1.30 m</td><td>9.6</td><td>3.91 m</td><td>86.2</td></tr>
+                        <tr><td>1,000</td><td>0.54 m</td><td>13.8</td><td>1.63 m</td><td>124.3</td></tr>
+                        <tr><td>10,000</td><td>0.20 m</td><td>18.4</td><td>0.59 m</td><td>165.8</td></tr>
+                        </tbody>
+                    </table>
+                    <p>
+                        The radius shrinks while the number of neighbors grows like <InlineMath math="\log n"/>. With a fixed{" "}
+                        <InlineMath math="k"/> it would not grow, which is why the roadmap of dRRT has no such guarantee. Walls
+                        and the map boundary remove many edges. On <code>open01_cross_discs</code> with seed 42 the two roadmaps have 2,474 and 2,242 edges on
+                        122 vertices, about 41 and 37 neighbors per vertex. With the self-loops, a composite vertex has on average about{" "}
+                        <InlineMath math="41.6 \cdot 37.8 \approx 1{,}570"/> tensor neighbors before the collision check. The oracle{" "}
+                        <InlineMath math="I_d"/> looks at 41.6 + 37.8 ≈ 79 individual neighbors instead.
+                    </p>
+                    <p>
+                        <strong>Three cost functions on one edge.</strong> Robot 1 moves 3 m and robot 2 moves 4 m. The sum is 7, the maximum is
+                        4, and the Euclidean arc length of the composite segment is <InlineMath math="\sqrt{3^2 + 4^2} = 5"/>. If robot 1 waits
+                        first and moves afterwards, the sum stays 7 and the sum of the per-edge Euclidean lengths becomes 3 + 4 = 7. The Euclidean cost rewards
+                        simultaneous motion. The sum used here does not, so among solutions with the same paths the planner has no
+                        preference for the faster one.
+                    </p>
+                </>}
+                ko={<>
+                    <p>
+                        <strong>반지름이 roadmap에 뜻하는 것.</strong> 장애물이 없는 곳에서 한 vertex의 <InlineMath math="r(n)"/> 안에 들어오는
+                        sample 수의 기댓값은 <InlineMath math="n"/>에 원의 넓이를 곱하고 free space의 넓이로 나눈 값이다.
+                    </p>
+                    <BlockMath math="n \cdot \frac{\pi\, r(n)^2}{\mu(C_f)} = \frac{n\pi}{\mu(C_f)} \cdot \frac{4(1+\eta)^2 \mu(C_f) \log n}{2\pi n} = 2(1+\eta)^2 \log n"/>
+                    <Terms items={[
+                        ["r(n)", <><InlineMath math="d = 2"/>일 때의 connection radius</>],
+                        ["n", <>robot당 sample 수</>],
+                        ["\\mu(C_f)", <>free space의 넓이. 계산에서 소거된다</>],
+                        ["\\eta", <>극한인 <InlineMath math="\eta = 0"/>보다 반지름을 크게 잡는 상수</>],
+                    ]}/>
+                    <p>
+                        <code>open01</code> 맵은 10 m × 10 m이고 free space의 넓이는 66.75 m²다. 값은 다음과 같다.
+                    </p>
+                    <table>
+                        <thead><tr><th><InlineMath math="n"/></th><th><InlineMath math="r(n)"/>, <InlineMath math="\eta \to 0"/></th><th>이웃 수 기댓값</th><th><InlineMath math="r(n)"/>, <InlineMath math="\eta = 2"/></th><th>이웃 수 기댓값</th></tr></thead>
+                        <tbody>
+                        <tr><td>120</td><td>1.30 m</td><td>9.6</td><td>3.91 m</td><td>86.2</td></tr>
+                        <tr><td>1,000</td><td>0.54 m</td><td>13.8</td><td>1.63 m</td><td>124.3</td></tr>
+                        <tr><td>10,000</td><td>0.20 m</td><td>18.4</td><td>0.59 m</td><td>165.8</td></tr>
+                        </tbody>
+                    </table>
+                    <p>
+                        반지름은 줄어들지만 이웃 수는 <InlineMath math="\log n"/>에 비례해 늘어난다. <InlineMath math="k"/>를 고정하면 이웃 수가
+                        늘지 않으며, dRRT의 roadmap에 이런 보장이 없는 이유가 여기에 있다. 실제로는 벽과 맵 경계 때문에 많은 edge가 빠진다.{" "}
+                        <code>open01_cross_discs</code>를 seed 42로 실행하면 vertex 122개인 두 roadmap의 edge는 2,474개와 2,242개이고, vertex당
+                        이웃은 약 41개와 37개다. self-loop까지 세면 composite vertex 하나의 tensor 이웃은 충돌 검사 전에 평균 약{" "}
+                        <InlineMath math="41.6 \cdot 37.8 \approx 1{,}570"/>개다. oracle <InlineMath math="I_d"/>는 그 대신 개별 이웃 41.6 + 37.8 ≈
+                        79개만 본다.
+                    </p>
+                    <p>
+                        <strong>edge 하나에서 본 세 비용 함수.</strong> robot 1이 3 m, robot 2가 4 m를 움직인다고 하자. 합은 7, 최댓값은 4,
+                        composite 선분의 Euclidean arc length는 <InlineMath math="\sqrt{3^2 + 4^2} = 5"/>다. robot 1이 먼저 기다렸다가 나중에
+                        움직이면 합은 그대로 7이고, edge별 Euclidean 길이의 합은 3 + 4 = 7로 늘어난다. Euclidean 비용은 동시에 움직이는 쪽을
+                        선호한다. 여기서 쓰는 합은 그렇지 않으므로, 경로가 같은 해들 사이에서 더 빨리 끝나는 것을 고르지 않는다.
+                    </p>
+                </>}
+            />
+
             <h2>{t("Guarantees and Limitations", "보장과 한계")}</h2>
             <T
                 en={<>

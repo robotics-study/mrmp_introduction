@@ -303,6 +303,111 @@ const MapfPost = () => {
                 </ol>}
             />
 
+            <h2>{t("Worked Example", "계산 예제")}</h2>
+            <T
+                en={<>
+                    <p>
+                        On <code>tee01_head_on_timed</code> two agents exchange the ends (1,1) and (1,5) of a corridor. The cell (0,3)
+                        above its middle is the only place to step aside. Both velocities are 1 and{" "}
+                        <InlineMath math="\delta = 1/4"/>, so each move has the lower bounds 1/4, 1/2 and 1/4. CBS returns the plan
+                    </p>
+                    <table>
+                        <thead><tr><th>Step</th><th>0</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th></tr></thead>
+                        <tbody>
+                        <tr><td>Agent 0</td><td>(1,1)</td><td>(1,2)</td><td>(1,2)</td><td>(1,3)</td><td>(1,4)</td><td>(1,5)</td><td></td></tr>
+                        <tr><td>Agent 1</td><td>(1,5)</td><td>(1,4)</td><td>(1,3)</td><td>(0,3)</td><td>(1,3)</td><td>(1,2)</td><td>(1,1)</td></tr>
+                        </tbody>
+                    </table>
+                    <p>
+                        <strong>Graph.</strong> The wait of agent 0 is deleted. Its event at (1,3) keeps step 3. The 4 + 6 moves give 30
+                        type-1 edges. Six cells are visited by one agent and later by the other, so there are six type-2 edges:
+                    </p>
+                    <table>
+                        <thead><tr><th>Cell</th><th>First, passes its marker at</th><th>Second, passes its marker at</th><th>Binding?</th></tr></thead>
+                        <tbody>
+                        <tr><td>(1,1)</td><td>agent 0, 0.25</td><td>agent 1, 5.75</td><td>no</td></tr>
+                        <tr><td>(1,2)</td><td>agent 0, 1.25</td><td>agent 1, 4.75</td><td>no</td></tr>
+                        <tr><td>(1,3)</td><td>agent 1, 2.25</td><td>agent 0, 2.25</td><td>yes</td></tr>
+                        <tr><td>(1,3)</td><td>agent 0, 2.75</td><td>agent 1, 3.75</td><td>no</td></tr>
+                        <tr><td>(1,4)</td><td>agent 1, 1.25</td><td>agent 0, 3.25</td><td>no</td></tr>
+                        <tr><td>(1,5)</td><td>agent 1, 0.25</td><td>agent 0, 4.25</td><td>no</td></tr>
+                        </tbody>
+                    </table>
+                    <p>
+                        <strong>Schedule.</strong> Along its own chain, agent 0 could pass the marker before (1,3) at 1 + 1/4 + 1/2 = 1.75.
+                        The third row requires at least 2 + 1/4 = 2.25, the moment at which agent 1 has moved{" "}
+                        <InlineMath math="\delta"/> away from (1,3). Agent 0 therefore reaches (1,3) at 2.5, and its arrival times are 0, 1, 2.5,
+                        3.5 and 4.5. Agent 1 is never delayed and arrives at 6. The sum is 10.5, and the discrete plan had 5 + 6 = 11.
+                    </p>
+                    <p>
+                        <strong>Motion.</strong> Agent 0 covers the middle half of the edge from (1,2) to (1,3) between 1.25 and 2.25, at speed
+                        1/2. At <InlineMath math="t = 2"/> it is 1/4 + 1/2 · 3/4 = 0.625 past (1,2), while agent 1 is exactly at
+                        (1,3). Their distance is 0.375. Theorem 2 below guarantees{" "}
+                        <InlineMath math="2 \cdot \tfrac14 \cdot \tfrac{1/2}{1} = 0.25"/> with the speeds that occur here.
+                    </p>
+                    <p>
+                        <strong>Choice of δ.</strong> For general <InlineMath math="\delta"/> agent 0 reaches (1,3) at{" "}
+                        <InlineMath math="2 + 2\delta"/>, one <InlineMath math="\delta"/> for agent 1 to leave the cloud and one for itself to
+                        cross it. The sum is <InlineMath math="10 + 2\delta"/>, that is 10.25, 10.5 and 10.75 for{" "}
+                        <InlineMath math="\delta"/> = 1/8, 1/4 and 3/8. A larger <InlineMath math="\delta"/> gives more
+                        separation and later arrivals. It has to be chosen from the size of the robots. The agents are points in the model, so
+                        a robot of diameter <InlineMath math="D"/> on cells of unit length needs a guaranteed distance above{" "}
+                        <InlineMath math="D"/>, and the bound <InlineMath math="2\delta \cdot v_{\min}/v_{\max}"/> becomes small when an agent
+                        waits for a long time.
+                    </p>
+                </>}
+                ko={<>
+                    <p>
+                        <code>tee01_head_on_timed</code>에서는 두 agent가 통로의 양 끝 (1,1)과 (1,5)를 맞바꾼다. 비켜설 수 있는 곳은 통로 가운데
+                        위쪽의 (0,3)뿐이다. 두 속도가 모두 1이고 <InlineMath math="\delta = 1/4"/>이므로 이동 하나의 하한은 1/4, 1/2, 1/4이다.
+                        CBS가 반환하는 계획은 다음과 같다.
+                    </p>
+                    <table>
+                        <thead><tr><th>스텝</th><th>0</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th></tr></thead>
+                        <tbody>
+                        <tr><td>Agent 0</td><td>(1,1)</td><td>(1,2)</td><td>(1,2)</td><td>(1,3)</td><td>(1,4)</td><td>(1,5)</td><td></td></tr>
+                        <tr><td>Agent 1</td><td>(1,5)</td><td>(1,4)</td><td>(1,3)</td><td>(0,3)</td><td>(1,3)</td><td>(1,2)</td><td>(1,1)</td></tr>
+                        </tbody>
+                    </table>
+                    <p>
+                        <strong>그래프.</strong> agent 0의 대기를 지운다. (1,3)의 event는 스텝 3을 그대로 기억한다. 이동 4 + 6번에서 type-1 edge
+                        30개가 나온다. 한 agent가 지난 셀을 나중에 다른 agent가 지나는 경우가 여섯 번이므로 type-2 edge는 여섯 개다.
+                    </p>
+                    <table>
+                        <thead><tr><th>셀</th><th>먼저 온 agent가 marker를 지나는 시각</th><th>나중 agent가 marker를 지나는 시각</th><th>제약이 작용하는가</th></tr></thead>
+                        <tbody>
+                        <tr><td>(1,1)</td><td>agent 0, 0.25</td><td>agent 1, 5.75</td><td>아니다</td></tr>
+                        <tr><td>(1,2)</td><td>agent 0, 1.25</td><td>agent 1, 4.75</td><td>아니다</td></tr>
+                        <tr><td>(1,3)</td><td>agent 1, 2.25</td><td>agent 0, 2.25</td><td>그렇다</td></tr>
+                        <tr><td>(1,3)</td><td>agent 0, 2.75</td><td>agent 1, 3.75</td><td>아니다</td></tr>
+                        <tr><td>(1,4)</td><td>agent 1, 1.25</td><td>agent 0, 3.25</td><td>아니다</td></tr>
+                        <tr><td>(1,5)</td><td>agent 1, 0.25</td><td>agent 0, 4.25</td><td>아니다</td></tr>
+                        </tbody>
+                    </table>
+                    <p>
+                        <strong>스케줄.</strong> 자기 체인만 보면 agent 0은 (1,3) 앞의 marker를 1 + 1/4 + 1/2 = 1.75에 지날 수 있다. 셋째 행은 이
+                        시각이 2 + 1/4 = 2.25 이상일 것을 요구한다. agent 1이 (1,3)에서 <InlineMath math="\delta"/>만큼 벗어나는 시각이다.
+                        따라서 agent 0은 2.5에 (1,3)에 도착하고, 도착 시각은 차례로 0, 1, 2.5, 3.5, 4.5다. agent 1은 한 번도 늦춰지지 않고 6에
+                        도착한다. 합은 10.5이고 이산 계획에서는 5 + 6 = 11이었다.
+                    </p>
+                    <p>
+                        <strong>운동.</strong> agent 0은 (1,2)와 (1,3) 사이 edge의 가운데 절반을 1.25에서 2.25까지 속도 1/2로 지난다.{" "}
+                        <InlineMath math="t = 2"/>에 (1,2)에서 1/4 + 1/2 · 3/4 = 0.625만큼 나아가 있고, 이때 agent 1은 정확히 (1,3)에 있다.
+                        둘의 거리는 0.375다. 여기서 나온 속도로 아래 정리 2가 보장하는 거리는{" "}
+                        <InlineMath math="2 \cdot \tfrac14 \cdot \tfrac{1/2}{1} = 0.25"/>다.
+                    </p>
+                    <p>
+                        <strong>δ의 선택.</strong> 일반적인 <InlineMath math="\delta"/>에서 agent 0은 <InlineMath math="2 + 2\delta"/>에 (1,3)에
+                        도착한다. agent 1이 cloud를 벗어나는 데 <InlineMath math="\delta"/>, 자신이 cloud를 지나는 데{" "}
+                        <InlineMath math="\delta"/>가 든다. 합은 <InlineMath math="10 + 2\delta"/>이고, <InlineMath math="\delta"/>가 1/8, 1/4,
+                        3/8이면 10.25, 10.5, 10.75다. <InlineMath math="\delta"/>가 크면 간격이 넓어지고 도착이 늦어진다. 이 값은 robot의
+                        크기를 보고 정해야 한다. 모델에서 agent는 점이므로, 셀 길이가 1일 때 지름이 <InlineMath math="D"/>인 robot에는{" "}
+                        <InlineMath math="D"/>보다 큰 거리가 보장되어야 한다. 오래 기다리는 agent가 있으면 하한{" "}
+                        <InlineMath math="2\delta \cdot v_{\min}/v_{\max}"/>이 작아진다.
+                    </p>
+                </>}
+            />
+
             <h2>{t("Guarantees and Limitations", "보장과 한계")}</h2>
             <T
                 en={<p>

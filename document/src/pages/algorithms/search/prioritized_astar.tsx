@@ -77,10 +77,25 @@ const PrioritizedAStar = () => {
                         <em>one single-robot search per agent</em>. The state is a space-time pair{" "}
                         <InlineMath math="(c, t)"/> of cell and timestep. Every action (four moves plus
                         wait) costs one step, so <InlineMath math="g = t"/>, and the heuristic is Manhattan
-                        distance. The search is ordinary A* on a grid × time lattice. A successor{" "}
-                        <InlineMath math="(c', t+1)"/> does not exist if some earlier agent has{" "}
-                        <InlineMath math="O_j(t+1) = c'"/>, or if the two agents would swap cells across the
-                        step.
+                        distance. The search is ordinary A* on a grid × time lattice, known as{" "}
+                        <em>space-time A*</em> (Silver, 2005). The occupied pairs{" "}
+                        <InlineMath math="(O_j(t), t)"/> form the <em>reservation table</em>. A successor is legal
+                        for agent <InlineMath math="i"/> if it conflicts with no earlier agent:
+                    </p>
+                    <BlockMath math="\begin{aligned} (c, t) \to (c', t+1) \iff {}& c' \in N(c) \cup \{c\} \\ {}\wedge\;{}& \forall j < i:\; O_j(t+1) \ne c' \;\wedge\; \neg\bigl(O_j(t) = c' \wedge O_j(t+1) = c\bigr) \end{aligned}"/>
+                    <Terms items={[
+                        ["(c, t)", <>new term: search state, cell <InlineMath math="c"/> at time step <InlineMath math="t"/></>],
+                        ["c'", <>new term: cell after the step</>],
+                        ["N(c)", <>new term: free cells adjacent to <InlineMath math="c"/>. Adding <InlineMath math="c"/> itself allows waiting</>],
+                        ["i,\\; j", <>agent being planned, and an agent planned before it</>],
+                        ["O_j(t)", <>cell occupied by agent <InlineMath math="j"/> at time <InlineMath math="t"/>. The second condition excludes vertex conflicts, the third edge conflicts</>],
+                    ]}/>
+                    <p>
+                        Waiting is what makes time necessary in the state. In a static map a shortest path never visits a
+                        cell twice, so the cell alone is enough. Here the same cell can be blocked at step 3 and free at
+                        step 4, and an agent may have to stand still or return to a cell. Reaching the goal is not enough
+                        either. The agent must be able to <em>stay</em> there, so <InlineMath math="(g_i, t)"/> is
+                        accepted only if <InlineMath math="O_j(t') \ne g_i"/> for all <InlineMath math="t' \ge t"/>.
                     </p>
                     <p>
                         In this implementation the priority is the agent index. Agent 0 plans against the static
@@ -104,10 +119,24 @@ const PrioritizedAStar = () => {
                         이렇게 예약을 두면 multi-agent 문제는 <em>agent마다 한 번씩 하는 단일 로봇 탐색</em>으로
                         줄어든다. 상태는 셀과 시각의 쌍 <InlineMath math="(c, t)"/>이다. 모든 행동(4방향 이동과
                         대기)의 비용이 한 스텝이므로 항상 <InlineMath math="g = t"/>이고, heuristic은 Manhattan
-                        거리다. 탐색 자체는 격자 × 시간 위에서 도는 보통의 A*다. 앞선 agent가{" "}
-                        <InlineMath math="O_j(t+1) = c'"/>로 점유한 셀이라면 successor{" "}
-                        <InlineMath math="(c', t{+}1)"/>는 존재하지 않는다. 두 agent가 한 스텝에 셀을 맞바꾸는
-                        이동도 마찬가지로 제외된다.
+                        거리다. 탐색 자체는 격자 × 시간 위에서 도는 보통의 A*이며 <em>space-time A*</em>라 부른다(Silver,
+                        2005). 점유된 쌍 <InlineMath math="(O_j(t), t)"/>를 모은 것이 <em>reservation table</em>이다. agent{" "}
+                        <InlineMath math="i"/>의 successor는 앞선 어떤 agent와도 충돌하지 않을 때만 허용된다.
+                    </p>
+                    <BlockMath math="\begin{aligned} (c, t) \to (c', t+1) \iff {}& c' \in N(c) \cup \{c\} \\ {}\wedge\;{}& \forall j < i:\; O_j(t+1) \ne c' \;\wedge\; \neg\bigl(O_j(t) = c' \wedge O_j(t+1) = c\bigr) \end{aligned}"/>
+                    <Terms items={[
+                        ["(c, t)", <>새로 추가된 항. 탐색 상태. time step <InlineMath math="t"/>에 셀 <InlineMath math="c"/>에 있다는 뜻이다</>],
+                        ["c'", <>새로 추가된 항. 스텝이 끝난 뒤의 셀</>],
+                        ["N(c)", <>새로 추가된 항. <InlineMath math="c"/>에 인접한 free 셀의 집합. <InlineMath math="c"/> 자신을 더하면 대기가 허용된다</>],
+                        ["i,\\; j", <>지금 계획하는 agent와 그보다 먼저 계획한 agent</>],
+                        ["O_j(t)", <>시각 <InlineMath math="t"/>에 agent <InlineMath math="j"/>가 점유하는 셀. 두 번째 조건이 vertex conflict를, 세 번째 조건이 edge conflict를 막는다</>],
+                    ]}/>
+                    <p>
+                        상태에 시각이 필요한 이유는 대기 때문이다. 정적 지도의 최단 경로는 같은 셀을 두 번 지나지 않으므로 셀만으로
+                        충분하다. 여기서는 같은 셀이 스텝 3에는 막혀 있고 스텝 4에는 비어 있을 수 있어서, agent가 멈춰 서거나 지나온
+                        셀로 돌아가야 할 때가 있다. goal에 닿는 것만으로는 부족하고 그곳에 계속 <em>머물</em> 수 있어야 한다. 그래서{" "}
+                        <InlineMath math="(g_i, t)"/>는 모든 <InlineMath math="t' \ge t"/>에서{" "}
+                        <InlineMath math="O_j(t') \ne g_i"/>일 때만 받아들인다.
                     </p>
                     <p>
                         여기서는 agent index를 우선순위로 쓴다. agent 0은 정적 지도만 보고 계획하고, agent 1은
@@ -150,7 +179,7 @@ const PrioritizedAStar = () => {
                     <ul>
                         <li>
                             <strong>Individually optimal.</strong> 각 agent의 경로는 앞선 agent들의
-                            예약이 고정되어 있을 때 가능한 <em>최단</em> space-time 경로다. 하위 탐색은 가중치 없는
+                            예약이 고정되어 있을 때 가능한 <em>최단</em> space-time 경로다. 하위 탐색은 unweighted
                             보통의 A*다.
                         </li>
                         <li>
@@ -254,6 +283,105 @@ const PrioritizedAStar = () => {
                         <InlineMath math="c'"/>를 <InlineMath math="t+1"/>에 점유하지 않고(vertex conflict), 현재
                         셀과 맞바꾸지도 않을 때(edge conflict)만 허용된다. 남은 상태는 한 번씩 push한다.</li>
                 </ol>}
+            />
+
+            <h2>{t("Worked Example", "계산 예제")}</h2>
+            <T
+                en={<>
+                    <h3>The order decides whether a solution is found</h3>
+                    <p>
+                        Take a corridor of three cells, L = (0,0), C = (0,1), R = (0,2), and one cell B = (1,1) below C. One
+                        agent goes from B to C, the other from L to R. The second agent has to pass through C, which is the
+                        goal of the first.
+                    </p>
+                    <table>
+                        <thead><tr><th>Planned first</th><th>Path of the first</th><th>Search of the second</th><th>Result</th></tr></thead>
+                        <tbody>
+                        <tr><td>B → C</td><td>B, C (<InlineMath math="T=1"/>)</td><td>C is reserved at every <InlineMath math="t \ge 1"/>, so L is the only cell it can occupy. The states (L, 0) … (L, 5) are expanded up to the horizon <InlineMath math="1 + 4 = 5"/></td><td>failure</td></tr>
+                        <tr><td>L → R</td><td>L, C, R (<InlineMath math="T=2"/>)</td><td>C is reserved only at <InlineMath math="t = 1"/>. The agent waits at B and enters C at <InlineMath math="t = 2"/>, when the other leaves it</td><td>cost 2 + 2 = 4</td></tr>
+                        </tbody>
+                    </table>
+                    <p>
+                        This instance has the minimum size. An exhaustive check of all two-agent instances on connected grids with
+                        at most three free cells found none in which one order fails and the other succeeds. The four-cell
+                        graph also contains an instance on which <em>every</em> order fails. If the agents at L and R want to
+                        exchange places, the first one reserves C at step 1 and its goal from step 2 on. The other agent is
+                        confined to its start cell, which the first agent enters at step 2. By symmetry the opposite order fails
+                        too. A solution of cost 7 exists: one agent steps aside into B, and that is a detour that an agent
+                        planned first never makes.
+                    </p>
+                    <h3>The order also decides the cost</h3>
+                    <p>
+                        On an open 3×3 grid let agent 0 go from (2,2) to (1,0), agent 1 from (1,2) to (0,0), and agent 2 from
+                        (0,2) to (2,0). The shortest paths have lengths 3, 3 and 4. Running the planner with all six orders gives:
+                    </p>
+                    <table>
+                        <thead><tr><th>Order</th><th>(0,1,2)</th><th>(0,2,1)</th><th>(1,0,2)</th><th>(1,2,0)</th><th>(2,0,1)</th><th>(2,1,0)</th></tr></thead>
+                        <tbody>
+                        <tr><td>Sum of costs</td><td>failure</td><td>11</td><td>failure</td><td>10</td><td>10</td><td>10</td></tr>
+                        </tbody>
+                    </table>
+                    <p>
+                        The optimum is 10, the sum of the shortest lengths. The order (0,1,2) fails as follows. Agent 0 takes (2,2),
+                        (1,2), (1,1), (1,0) and agent 1 follows (1,2), (0,2), (0,1), (0,0). Both choices are shortest paths, and
+                        the planner has no reason to prefer others. Agent 2 is then driven out of its corner:
+                    </p>
+                    <table>
+                        <thead><tr><th><InlineMath math="t"/></th><th>Agent 0</th><th>Agent 1</th><th>Cells agent 2 can occupy</th></tr></thead>
+                        <tbody>
+                        <tr><td>0</td><td>(2,2)</td><td>(1,2)</td><td>(0,2)</td></tr>
+                        <tr><td>1</td><td>(1,2)</td><td>(0,2)</td><td>(0,1). The other neighbor (1,2) and its own cell are taken</td></tr>
+                        <tr><td>2</td><td>(1,1)</td><td>(0,1)</td><td>(0,0). Going back to (0,2) would swap with agent 1</td></tr>
+                        <tr><td>3</td><td>(1,0)</td><td>(0,0)</td><td>none. (1,0) is taken, and (0,1) would again be a swap</td></tr>
+                        </tbody>
+                    </table>
+                </>}
+                ko={<>
+                    <h3>순서에 따라 풀리기도 하고 실패하기도 한다</h3>
+                    <p>
+                        세 셀 L = (0,0), C = (0,1), R = (0,2)로 된 통로가 있고 C 아래에 셀 B = (1,1)이 하나 있다. 한 agent는 B에서
+                        C로, 다른 agent는 L에서 R로 간다. 두 번째 agent는 첫 번째 agent의 goal인 C를 지나야 한다.
+                    </p>
+                    <table>
+                        <thead><tr><th>먼저 계획</th><th>첫 agent의 경로</th><th>둘째 agent의 탐색</th><th>결과</th></tr></thead>
+                        <tbody>
+                        <tr><td>B → C</td><td>B, C (<InlineMath math="T=1"/>)</td><td>모든 <InlineMath math="t \ge 1"/>에서 C가 예약되어 있으므로 L에만 있을 수 있다. horizon <InlineMath math="1 + 4 = 5"/>까지 (L, 0) … (L, 5)를 확장한다</td><td>실패</td></tr>
+                        <tr><td>L → R</td><td>L, C, R (<InlineMath math="T=2"/>)</td><td>C는 <InlineMath math="t = 1"/>에만 예약되어 있다. B에서 기다렸다가 상대가 C를 떠나는 <InlineMath math="t = 2"/>에 들어간다</td><td>비용 2 + 2 = 4</td></tr>
+                        </tbody>
+                    </table>
+                    <p>
+                        이보다 작은 예는 없다. free 셀이 셋 이하인 연결된 격자에서 agent 두 대의 instance를 모두 확인한 결과, 한 순서는
+                        실패하고 다른 순서는 성공하는 경우가 없었다. 같은 네 셀 그래프에는 <em>모든</em> 순서가 실패하는 instance도
+                        있다. L과 R의 agent가 자리를 바꾸려 하면, 먼저 계획한 쪽이 스텝 1에 C를, 스텝 2부터는 goal을 예약한다. 다른
+                        agent는 자기 start를 벗어날 수 없는데 스텝 2에 상대가 그 셀로 들어온다. 대칭이므로 순서를 바꿔도 실패한다.
+                        한쪽이 B로 비켜 주는 비용 7의 해가 있지만, 먼저 계획하는 agent는 이런 우회를 하지 않는다.
+                    </p>
+                    <h3>비용도 순서에 따라 달라진다</h3>
+                    <p>
+                        3×3 빈 격자에서 agent 0은 (2,2)에서 (1,0)으로, agent 1은 (1,2)에서 (0,0)으로, agent 2는 (0,2)에서 (2,0)으로
+                        간다. 최단 경로의 길이는 각각 3, 3, 4다. 여섯 가지 순서로 planner를 실행한 결과는 다음과 같다.
+                    </p>
+                    <table>
+                        <thead><tr><th>순서</th><th>(0,1,2)</th><th>(0,2,1)</th><th>(1,0,2)</th><th>(1,2,0)</th><th>(2,0,1)</th><th>(2,1,0)</th></tr></thead>
+                        <tbody>
+                        <tr><td>Sum of costs</td><td>실패</td><td>11</td><td>실패</td><td>10</td><td>10</td><td>10</td></tr>
+                        </tbody>
+                    </table>
+                    <p>
+                        최적 비용은 최단 경로 길이의 합인 10이다. 순서 (0,1,2)가 실패하는 과정은 이렇다. agent 0은 (2,2), (1,2), (1,1),
+                        (1,0)으로 가고 agent 1은 (1,2), (0,2), (0,1), (0,0)으로 간다. 둘 다 최단 경로이므로 planner가 다른 경로를 고를
+                        이유가 없다. 그 결과 agent 2는 구석에서 밀려난다.
+                    </p>
+                    <table>
+                        <thead><tr><th><InlineMath math="t"/></th><th>Agent 0</th><th>Agent 1</th><th>Agent 2가 있을 수 있는 셀</th></tr></thead>
+                        <tbody>
+                        <tr><td>0</td><td>(2,2)</td><td>(1,2)</td><td>(0,2)</td></tr>
+                        <tr><td>1</td><td>(1,2)</td><td>(0,2)</td><td>(0,1). 다른 이웃 (1,2)와 제자리는 모두 점유된다</td></tr>
+                        <tr><td>2</td><td>(1,1)</td><td>(0,1)</td><td>(0,0). (0,2)로 돌아가면 agent 1과 swap이 된다</td></tr>
+                        <tr><td>3</td><td>(1,0)</td><td>(0,0)</td><td>없음. (1,0)은 점유되어 있고 (0,1)로 가면 다시 swap이다</td></tr>
+                        </tbody>
+                    </table>
+                </>}
             />
 
             <h2>{t("Guarantees and Limitations", "보장과 한계")}</h2>
@@ -376,6 +504,198 @@ const PrioritizedAStar = () => {
                 />
             </Proof>
 
+            <T
+                en={<>
+                    <h3>Well-formed infrastructures</h3>
+                    <p>
+                        The last failure is not caused by a lack of space. It occurs because agent 1 drives over the start cell
+                        of an agent that has not been planned yet. Čáp et al. (2015) propose <em>revised prioritized
+                        planning</em>, which also forbids the start positions of all lower-priority robots. They give a
+                        condition under which it always succeeds. The statement below is their result written for the discrete
+                        model of this page. The condition asks for one path per agent that avoids the starts of later agents and the goals of
+                        earlier ones:
+                    </p>
+                    <BlockMath math="\Gamma_i:\; s_i \rightsquigarrow g_i \;\text{ in }\; G \setminus \bigl(\{s_j : j > i\} \cup \{g_j : j < i\}\bigr), \qquad i = 0, \dots, k-1"/>
+                    <Terms items={[
+                        ["\\Gamma_i", <>new term: a path in the static map from the start to the goal of agent <InlineMath math="i"/></>],
+                        ["s_i,\\; g_i", <>start and goal cell of agent <InlineMath math="i"/></>],
+                        ["G \\setminus (\\cdot)", <>new term: the map graph with the listed cells removed</>],
+                        ["j > i,\\; j < i", <>agents planned after and before agent <InlineMath math="i"/></>],
+                    ]}/>
+                    <p>
+                        In a <em>well-formed infrastructure</em> any two endpoints (possible starts and goals) are joined by a path
+                        that passes through no other endpoint. The condition then holds for every order. Warehouses with parking positions
+                        beside the aisles have this property. A corridor in which agents stop does not.
+                    </p>
+                </>}
+                ko={<>
+                    <h3>Well-formed infrastructure</h3>
+                    <p>
+                        마지막 실패는 공간이 부족해서 생긴 것이 아니다. 아직 계획하지 않은 agent의 start 셀을 agent 1이 지나가기 때문에
+                        생긴다. Čáp et al.(2015)은 우선순위가 낮은 모든 로봇의 start 위치도 피하게 하는 <em>revised prioritized
+                        planning</em>을 제안하고, 이 방법이 항상 성공하는 조건을 제시했다. 아래는 그 결과를 이 페이지의 이산 모델로
+                        옮겨 적은 것이다. 조건은 각 agent에게 뒤 agent들의 start와 앞 agent들의 goal을 피하는 경로가 하나씩 있다는 것이다.
+                    </p>
+                    <BlockMath math="\Gamma_i:\; s_i \rightsquigarrow g_i \;\text{ in }\; G \setminus \bigl(\{s_j : j > i\} \cup \{g_j : j < i\}\bigr), \qquad i = 0, \dots, k-1"/>
+                    <Terms items={[
+                        ["\\Gamma_i", <>새로 추가된 항. 정적 지도에서 agent <InlineMath math="i"/>의 start와 goal을 잇는 경로</>],
+                        ["s_i,\\; g_i", <>agent <InlineMath math="i"/>의 start와 goal 셀</>],
+                        ["G \\setminus (\\cdot)", <>새로 추가된 항. 지도 그래프에서 괄호 안의 셀을 제거한 그래프</>],
+                        ["j > i,\\; j < i", <>agent <InlineMath math="i"/>보다 나중에 계획하는 agent와 먼저 계획한 agent</>],
+                    ]}/>
+                    <p>
+                        <em>Well-formed infrastructure</em>에서는 endpoint(start나 goal이 될 수 있는 위치) 어느 둘을 골라도 다른
+                        endpoint를 지나지 않는 경로로 이어진다. 그러면 어떤 순서에서도 위 조건이 성립한다. 통로 옆에 정차 위치를 따로 둔
+                        창고가 이 성질을 가진다. agent가 통로 안에 멈춰 서는 환경은 그렇지 않다.
+                    </p>
+                </>}
+            />
+            <Proof title={t("Theorem (completeness of revised prioritized planning)", "정리 (revised prioritized planning의 completeness)")}>
+                <T
+                    en={<>
+                        <p>
+                            <strong>Assumption.</strong> The paths <InlineMath math="\Gamma_i"/> exist, and each{" "}
+                            <InlineMath math="p_i"/> is planned to avoid <InlineMath math="O_j"/> for{" "}
+                            <InlineMath math="j<i"/> and the cells <InlineMath math="s_j"/> for <InlineMath math="j>i"/>.
+                        </p>
+                        <p>
+                            <strong>Claim.</strong> Every agent finds a path, and the arrival times are bounded.
+                        </p>
+                        <p>
+                            <strong>Proof.</strong> By induction, let <InlineMath math="p_0, \dots, p_{i-1}"/> exist and let{" "}
+                            <InlineMath math="T_f = \max_{j<i} T_j"/>, with <InlineMath math="T_f = 0"/> for{" "}
+                            <InlineMath math="i=0"/>. Consider the candidate that waits and then follows{" "}
+                            <InlineMath math="\Gamma_i"/>:
+                        </p>
+                        <BlockMath math="q_i[t] = \begin{cases} s_i & t \le T_f \\ \Gamma_i[\,t - T_f\,] & T_f < t \le T_f + |\Gamma_i| \end{cases}"/>
+                        <Terms items={[
+                            ["q_i[t]", <>new term: candidate path of agent <InlineMath math="i"/></>],
+                            ["s_i", <>start cell of agent <InlineMath math="i"/></>],
+                            ["T_f", <>step at which the last earlier agent has arrived</>],
+                            ["\\Gamma_i[m]", <><InlineMath math="m"/>-th cell of <InlineMath math="\Gamma_i"/>, with <InlineMath math="\Gamma_i[0] = s_i"/></>],
+                            ["|\\Gamma_i|", <>number of moves in <InlineMath math="\Gamma_i"/></>],
+                        ]}/>
+                        <p>For <InlineMath math="t \le T_f"/>, every earlier path avoids <InlineMath math="s_i"/> because agent <InlineMath math="i"/> comes later in the order:</p>
+                        <BlockMath math="j < i \;\Rightarrow\; O_j(t) \ne s_i = q_i[t]"/>
+                        <Terms items={[
+                            ["O_j(t)", <>cell occupied by agent <InlineMath math="j"/> at time <InlineMath math="t"/></>],
+                            ["s_i,\\; q_i[t]", <>start of agent <InlineMath math="i"/>, and its candidate position, which equals the start while it waits</>],
+                        ]}/>
+                        <p>For <InlineMath math="t \ge T_f"/>, every earlier agent stands on its goal, and <InlineMath math="\Gamma_i"/> avoids those goals:</p>
+                        <BlockMath math="j < i \;\Rightarrow\; O_j(t) = O_j(t+1) = g_j \notin \Gamma_i"/>
+                        <Terms items={[
+                            ["O_j(t)", <>cell occupied by agent <InlineMath math="j"/> at time <InlineMath math="t"/></>],
+                            ["g_j", <>goal of agent <InlineMath math="j"/></>],
+                            ["\\Gamma_i", <>static path of agent <InlineMath math="i"/></>],
+                        ]}/>
+                        <p>
+                            This excludes vertex conflicts, and also swaps, since the other agent does not move. The candidate also
+                            avoids the starts of later agents, because <InlineMath math="\Gamma_i"/> does. So a feasible path
+                            exists, and space-time A* returns one that is no longer. With <InlineMath math="|\Gamma_i| \le |V|-1"/>{" "}
+                            for a simple path, induction gives
+                        </p>
+                        <BlockMath math="T_i \;\le\; \max_{j<i} T_j + |V| - 1 \;\;\Longrightarrow\;\; \max_i T_i \;\le\; k\,(|V|-1) \qquad \blacksquare"/>
+                        <Terms items={[
+                            ["T_i", <>arrival time of agent <InlineMath math="i"/></>],
+                            ["|V|", <>number of free cells</>],
+                            ["k", <>number of agents</>],
+                        ]}/>
+                    </>}
+                    ko={<>
+                        <p>
+                            <strong>가정.</strong> 경로 <InlineMath math="\Gamma_i"/>들이 존재한다. 각{" "}
+                            <InlineMath math="p_i"/>는 <InlineMath math="j<i"/>인 <InlineMath math="O_j"/>와{" "}
+                            <InlineMath math="j>i"/>인 셀 <InlineMath math="s_j"/>를 피하도록 계획한다.
+                        </p>
+                        <p>
+                            <strong>주장.</strong> 모든 agent가 경로를 찾으며 도착 시각에 상한이 있다.
+                        </p>
+                        <p>
+                            <strong>증명.</strong> 귀납법을 쓴다. <InlineMath math="p_0, \dots, p_{i-1}"/>이 존재한다고 하고{" "}
+                            <InlineMath math="T_f = \max_{j<i} T_j"/>라 하자(<InlineMath math="i=0"/>이면{" "}
+                            <InlineMath math="T_f = 0"/>). start에서 기다렸다가 <InlineMath math="\Gamma_i"/>를 따라가는 경로를
+                            생각한다.
+                        </p>
+                        <BlockMath math="q_i[t] = \begin{cases} s_i & t \le T_f \\ \Gamma_i[\,t - T_f\,] & T_f < t \le T_f + |\Gamma_i| \end{cases}"/>
+                        <Terms items={[
+                            ["q_i[t]", <>새로 추가된 항. agent <InlineMath math="i"/>의 후보 경로</>],
+                            ["s_i", <>agent <InlineMath math="i"/>의 start 셀</>],
+                            ["T_f", <>앞선 agent가 모두 도착하는 스텝</>],
+                            ["\\Gamma_i[m]", <><InlineMath math="\Gamma_i"/>의 <InlineMath math="m"/>번째 셀. <InlineMath math="\Gamma_i[0] = s_i"/>다</>],
+                            ["|\\Gamma_i|", <><InlineMath math="\Gamma_i"/>의 이동 횟수</>],
+                        ]}/>
+                        <p><InlineMath math="t \le T_f"/>일 때. agent <InlineMath math="i"/>는 순서가 뒤이므로 앞선 경로는 모두 <InlineMath math="s_i"/>를 피한다.</p>
+                        <BlockMath math="j < i \;\Rightarrow\; O_j(t) \ne s_i = q_i[t]"/>
+                        <Terms items={[
+                            ["O_j(t)", <>시각 <InlineMath math="t"/>에 agent <InlineMath math="j"/>가 점유하는 셀</>],
+                            ["s_i,\\; q_i[t]", <>agent <InlineMath math="i"/>의 start와 후보 경로의 위치. 기다리는 동안 둘은 같다</>],
+                        ]}/>
+                        <p><InlineMath math="t \ge T_f"/>일 때. 앞선 agent는 모두 goal에 서 있고 <InlineMath math="\Gamma_i"/>는 그 goal들을 피한다.</p>
+                        <BlockMath math="j < i \;\Rightarrow\; O_j(t) = O_j(t+1) = g_j \notin \Gamma_i"/>
+                        <Terms items={[
+                            ["O_j(t)", <>시각 <InlineMath math="t"/>에 agent <InlineMath math="j"/>가 점유하는 셀</>],
+                            ["g_j", <>agent <InlineMath math="j"/>의 goal</>],
+                            ["\\Gamma_i", <>agent <InlineMath math="i"/>의 정적 경로</>],
+                        ]}/>
+                        <p>
+                            따라서 vertex conflict가 없고, 상대가 움직이지 않으므로 swap도 없다. <InlineMath math="\Gamma_i"/>가 뒤
+                            agent들의 start를 피하므로 후보 경로도 피한다. feasible 경로가 있으므로 space-time A*는 이보다 길지 않은
+                            경로를 반환한다. 단순 경로에서는 <InlineMath math="|\Gamma_i| \le |V|-1"/>이므로 귀납적으로 다음을 얻는다.
+                        </p>
+                        <BlockMath math="T_i \;\le\; \max_{j<i} T_j + |V| - 1 \;\;\Longrightarrow\;\; \max_i T_i \;\le\; k\,(|V|-1) \qquad \blacksquare"/>
+                        <Terms items={[
+                            ["T_i", <>agent <InlineMath math="i"/>의 도착 시각</>],
+                            ["|V|", <>free 셀의 수</>],
+                            ["k", <>agent 수</>],
+                        ]}/>
+                    </>}
+                />
+            </Proof>
+            <T
+                en={<>
+                    <p>
+                        <em>This repository implements the classical version, which does not avoid the starts of later agents.</em>{" "}
+                        The 3×3 instance above is well-formed, and the classical planner fails on it with the order (0,1,2). With the
+                        start cells excluded, agent 0 has to take (2,1) and agent 1 has to leave through (1,1), agent 2 then gets
+                        its shortest path, and the cost is the optimal 10. Such failures are rare. Out of 20,000 random well-formed
+                        instances with 2 to 4 agents on grids up to 4×4 and 3×5, the repository's planner failed on 4, and the
+                        revised rule failed on none. Without the condition neither version dominates the other, because avoiding all
+                        starts can also remove the only path.
+                    </p>
+                    <h3>Choosing the order</h3>
+                    <p>
+                        There are <InlineMath math="k!"/> orders, so trying all of them is possible only for a few agents. Common
+                        practice is to use a rule for the initial order and to restart with another order after a failure. Van den Berg
+                        and Overmars (2005) study how the assignment of priorities affects the result. No rule can remove the
+                        limitation completely. Ma et al. (2019) show that prioritized planning is incomplete for every fixed order,
+                        and that some solvable instances cannot be solved by any order, like the exchange of L and R above. Their
+                        Priority-Based Search (PBS) keeps a partial order, starts without any priorities and adds a pair{" "}
+                        <InlineMath math="i \prec j"/> only when agents <InlineMath math="i"/> and <InlineMath math="j"/> collide.
+                        It branches on the two directions in the way CBS branches on constraints. PBS is not implemented here.
+                    </p>
+                </>}
+                ko={<>
+                    <p>
+                        <em>이 저장소는 뒤 agent의 start를 피하지 않는 원래 방식을 구현한다.</em> 위의 3×3 instance는
+                        well-formed이지만 순서 (0,1,2)에서 원래 방식은 실패한다. start 셀을 피하게 하면 agent 0은 (2,1)로, agent 1은
+                        (1,1)로 나가야 하고, agent 2도 최단 경로로 갈 수 있어 비용은 최적값 10이 된다. 이런 실패는 드물다. 최대 4×4와
+                        3×5 격자에서 agent 2~4대로 만든 무작위 well-formed instance 20,000개 가운데 저장소의 planner가 실패한 것은
+                        4개였고, start를 피하는 규칙은 한 번도 실패하지 않았다. 조건이 성립하지 않으면 어느 쪽이 항상 낫다고 할 수 없다.
+                        모든 start를 피하느라 하나뿐인 경로를 잃을 수도 있기 때문이다.
+                    </p>
+                    <h3>순서 정하기</h3>
+                    <p>
+                        순서는 <InlineMath math="k!"/>가지이므로 agent가 몇 대일 때만 모두 시도해 볼 수 있다. 보통은 규칙으로 첫 순서를
+                        정하고, 실패하면 다른 순서로 다시 계획한다. van den Berg와 Overmars(2005)는 우선순위 할당이 결과에 미치는
+                        영향을 다룬다. 어떤 규칙을 쓰더라도 한계는 남는다. Ma et al.(2019)은 어떤 순서를 고정하더라도 prioritized
+                        planning이 complete하지 않으며, 위의 L과 R 교환처럼 풀 수 있는 instance인데도 어떤 순서로도 풀 수 없는 경우가
+                        있음을 보였다. 이들이 제안한 Priority-Based Search(PBS)는 부분 순서를 쓴다. 우선순위 없이 시작해서 agent{" "}
+                        <InlineMath math="i"/>와 <InlineMath math="j"/>가 충돌할 때만 <InlineMath math="i \prec j"/>를 추가하고, CBS가
+                        제약으로 분기하듯 두 방향으로 분기한다. PBS는 이 저장소에 구현되어 있지 않다.
+                    </p>
+                </>}
+            />
+
             <h2>Demo</h2>
             <T
                 en={<p>
@@ -467,6 +787,34 @@ const PrioritizedAStar = () => {
                         <em>On Multiple Moving Objects</em>
                     </a>,
                     Algorithmica, 1987.
+                </li>
+                <li>
+                    D. Silver,{" "}
+                    <a href="https://doi.org/10.1609/aiide.v1i1.18726" target="_blank" rel="noopener noreferrer">
+                        <em>Cooperative Pathfinding</em>
+                    </a>,
+                    AIIDE, 2005.
+                </li>
+                <li>
+                    J. P. van den Berg, M. H. Overmars,{" "}
+                    <a href="https://doi.org/10.1109/IROS.2005.1545306" target="_blank" rel="noopener noreferrer">
+                        <em>Prioritized Motion Planning for Multiple Robots</em>
+                    </a>,
+                    IROS, 2005.
+                </li>
+                <li>
+                    M. Čáp, P. Novák, A. Kleiner, M. Selecký,{" "}
+                    <a href="https://doi.org/10.1109/TASE.2015.2445780" target="_blank" rel="noopener noreferrer">
+                        <em>Prioritized Planning Algorithms for Trajectory Coordination of Multiple Mobile Robots</em>
+                    </a>,
+                    IEEE Transactions on Automation Science and Engineering, 2015.
+                </li>
+                <li>
+                    H. Ma, D. Harabor, P. J. Stuckey, J. Li, S. Koenig,{" "}
+                    <a href="https://doi.org/10.1609/aaai.v33i01.33017643" target="_blank" rel="noopener noreferrer">
+                        <em>Searching with Consistent Prioritization for Multi-Agent Path Finding</em>
+                    </a>,
+                    AAAI, 2019.
                 </li>
             </ol>
         </>
