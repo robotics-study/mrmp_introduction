@@ -351,6 +351,72 @@ success → RETRIEVE PATH: tree chain root→q concatenated per agent, connector
                 </ol>}
             />
 
+            <h2>{t("Worked Example", "계산 예제")}</h2>
+            <T
+                en={<>
+                    <p>
+                        <strong>One expansion.</strong> Two discs of radius 0.3 are at <InlineMath math="c_1 = (1,1)"/> and{" "}
+                        <InlineMath math="c_2 = (3,1)"/>. The neighbors of <InlineMath math="c_1"/> on its roadmap are (2,1), (1,2) and (0,1),
+                        those of <InlineMath math="c_2"/> are (2,1), (3,2) and (4,1). The sample is <InlineMath math="q_1 = (3,2)"/>,{" "}
+                        <InlineMath math="q_2 = (1,2)"/>. For robot 1 the direction to the sample is{" "}
+                        <InlineMath math="q_1 - c_1 = (2,1)"/>, and the cosines are
+                    </p>
+                    <BlockMath math="\frac{(2,1)\cdot(1,0)}{\sqrt5} = 0.894, \qquad \frac{(2,1)\cdot(0,1)}{\sqrt5} = 0.447, \qquad \frac{(2,1)\cdot(-1,0)}{\sqrt5} = -0.894"/>
+                    <Terms items={[
+                        ["(2,1)", <>the direction <InlineMath math="q_1 - c_1"/>, with length <InlineMath math="\sqrt5"/></>],
+                        ["(1,0),\\ (0,1),\\ (-1,0)", <>the directions from <InlineMath math="c_1"/> to its neighbors (2,1), (1,2) and (0,1), each with length 1</>],
+                    ]}/>
+                    <p>
+                        The angles are 26.6°, 63.4° and 153.4°, so robot 1 takes (2,1). By symmetry robot 2 also takes (2,1). The motions
+                        end at the same point, the smallest distance is 0, below <InlineMath math="r_1 + r_2 = 0.6"/>, and the sample is discarded.
+                        The oracle considers each robot alone and proposes one tuple per sample. It does not try the second-best
+                        neighbor.
+                    </p>
+                    <p>
+                        A sample with <InlineMath math="q_2 = (2.5, 3)"/> changes the choice of robot 2. The cosines are 0.243, 0.970 and
+                        −0.243, and it takes (3,2). The relative position of the discs moves from (−2,0) to (−1,−1), and its
+                        smallest length is <InlineMath math="\sqrt2 \approx 1.41 \ge 0.6"/>. The tensor edge is valid and ((2,1), (3,2)) joins the tree.
+                    </p>
+                    <p>
+                        <strong>The connector.</strong> Let the robots now be at A and B on one straight corridor, with goals B and A. The path of
+                        robot 1 crosses the disc of robot 2 at its current position, so robot 1 must move after robot 2. The path of robot
+                        2 crosses robot 1 in the same way, so robot 2 must move after robot 1. The priority graph has the cycle 1 → 2 → 1 and the candidate
+                        fails. The connector succeeds only from a tree node at which one of the robots has already left the common line. The
+                        expansion phase has to find such a node.
+                    </p>
+                </>}
+                ko={<>
+                    <p>
+                        <strong>확장 한 번.</strong> 반지름 0.3인 disc 둘이 <InlineMath math="c_1 = (1,1)"/>과{" "}
+                        <InlineMath math="c_2 = (3,1)"/>에 있다. roadmap에서 <InlineMath math="c_1"/>의 이웃은 (2,1), (1,2), (0,1)이고{" "}
+                        <InlineMath math="c_2"/>의 이웃은 (2,1), (3,2), (4,1)이다. sample은 <InlineMath math="q_1 = (3,2)"/>,{" "}
+                        <InlineMath math="q_2 = (1,2)"/>다. robot 1에서 sample로 향하는 방향은 <InlineMath math="q_1 - c_1 = (2,1)"/>이고
+                        cosine은 다음과 같다.
+                    </p>
+                    <BlockMath math="\frac{(2,1)\cdot(1,0)}{\sqrt5} = 0.894, \qquad \frac{(2,1)\cdot(0,1)}{\sqrt5} = 0.447, \qquad \frac{(2,1)\cdot(-1,0)}{\sqrt5} = -0.894"/>
+                    <Terms items={[
+                        ["(2,1)", <>방향 <InlineMath math="q_1 - c_1"/>. 길이는 <InlineMath math="\sqrt5"/>다</>],
+                        ["(1,0),\\ (0,1),\\ (-1,0)", <><InlineMath math="c_1"/>에서 이웃 (2,1), (1,2), (0,1)로 향하는 방향. 길이는 모두 1이다</>],
+                    ]}/>
+                    <p>
+                        각도는 26.6°, 63.4°, 153.4°이므로 robot 1은 (2,1)을 고른다. 대칭이므로 robot 2도 (2,1)을 고른다. 두 운동이 같은 점에서
+                        끝나 최소 거리가 0이고, <InlineMath math="r_1 + r_2 = 0.6"/>보다 작으므로 sample을 버린다. oracle은 robot을 따로 보고
+                        sample마다 tuple을 하나만 제안한다. 두 번째로 좋은 이웃을 시도하지는 않는다.
+                    </p>
+                    <p>
+                        sample이 <InlineMath math="q_2 = (2.5, 3)"/>이면 robot 2의 선택이 달라진다. cosine은 0.243, 0.970, −0.243이고 (3,2)를
+                        고른다. 두 disc의 상대 위치는 (−2,0)에서 (−1,−1)로 움직이고, 그 길이의 최솟값은{" "}
+                        <InlineMath math="\sqrt2 \approx 1.41 \ge 0.6"/>이다. tensor edge가 유효하므로 ((2,1), (3,2))가 트리에 들어간다.
+                    </p>
+                    <p>
+                        <strong>Connector.</strong> 이번에는 두 robot이 곧은 통로 위의 A와 B에 있고 goal이 각각 B와 A라고 하자. robot 1의
+                        경로는 현재 위치에 있는 robot 2의 disc를 지나므로 robot 1은 robot 2보다 나중에 움직여야 한다. robot 2의 경로도 robot 1을
+                        지나므로 robot 2는 robot 1보다 나중에 움직여야 한다. priority graph에 1 → 2 → 1 cycle이 생겨 이 후보는 실패한다. 한쪽이
+                        이미 공통 직선을 벗어난 tree node에서 시작할 때만 connector가 성공하며, 그런 node는 확장 단계가 찾아야 한다.
+                    </p>
+                </>}
+            />
+
             <h2>{t("Guarantees and Limitations", "보장과 한계")}</h2>
             <T
                 en={<>

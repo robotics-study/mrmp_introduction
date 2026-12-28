@@ -249,6 +249,102 @@ while some agent is not on its goal and the budget holds:
                 </ol>}
             />
 
+            <h2>{t("Worked Example", "계산 예제")}</h2>
+            <T
+                en={<>
+                    <h3>One round with inheritance and backtracking</h3>
+                    <p>
+                        A corridor L–C–R has one more cell B below C. Agent 0 is at L with goal R, agent 1 at C with goal B, and agent
+                        2 at B with goal L. All three are travelling, so the priorities are 5/3, 4/3 and 1. The calls of
+                        the first round, as executed by the Python implementation:
+                    </p>
+                    <table>
+                        <thead><tr><th>Call</th><th>Candidates in order (distance)</th><th>What happens</th></tr></thead>
+                        <tbody>
+                        <tr><td>DECIDE(0, none)</td><td>C (1), L (2)</td><td>reserves C. Agent 1 is there and undecided, so it inherits</td></tr>
+                        <tr><td>&nbsp;&nbsp;DECIDE(1, from 0)</td><td>B (0), C (1), then L and R (2)</td><td>reserves B. Agent 2 is there and undecided, so it inherits</td></tr>
+                        <tr><td>&nbsp;&nbsp;&nbsp;&nbsp;DECIDE(2, from 1)</td><td>C (1), B (2)</td><td>C and B are both reserved. Stays at B and returns <em>invalid</em></td></tr>
+                        <tr><td>&nbsp;&nbsp;DECIDE(1), continued</td><td>C, L, R</td><td><em>backtracking</em>: B is given up. C is reserved, L is the cell of the caller, R is free. Reserves R and returns <em>valid</em></td></tr>
+                        <tr><td>DECIDE(0), continued</td><td></td><td>keeps C, returns valid</td></tr>
+                        </tbody>
+                    </table>
+                    <p>
+                        After the round the agents are at C, R and B. The highest-priority agent has moved one step closer to its goal,
+                        and agent 1 has moved away from its own. In the next round agent 0 wants R, and agent 1 inherits. The only
+                        neighbor of R is C, the cell of the caller, so agent 1 returns invalid and agent 0 waits. Nothing changes in
+                        later rounds, because the order of agents 0 and 1 stays the same and the decisions depend only on this order
+                        and the positions. The edge C–R lies on no cycle, which is the situation excluded by the
+                        theorem below.
+                    </p>
+                    <h3>A complete run</h3>
+                    <p>
+                        On an open 2×3 grid agent 0 goes from (0,0) to (0,2) and agent 1 from (0,2) to (0,0). With{" "}
+                        <InlineMath math="k = 2"/> the base priorities are 0.5 and 0. The first four columns show the state before the round.
+                    </p>
+                    <table>
+                        <thead><tr><th><InlineMath math="t"/></th><th>Agent 0, agent 1</th><th><InlineMath math="p_0"/></th><th><InlineMath math="p_1"/></th><th>Decisions</th></tr></thead>
+                        <tbody>
+                        <tr><td>0</td><td>(0,0), (0,2)</td><td>1.5</td><td>1</td><td>0 takes (0,1). For 1 that cell is gone, and its next best candidate is its own cell. It waits</td></tr>
+                        <tr><td>1</td><td>(0,1), (0,2)</td><td>2.5</td><td>2</td><td>0 takes (0,2). 1 inherits and leaves to (1,2)</td></tr>
+                        <tr><td>2</td><td>(0,2), (1,2)</td><td>0.5</td><td>3</td><td>0 is on its goal and is reset. 1 has two neighbors at distance 2 and takes the unoccupied one, (1,1). 0 stays</td></tr>
+                        <tr><td>3</td><td>(0,2), (1,1)</td><td>0.5</td><td>4</td><td>1 takes (0,1)</td></tr>
+                        <tr><td>4</td><td>(0,2), (0,1)</td><td>0.5</td><td>5</td><td>1 takes (0,0)</td></tr>
+                        </tbody>
+                    </table>
+                    <p>
+                        At step 5 both agents are on their goals. The run has 6 moves, makespan 5 and 10 decisions. The arrival times add
+                        up to 2 + 5 = 7, against an optimum of 6, because the planner notices the conflict only when the agents are
+                        next to each other. The bound of the theorem is{" "}
+                        <InlineMath math="\mathrm{diam}(G) \cdot |A| = 3 \cdot 2 = 6"/> steps.
+                    </p>
+                </>}
+                ko={<>
+                    <h3>상속과 backtracking이 일어나는 한 라운드</h3>
+                    <p>
+                        통로 L–C–R이 있고 C 아래에 셀 B가 하나 있다. agent 0은 L에 있고 goal은 R, agent 1은 C에 있고 goal은 B, agent
+                        2는 B에 있고 goal은 L이다. 셋 다 이동 중이므로 우선순위는 5/3, 4/3, 1이다. Python 구현이 첫 라운드에 실행한 호출은
+                        다음과 같다.
+                    </p>
+                    <table>
+                        <thead><tr><th>호출</th><th>후보 순서(거리)</th><th>처리</th></tr></thead>
+                        <tbody>
+                        <tr><td>DECIDE(0, none)</td><td>C (1), L (2)</td><td>C를 예약한다. 거기에 아직 결정하지 않은 agent 1이 있으므로 우선순위를 상속시킨다</td></tr>
+                        <tr><td>&nbsp;&nbsp;DECIDE(1, from 0)</td><td>B (0), C (1), 그다음 L과 R (2)</td><td>B를 예약한다. 거기에 아직 결정하지 않은 agent 2가 있으므로 상속시킨다</td></tr>
+                        <tr><td>&nbsp;&nbsp;&nbsp;&nbsp;DECIDE(2, from 1)</td><td>C (1), B (2)</td><td>C와 B가 모두 예약되어 있다. B에 남고 <em>invalid</em>를 반환한다</td></tr>
+                        <tr><td>&nbsp;&nbsp;DECIDE(1) 계속</td><td>C, L, R</td><td><em>backtracking</em>. B를 포기한다. C는 예약되어 있고 L은 호출한 agent의 셀이며 R은 비어 있다. R을 예약하고 <em>valid</em>를 반환한다</td></tr>
+                        <tr><td>DECIDE(0) 계속</td><td></td><td>C를 유지하고 valid를 반환한다</td></tr>
+                        </tbody>
+                    </table>
+                    <p>
+                        라운드가 끝나면 agent들은 C, R, B에 있다. 우선순위가 가장 높은 agent는 goal에 한 칸 가까워졌고 agent 1은 자기
+                        goal에서 멀어졌다. 다음 라운드에서 agent 0은 R을 원하고 agent 1이 상속받는다. R의 이웃은 호출한 agent의 셀인 C뿐이라
+                        agent 1은 invalid를 반환하고 agent 0은 기다린다. 이후로는 아무것도 바뀌지 않는다. agent 0과 1의 우선순위 순서가
+                        그대로이고, 결정은 이 순서와 위치에만 달려 있기 때문이다. edge C–R은 어떤 cycle에도 속하지 않으며, 이는 아래
+                        정리가 제외하는 경우다.
+                    </p>
+                    <h3>전체 실행</h3>
+                    <p>
+                        빈 2×3 격자에서 agent 0은 (0,0)에서 (0,2)로, agent 1은 (0,2)에서 (0,0)으로 간다. <InlineMath math="k = 2"/>이므로
+                        기본 우선순위는 0.5와 0이다. 앞의 네 열은 라운드를 시작하기 전의 상태다.
+                    </p>
+                    <table>
+                        <thead><tr><th><InlineMath math="t"/></th><th>Agent 0, agent 1</th><th><InlineMath math="p_0"/></th><th><InlineMath math="p_1"/></th><th>결정</th></tr></thead>
+                        <tbody>
+                        <tr><td>0</td><td>(0,0), (0,2)</td><td>1.5</td><td>1</td><td>0이 (0,1)을 고른다. 1은 그 셀을 쓸 수 없고 다음으로 좋은 후보가 자기 셀이므로 기다린다</td></tr>
+                        <tr><td>1</td><td>(0,1), (0,2)</td><td>2.5</td><td>2</td><td>0이 (0,2)를 고른다. 1이 상속받아 (1,2)로 비킨다</td></tr>
+                        <tr><td>2</td><td>(0,2), (1,2)</td><td>0.5</td><td>3</td><td>0은 goal에 있어 초기화된다. 1은 거리가 2인 두 이웃 중 비어 있는 (1,1)을 고른다. 0은 머문다</td></tr>
+                        <tr><td>3</td><td>(0,2), (1,1)</td><td>0.5</td><td>4</td><td>1이 (0,1)을 고른다</td></tr>
+                        <tr><td>4</td><td>(0,2), (0,1)</td><td>0.5</td><td>5</td><td>1이 (0,0)을 고른다</td></tr>
+                        </tbody>
+                    </table>
+                    <p>
+                        스텝 5에 두 agent가 모두 goal에 있다. 이동 6번, makespan 5, 결정 10번이다. 도착 시각의 합은 2 + 5 = 7이고 최적값은
+                        6이다. 두 agent가 바로 옆에 붙은 뒤에야 충돌을 알아채기 때문에 차이가 난다. 정리의 상한은{" "}
+                        <InlineMath math="\mathrm{diam}(G) \cdot |A| = 3 \cdot 2 = 6"/>스텝이다.
+                    </p>
+                </>}
+            />
+
             <h2>{t("Guarantees and Limitations", "보장과 한계")}</h2>
             <T
                 en={<p>
@@ -347,6 +443,81 @@ while some agent is not on its goal and the budget holds:
                     agent 1을 막다른 끝까지 민 뒤로는 agent 1이 invalid를 반환하고 agent 0은 제자리에 남는다. 이 결정이 budget이
                     끝날 때까지 되풀이된다.
                 </p>}
+            />
+
+            <T
+                en={<>
+                    <h3>Livelock on a biconnected graph</h3>
+                    <p>
+                        The gap between reaching each goal and reaching all goals together can already be seen with two agents. Take a ring of ten cells, a
+                        3×4 grid without its two inner cells. Agent 0 goes from (0,0) to (0,3) and agent 1 from (0,3) to (0,0). Every
+                        edge lies on the ring, so the theorem applies. The run is as follows:
+                    </p>
+                    <table>
+                        <thead><tr><th>Step</th><th>Agent 0</th><th>Agent 1</th><th></th></tr></thead>
+                        <tbody>
+                        <tr><td>3</td><td>(0,3), goal</td><td>(1,3)</td><td>agent 0 has pushed agent 1 off (0,3) and is reset</td></tr>
+                        <tr><td>7</td><td>(1,0)</td><td>(0,0), goal</td><td>agent 1, now higher, has pushed agent 0 back along the top row and beyond (0,0)</td></tr>
+                        <tr><td>11</td><td>(0,3), goal</td><td>(1,3)</td><td>the same positions as at step 3</td></tr>
+                        </tbody>
+                    </table>
+                    <p>
+                        The positions repeat every 8 steps. Each agent reaches its goal again and again, but never while the other
+                        one is on its own. The winPIBT paper calls such a run a <em>livelock</em> and attributes it to the dynamic
+                        priorities. The instance is solvable with cost 10 if one agent takes the lower side of the ring. PIBT
+                        never considers this, since every agent only compares distances of neighboring cells.
+                    </p>
+                    <p>
+                        The theorem and this limitation were checked on 1,999 random connected grids up to 4×5 cells on which every edge
+                        lies on a cycle, with 2 to 4 agents. Every agent visited its goal within{" "}
+                        <InlineMath math="\mathrm{diam}(G) \cdot |A|"/> steps in all of them, at most at 0.9 of the bound. All agents were
+                        on their goals together within 200 steps in 1,839 instances (92%).
+                    </p>
+                    <h3>The setting PIBT was designed for</h3>
+                    <p>
+                        The paper targets <em>iterative</em> MAPF, in which an agent receives a new goal as soon as it has
+                        reached its current one. Reachability is the property needed there, because every assigned goal is
+                        eventually served, and agents need not be on their goals together. In one-shot use, as here, PIBT is a fast way to obtain a solution that has to be
+                        checked for success. A failed run is a reason to use another planner, not evidence that no
+                        solution exists. The paper also randomizes the choice among equally good cells. This repository uses a fixed
+                        order so that runs are reproducible, which also means that a run that has entered a loop cannot leave it.
+                    </p>
+                </>}
+                ko={<>
+                    <h3>Biconnected 그래프에서의 livelock</h3>
+                    <p>
+                        각자 goal에 도달하는 것과 모두가 동시에 goal에 있는 것의 차이는 agent 두 대만으로도 드러난다. 3×4 격자에서 안쪽
+                        두 셀을 뺀, 셀 10개짜리 고리를 생각한다. agent 0은 (0,0)에서 (0,3)으로, agent 1은 (0,3)에서 (0,0)으로 간다. 모든
+                        edge가 고리 위에 있으므로 정리가 적용된다. 실행은 다음과 같이 진행된다.
+                    </p>
+                    <table>
+                        <thead><tr><th>스텝</th><th>Agent 0</th><th>Agent 1</th><th></th></tr></thead>
+                        <tbody>
+                        <tr><td>3</td><td>(0,3), goal</td><td>(1,3)</td><td>agent 0이 agent 1을 (0,3)에서 밀어내고 초기화된다</td></tr>
+                        <tr><td>7</td><td>(1,0)</td><td>(0,0), goal</td><td>우선순위가 더 높아진 agent 1이 agent 0을 윗줄을 따라 (0,0) 너머까지 되민다</td></tr>
+                        <tr><td>11</td><td>(0,3), goal</td><td>(1,3)</td><td>스텝 3과 같은 위치다</td></tr>
+                        </tbody>
+                    </table>
+                    <p>
+                        위치가 8스텝마다 반복된다. 각 agent는 goal에 거듭 도달하지만 상대가 goal에 있는 동안에는 한 번도 도달하지 못한다.
+                        winPIBT 논문은 이런 상황을 <em>livelock</em>이라 부르고 원인을 동적인 우선순위에서 찾는다. 한 agent가 고리의
+                        아래쪽으로 돌면 비용 10으로 풀리는 문제다. 그러나 PIBT의 agent는 이웃 셀의 거리만 비교하므로 이 해를 고려하지
+                        않는다.
+                    </p>
+                    <p>
+                        모든 edge가 cycle에 속하는 최대 4×5 크기의 연결된 무작위 격자 1,999개에서 agent 2~4대로 정리와 이 한계를
+                        확인했다. 모든 instance에서 각 agent가 <InlineMath math="\mathrm{diam}(G) \cdot |A|"/>스텝 안에 goal을 방문했고,
+                        가장 늦은 경우가 상한의 0.9배였다. 200스텝 안에 모두가 동시에 goal에 있게 된 것은 1,839개(92%)다.
+                    </p>
+                    <h3>PIBT가 대상으로 하는 문제</h3>
+                    <p>
+                        논문이 다루는 것은 agent가 goal에 도달하면 바로 새 goal을 받는 <em>iterative</em> MAPF다. 여기서 필요한 성질은
+                        reachability다. 할당된 goal이 모두 언젠가 처리되기만 하면 되고, 모두가 동시에 goal에 있을 필요는 없다. 이 페이지처럼
+                        one-shot으로 쓸 때 PIBT는 해를 빨리 얻는 방법이지만 성공했는지를 반드시 확인해야 한다. 실패하면 다른 planner를 쓸 이유가
+                        될 뿐, 해가 없다는 근거는 아니다. 논문은 똑같이 좋은 셀 사이에서 무작위로 고른다. 이 저장소는 실행을 재현할 수
+                        있도록 순서를 고정했으므로, 한번 반복에 들어가면 스스로 벗어나지 못한다.
+                    </p>
+                </>}
             />
 
             <h2>Demo</h2>

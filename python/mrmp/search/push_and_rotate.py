@@ -849,8 +849,10 @@ def _next_agent(
 ) -> int:
     """Fixed next-agent rule (the paper leaves it open): assigned agents go first — candidates are
     unfinished agents whose subgraph has no ACTIVE predecessor (active = subgraphs with unfinished
-    members; transitive closure of <); lowest index among candidates wins. With no assigned
-    unfinished agent left, the lowest-index unassigned one goes."""
+    members; transitive closure of <). A subgraph that has a finished agent goes on until all its
+    agents are done: an agent parked at its goal can cut off another subgraph from the empty
+    vertices, and an agent of that other subgraph cannot swap past it. Lowest index breaks ties.
+    With no assigned unfinished agent left, the lowest-index unassigned one goes."""
     assigned_unfinished = [i for i in sorted(unfinished) if f[i] is not None]
     if assigned_unfinished:
         active = {f[i] for i in unfinished if f[i] is not None}
@@ -860,6 +862,7 @@ def _next_agent(
             preds = [a for (a, b) in closure if a != b and b == si and a in active]
             if not preds:
                 cands.append(i)
-        return min(cands)  # fixed lowest index
+        started = {f[i] for i in range(len(f)) if i not in unfinished}
+        return min(cands, key=lambda i: (f[i] not in started, i))
     unassigned = [i for i in sorted(unfinished) if f[i] is None]
     return min(unassigned)

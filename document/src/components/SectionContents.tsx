@@ -14,7 +14,7 @@ const SectionContents = ({intro}: {intro: ISectionIntro}) => {
 
     const section = SECTIONS.find((s) => s.key === intro.key)!
     const Contents = intro.contents
-    const firstAlgo = algorithms.find((a) => a.contents)
+    const firstAlgo = algorithms.find((a) => a.section === intro.key && a.contents)
 
     // 이전은 순서상 앞 대분류의 소개, 첫 대분류면 홈.
     const idx = SECTIONS.findIndex((s) => s.key === intro.key)

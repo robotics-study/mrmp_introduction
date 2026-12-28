@@ -274,6 +274,80 @@ while some agent is not on its goal and the budget holds:
                 </ol>}
             />
 
+            <h2>{t("Worked Example", "계산 예제")}</h2>
+            <T
+                en={<>
+                    <p>
+                        The exchange on an open 2×3 grid from the PIBT page, with <InlineMath math="w = 2"/>. Agent 0 goes from (0,0) to
+                        (0,2), agent 1 from (0,2) to (0,0), and agent 0 has the higher base priority. These are all five calls made by the
+                        Python implementation. The last column gives the secured lengths after the call.
+                    </p>
+                    <table>
+                        <thead><tr><th>Round</th><th>Call</th><th>What it does</th><th><InlineMath math="(\ell_0, \ell_1)"/></th></tr></thead>
+                        <tbody>
+                        <tr><td>0</td><td>winpibt(0, 2)</td><td>registers (0,1) for step 1 and (0,2) for step 2, and secures step 1. The path of agent 1 ends on (0,2) at step 0, so agent 1 has to be extended before step 2 can be secured</td><td></td></tr>
+                        <tr><td></td><td>&nbsp;&nbsp;winpibt(1, 1)</td><td>(0,1) at step 1 and (0,2) at step 2 belong to agent 0. Agent 1 leaves to (1,2)</td><td>(2, 1)</td></tr>
+                        <tr><td>0</td><td>winpibt(1, 2)</td><td><InlineMath math="\kappa = 2"/>, so agent 1 may extend up to step 2. It adds (1,1)</td><td>(2, 2)</td></tr>
+                        <tr><td>2</td><td>winpibt(1, 4)</td><td>agent 0 is on its goal, so agent 1 has the highest priority. It adds (0,1) and (0,0)</td><td>(2, 4)</td></tr>
+                        <tr><td>2</td><td>winpibt(0, 4)</td><td>agent 0 adds two waits on its goal</td><td>(4, 4)</td></tr>
+                        </tbody>
+                    </table>
+                    <p>
+                        In round 1 both agents still have a secured step, so no call is made. The result has 6 moves and makespan 4, which
+                        is optimal. PIBT needs makespan 5 for the same instance. The step gained is the one in which agent 1 waits
+                        at (0,2) under PIBT. Here agent 0 secures (0,2) two steps in advance, and agent 1 learns in round 0 that it has to
+                        leave.
+                    </p>
+                    <p>
+                        <strong>Window 1.</strong> With <InlineMath math="w = 1"/> the same instance takes 10 moves and makespan 6, more
+                        than PIBT, although the two methods are similar. After agent 1 has been pushed to (1,2), both (0,2) and (1,1)
+                        are at distance 2 from its goal. PIBT prefers the unoccupied cell. The ideal path of winPIBT is the BFS
+                        route of this implementation, which goes back through (0,2) and pushes agent 0 off its goal. The difference
+                        comes from a tie-break and not from the window.
+                    </p>
+                    <p>
+                        <strong>A longer window against livelock.</strong> On the ring of ten cells on which PIBT oscillates forever, winPIBT
+                        fails for <InlineMath math="w = 1, 2, 3"/> and finds a plan with 10 moves for{" "}
+                        <InlineMath math="w = 4, \dots, 8"/>. When the window is long enough, agent 0 secures its goal together with the following waits.
+                        The secured cells block the short way, and agent 1 plans around the other side of the ring.
+                    </p>
+                </>}
+                ko={<>
+                    <p>
+                        PIBT 페이지에서 본 빈 2×3 격자의 맞교환을 <InlineMath math="w = 2"/>로 푼다. agent 0은 (0,0)에서 (0,2)로, agent 1은
+                        (0,2)에서 (0,0)으로 가며, 기본 우선순위는 agent 0이 더 높다. Python 구현이 실행한 호출 다섯 번을 모두 적었다. 마지막
+                        열은 호출이 끝난 뒤의 확보 길이다.
+                    </p>
+                    <table>
+                        <thead><tr><th>라운드</th><th>호출</th><th>처리</th><th><InlineMath math="(\ell_0, \ell_1)"/></th></tr></thead>
+                        <tbody>
+                        <tr><td>0</td><td>winpibt(0, 2)</td><td>스텝 1에 (0,1), 스텝 2에 (0,2)를 등록하고 스텝 1을 확보한다. agent 1의 경로가 스텝 0에 (0,2)에서 끝나 있으므로, 스텝 2를 확보하려면 먼저 agent 1을 연장해야 한다</td><td></td></tr>
+                        <tr><td></td><td>&nbsp;&nbsp;winpibt(1, 1)</td><td>스텝 1의 (0,1)과 스텝 2의 (0,2)는 agent 0의 것이다. agent 1은 (1,2)로 비킨다</td><td>(2, 1)</td></tr>
+                        <tr><td>0</td><td>winpibt(1, 2)</td><td><InlineMath math="\kappa = 2"/>이므로 스텝 2까지 연장할 수 있다. (1,1)을 더한다</td><td>(2, 2)</td></tr>
+                        <tr><td>2</td><td>winpibt(1, 4)</td><td>agent 0이 goal에 있어 agent 1의 우선순위가 가장 높다. (0,1)과 (0,0)을 더한다</td><td>(2, 4)</td></tr>
+                        <tr><td>2</td><td>winpibt(0, 4)</td><td>agent 0이 goal에서의 대기 두 스텝을 더한다</td><td>(4, 4)</td></tr>
+                        </tbody>
+                    </table>
+                    <p>
+                        라운드 1에는 두 agent 모두 확보한 스텝이 남아 있어 호출이 없다. 결과는 이동 6번에 makespan 4로 최적이다. 같은
+                        instance에서 PIBT의 makespan은 5다. 줄어든 한 스텝은 PIBT에서 agent 1이 (0,2)에서 기다린 스텝이다. 여기서는 agent
+                        0이 (0,2)를 두 스텝 앞서 확보하므로, agent 1은 라운드 0에 이미 비켜야 한다는 것을 안다.
+                    </p>
+                    <p>
+                        <strong>Window 1.</strong> <InlineMath math="w = 1"/>이면 PIBT와 비슷한 방법인데도 이동 10번에 makespan 6으로 PIBT보다
+                        나쁘다. agent 1이 (1,2)로 밀려난 뒤 (0,2)와 (1,1)은 모두 goal까지의 거리가 2다. PIBT는 비어 있는 셀을 먼저 고른다.
+                        winPIBT의 ideal path는 이 구현의 BFS 경로인데, 그 경로가 (0,2)로 돌아가면서 agent 0을 goal에서 밀어낸다. window가
+                        아니라 tie-break에서 생긴 차이다.
+                    </p>
+                    <p>
+                        <strong>긴 window와 livelock.</strong> PIBT가 끝없이 왕복하던 셀 10개짜리 고리에서 winPIBT는{" "}
+                        <InlineMath math="w = 1, 2, 3"/>이면 실패하고 <InlineMath math="w = 4, \dots, 8"/>이면 이동 10번의 계획을 찾는다.
+                        window가 충분히 길면 agent 0이 goal과 그 뒤의 대기까지 함께 확보한다. 확보된 셀이 짧은 쪽을 막으므로 agent 1은 고리의
+                        반대편으로 돌아가는 경로를 세운다.
+                    </p>
+                </>}
+            />
+
             <h2>{t("Guarantees and Limitations", "보장과 한계")}</h2>
             <T
                 en={<p>
@@ -320,6 +394,50 @@ while some agent is not on its goal and the budget holds:
                     </ol>}
                 />
             </Proof>
+
+            <T
+                en={<>
+                    <h3>Choosing the window</h3>
+                    <p>
+                        The examples pull in opposite directions. A longer window removes the wait on the 2×3 grid and the livelock on the
+                        ring, and it causes the deadlock on <code>pocket01</code>. On 1,999 random connected grids of up to 4×5
+                        cells, on which every edge lies on a cycle and 2 to 4 agents move, the planner put all agents on their goals within
+                        200 steps in 1,852, 1,881 and 1,894 cases for <InlineMath math="w = 1, 2, 3"/>. PIBT succeeded in 1,839. Where
+                        agents can always step aside, a longer window helps slightly. In narrow parts without cycles it
+                        should stay shorter than the distance at which an agent would reserve past the only place to yield. For{" "}
+                        <code>pocket01_swap</code> that limit is 2.
+                    </p>
+                    <p>
+                        The authors make the same observation in their experiments: the longer lookahead mitigates the livelocks of
+                        PIBT, while PIBT gives lower cost on benchmark maps without explicit detours.
+                    </p>
+                    <p>
+                        <em>Not implemented:</em> for iterative use the paper stops the reservation at the step at which the agent reaches its
+                        goal, because it receives a new goal there. This repository treats one-shot MAPF, so agents reserve waits on
+                        their goals up to step <InlineMath math="\alpha"/>, as in Algorithm 1 of the paper.
+                    </p>
+                </>}
+                ko={<>
+                    <h3>Window 크기 정하기</h3>
+                    <p>
+                        위 예제들이 가리키는 방향은 서로 다르다. 긴 window는 2×3 격자의 대기와 고리의 livelock을 없애지만{" "}
+                        <code>pocket01</code>에서는 deadlock을 일으킨다. 모든 edge가 cycle에 속하는 최대 4×5 크기의 연결된 무작위 격자
+                        1,999개에서 agent 2~4대로 실행했을 때, 200스텝 안에 모두가 goal에 있게 된 경우는{" "}
+                        <InlineMath math="w = 1, 2, 3"/>에서 각각 1,852개, 1,881개, 1,894개였다. PIBT는 1,839개였다. 항상 비켜 줄 수 있는
+                        곳에서는 window가 길수록 조금 낫다. cycle이 없는 좁은 구간에서는, 하나뿐인 비킬 자리를 지나쳐 예약하게 되는 길이보다
+                        window가 짧아야 한다. <code>pocket01_swap</code>에서는 그 한계가 2다.
+                    </p>
+                    <p>
+                        저자들의 실험 결과도 같다. 더 멀리 내다보면 PIBT의 livelock이 줄어들지만, 뚜렷한 우회로가 없는 benchmark 맵에서는
+                        PIBT의 비용이 더 낮았다.
+                    </p>
+                    <p>
+                        <em>구현하지 않은 부분.</em> iterative하게 쓸 때 논문은 agent가 goal에 도달하는 스텝까지만 예약한다. 그 시점에 새
+                        goal을 받기 때문이다. 이 저장소는 one-shot MAPF를 다루므로 논문의 Algorithm 1처럼 스텝{" "}
+                        <InlineMath math="\alpha"/>까지 goal에서의 대기를 예약한다.
+                    </p>
+                </>}
+            />
 
             <h2>Demo</h2>
             <T

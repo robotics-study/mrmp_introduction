@@ -19,7 +19,9 @@ const data: ISectionIntro[] = [
             {en: "The Problem", ko: "문제 정의"},
             {en: "Why It Is Hard", ko: "왜 어려운가"},
             {en: "Decoupled Methods, Coupled Methods, and CBS", ko: "Decoupled 방법, coupled 방법, CBS"},
+            {en: "Comparison on Small Instances", ko: "작은 instance에서의 비교"},
             {en: "Reading Order", ko: "읽는 순서"},
+            {en: "References", ko: "References"},
         ],
     },
     {
@@ -29,7 +31,9 @@ const data: ISectionIntro[] = [
             {en: "The Problem", ko: "문제 정의"},
             {en: "Why Sample", ko: "왜 sampling인가"},
             {en: "Degree of Coupling", ko: "Coupling 정도"},
+            {en: "Comparison of the Four Planners", ko: "네 planner 비교"},
             {en: "Reading Order", ko: "읽는 순서"},
+            {en: "References", ko: "References"},
         ],
     },
     // 세 번째 섹션 — 계획(plan)이라는 매개체 자체를 버린다. search 섹션의 우선순위
@@ -42,6 +46,7 @@ const data: ISectionIntro[] = [
             {en: "Why Not Plan Complete Paths", ko: "전체 경로를 미리 계획하지 않는 이유"},
             {en: "Priorities and Distances Instead of Paths", ko: "경로 대신 쓰는 우선순위와 거리"},
             {en: "Algorithms in This Section", ko: "이 섹션의 알고리즘"},
+            {en: "References", ko: "References"},
         ],
     },
     // 네 번째 섹션 — 속도 한계를 다룬다. MAPF-POST는 CBS의 계획을 TPG → STN으로 바꿔 가장
@@ -54,6 +59,7 @@ const data: ISectionIntro[] = [
             {en: "Why Post-Process", ko: "왜 후처리인가"},
             {en: "Input from the Search-Based Planner", ko: "Search 기반 planner에서 받는 입력"},
             {en: "The Two Algorithms", ko: "두 알고리즘"},
+            {en: "References", ko: "References"},
         ],
     },
 ]

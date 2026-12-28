@@ -279,6 +279,17 @@ TEST(PushAndRotate, SwapUndoesTheMovesThatClearedItsVertex) {
   }
 }
 
+TEST(PushAndRotate, OneSubgraphIsFinishedBeforeTheNextStarts) {
+  // Agent 0 parks at the right junction and leaves the left one a single empty vertex,
+  // so the right subgraph has to be finished first.
+  auto grid = test::make_grid({"#.##", "....", "##.#"});
+  const std::vector<core::AgentTask> tasks{
+      {{1, 3}, {1, 2}}, {{1, 0}, {0, 1}}, {{1, 1}, {1, 3}}, {{0, 1}, {1, 1}}};
+  core::MultiPlanResult r = search::PushAndRotate(config()).plan(grid, tasks, nullptr);
+  ASSERT_TRUE(r.success);
+  assert_single_moves(r.paths, tasks);
+}
+
 namespace {
 
 // Ground truth: BFS over every assignment reachable by single moves.

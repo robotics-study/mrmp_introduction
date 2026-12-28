@@ -1,5 +1,6 @@
 import {T, useTr} from "../../libs/i18n";
-import {InlineMath} from "../../components/math/Tex";
+import {BlockMath, InlineMath} from "../../components/math/Tex";
+import Terms from "../../components/math/Terms";
 
 // decentralized 섹션 소개 페이지 — 계획이라는 매개체 자체를 버린 자리에서 문제를 다시
 // 세운다. search 섹션이 우선순위를 어떻게 실행 중에 적용하는지(PIBT),
@@ -35,6 +36,18 @@ const DecentralizedPlanning = () => {
                         cell of the agent pushing it. The run ends when all agents are on their goals at the same time, and the
                         cells visited along the way are the resulting paths.
                     </p>
+                    <BlockMath math="\begin{gathered} \bigl(c_1^{t+1}, \dots, c_k^{t+1}\bigr) = F\bigl(c^{t}, p^{t}\bigr), \\[6pt] c_i^{t+1} \in N(c_i^{t}) \cup \{c_i^{t}\}, \quad c_i^{t+1} \ne c_j^{t+1}, \quad \neg\bigl(c_i^{t+1} = c_j^{t} \wedge c_j^{t+1} = c_i^{t}\bigr) \end{gathered}"/>
+                    <Terms items={[
+                        ["c_i^{t}", <>new term: cell of agent <InlineMath math="i"/> at step <InlineMath math="t"/>. <InlineMath math="c^{t}"/> collects the cells of all agents</>],
+                        ["p^{t}", <>new term: priorities of all agents at step <InlineMath math="t"/></>],
+                        ["F", <>new term: the decision rule. It is evaluated once per step</>],
+                        ["N(c)", <>new term: free cells adjacent to <InlineMath math="c"/></>],
+                        ["i \\ne j", <>every pair of agents. The two conditions exclude vertex conflicts and swaps</>],
+                    ]}/>
+                    <p>
+                        A valid choice always exists, because all agents may wait. The difficulty is progress: the rule must not
+                        only avoid collisions but also move the agents toward their goals.
+                    </p>
                     <p>
                         Such a rule cannot detect that an instance is unsolvable. If the step budget runs out, we only know that no
                         solution was found in time. The guarantee is weaker than completeness. If every pair of adjacent free cells
@@ -50,6 +63,18 @@ const DecentralizedPlanning = () => {
                         규칙은 두 가지 충돌을 막아야 한다. 두 agent가 같은 셀을 고르면 안 되므로 이미 선택된 셀은 후보에서 뺀다.
                         두 agent가 셀을 맞바꿔도 안 되므로, 비켜야 하는 agent는 자신을 미는 agent의 셀로 들어갈 수 없다. 모든
                         agent가 동시에 goal에 있으면 실행을 끝내고, 그동안 지나온 셀이 경로가 된다.
+                    </p>
+                    <BlockMath math="\begin{gathered} \bigl(c_1^{t+1}, \dots, c_k^{t+1}\bigr) = F\bigl(c^{t}, p^{t}\bigr), \\[6pt] c_i^{t+1} \in N(c_i^{t}) \cup \{c_i^{t}\}, \quad c_i^{t+1} \ne c_j^{t+1}, \quad \neg\bigl(c_i^{t+1} = c_j^{t} \wedge c_j^{t+1} = c_i^{t}\bigr) \end{gathered}"/>
+                    <Terms items={[
+                        ["c_i^{t}", <>새로 추가된 항. 스텝 <InlineMath math="t"/>에 agent <InlineMath math="i"/>가 있는 셀. <InlineMath math="c^{t}"/>는 모든 agent의 셀을 모은 것이다</>],
+                        ["p^{t}", <>새로 추가된 항. 스텝 <InlineMath math="t"/>에서 모든 agent의 우선순위</>],
+                        ["F", <>새로 추가된 항. 결정 규칙. 스텝마다 한 번 계산한다</>],
+                        ["N(c)", <>새로 추가된 항. <InlineMath math="c"/>에 인접한 free 셀의 집합</>],
+                        ["i \\ne j", <>모든 agent 쌍. 두 조건이 vertex conflict와 swap을 막는다</>],
+                    ]}/>
+                    <p>
+                        모두가 기다리면 되므로 조건을 만족하는 선택은 항상 있다. 어려운 것은 진전이다. 규칙은 충돌을 피하는 데 그치지 않고
+                        agent들을 goal 쪽으로 움직여야 한다.
                     </p>
                     <p>
                         이런 규칙으로는 풀 수 없는 instance를 가려낼 수 없다. step budget을 다 쓰면 그 안에 해를 찾지 못했다는 것만
@@ -68,7 +93,9 @@ const DecentralizedPlanning = () => {
                     reserved. When only the next step is decided, each agent compares just a few neighboring cells. The cost per
                     step stays low even with many agents, and the agents can react to changes during execution. This gives up
                     solution quality and completeness. Agents prefer cells closer to their own goals, and no one evaluates the
-                    total cost. Where there is no room to step aside, the run may stop making progress.
+                    total cost. Where there is no room to step aside, the run may stop making progress. For example, with 100
+                    agents the joint state has up to <InlineMath math="5^{100} \approx 7.9 \times 10^{69}"/> successors, whereas
+                    100 agents that decide one after another compare at most <InlineMath math="5 \cdot 100 = 500"/> cells.
                 </p>}
                 ko={<p>
                     전체 경로를 계획하는 데는 비용이 많이 든다. joint 공간 탐색은 상태가 최대{" "}
@@ -76,7 +103,9 @@ const DecentralizedPlanning = () => {
                     경로 전체를 계산해야 하고, 뒤의 agent는 이미 예약된 경로를 바꿀 수 없다. 다음 스텝만 정한다면 각 agent는 이웃 셀
                     몇 개만 비교하면 된다. agent가 많아도 스텝당 비용이 낮고, 실행 중의 변화에도 반응할 수 있다. 대신 해의 품질과
                     completeness를 포기한다. agent는 자기 goal에 가까운 셀을 우선할 뿐 전체 비용은 아무도 계산하지 않는다. 비킬 공간이
-                    없는 곳에서는 실행이 더 나아가지 못할 수 있다.
+                    없는 곳에서는 실행이 더 나아가지 못할 수 있다. agent가 100대일 때 joint 상태 하나의 successor는 최대{" "}
+                    <InlineMath math="5^{100} \approx 7.9 \times 10^{69}"/>개지만, 100대가 차례로 결정하면 비교하는 셀은 많아야{" "}
+                    <InlineMath math="5 \cdot 100 = 500"/>개다.
                 </p>}
             />
 
@@ -121,6 +150,69 @@ const DecentralizedPlanning = () => {
                     한계를 더한다.
                 </p>}
             />
+            <T
+                en={<>
+                    <p>
+                        The table compares them with two planners of the search section. The first two rows are the two-agent
+                        instances of the search introduction: the exchange of (0,0) and (0,2) on an open 2×3 grid, and the exchange of the
+                        ends of a three-cell corridor with one side cell in the middle. The third row is the exchange of the
+                        two upper corners on a ring of ten cells. The entries are the sum of arrival times and the makespan, from the Python
+                        planners of this repository.
+                    </p>
+                    <table>
+                        <thead><tr><th>Instance</th><th>Prioritized A*</th><th>CBS</th><th>PIBT</th><th>winPIBT, <InlineMath math="w=2"/></th><th>winPIBT, <InlineMath math="w=4"/></th></tr></thead>
+                        <tbody>
+                        <tr><td>open 2×3 grid</td><td>6 / 4</td><td>6 / 4</td><td>7 / 5</td><td>6 / 4</td><td>6 / 4</td></tr>
+                        <tr><td>corridor with one side cell</td><td>fails</td><td>7 / 4</td><td>fails</td><td>fails</td><td>fails</td></tr>
+                        <tr><td>ring of ten cells</td><td>10 / 7</td><td>10 / 7</td><td>fails</td><td>fails</td><td>10 / 7</td></tr>
+                        </tbody>
+                    </table>
+                    <p>
+                        The corridor is a tree, so the condition on cycles is violated and both methods deadlock. The ring satisfies it. PIBT
+                        still fails there, because the two agents reach their goals alternately and never together. This is the
+                        difference between reachability and completeness, and the PIBT page follows the run step by step.
+                    </p>
+                </>}
+                ko={<>
+                    <p>
+                        아래 표는 두 알고리즘을 search 섹션의 planner 둘과 비교한 것이다. 처음 두 행은 search 소개 페이지에 나온 agent 두
+                        대의 instance다. 하나는 빈 2×3 격자에서 (0,0)과 (0,2)를 맞바꾸고, 다른 하나는 가운데 옆에 셀 하나가 붙은 세
+                        셀짜리 통로의 양 끝을 맞바꾼다. 세 번째 행은 셀 10개짜리 고리에서 위쪽 두 모서리를 맞바꾸는 문제다. 값은 도착
+                        시각의 합과 makespan이고, 이 저장소의 Python planner로 얻었다.
+                    </p>
+                    <table>
+                        <thead><tr><th>Instance</th><th>Prioritized A*</th><th>CBS</th><th>PIBT</th><th>winPIBT, <InlineMath math="w=2"/></th><th>winPIBT, <InlineMath math="w=4"/></th></tr></thead>
+                        <tbody>
+                        <tr><td>빈 2×3 격자</td><td>6 / 4</td><td>6 / 4</td><td>7 / 5</td><td>6 / 4</td><td>6 / 4</td></tr>
+                        <tr><td>옆 셀이 하나 있는 통로</td><td>실패</td><td>7 / 4</td><td>실패</td><td>실패</td><td>실패</td></tr>
+                        <tr><td>셀 10개짜리 고리</td><td>10 / 7</td><td>10 / 7</td><td>실패</td><td>실패</td><td>10 / 7</td></tr>
+                        </tbody>
+                    </table>
+                    <p>
+                        통로는 트리이므로 cycle 조건이 깨지고 두 방법 모두 deadlock에 빠진다. 고리는 조건을 만족한다. 그런데도 PIBT는
+                        실패한다. 두 agent가 번갈아 goal에 도달할 뿐 동시에 도달하지 못하기 때문이다. reachability와 completeness의 차이가
+                        여기서 드러나며, PIBT 페이지에서 이 실행을 스텝별로 따라간다.
+                    </p>
+                </>}
+            />
+
+            <h2>References</h2>
+            <ol>
+                <li>
+                    K. Okumura, M. Machida, F. Défago, Y. Tamura,{" "}
+                    <a href="https://doi.org/10.1016/j.artint.2022.103752" target="_blank" rel="noopener noreferrer">
+                        <em>Priority Inheritance with Backtracking for Iterative Multi-agent Path Finding</em>
+                    </a>,
+                    Artificial Intelligence 310, 103752, 2022 (arXiv:1901.11282).
+                </li>
+                <li>
+                    K. Okumura, Y. Tamura, F. Défago,{" "}
+                    <a href="https://arxiv.org/abs/1905.10149" target="_blank" rel="noopener noreferrer">
+                        <em>winPIBT: Extended Prioritized Algorithm for Iterative Multi-agent Path Finding</em>
+                    </a>,
+                    IJCAI-20 MAPF workshop, 2020 (arXiv:1905.10149).
+                </li>
+            </ol>
         </>
     )
 }

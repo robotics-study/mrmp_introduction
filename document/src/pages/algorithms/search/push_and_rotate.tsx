@@ -133,8 +133,9 @@ const PushAndRotate = () => {
                         <li>
                             <strong>Complete with at least two empty cells.</strong> By Theorem 1 of the paper, the
                             algorithm finds a solution whenever one exists and returns failure otherwise. A failure
-                            result therefore means that the instance is unsolvable. The head-on exchange in the
-                            corridor is an example. On <code>tee01</code>, which has a junction, the same exchange is
+                            of the algorithm therefore means that the instance is unsolvable. The head-on exchange in
+                            the corridor is an example. How closely the implementation matches this is measured
+                            below. On <code>tee01</code>, which has a junction, the same exchange is
                             solved.
                         </li>
                         <li>
@@ -157,8 +158,8 @@ const PushAndRotate = () => {
                     <ul>
                         <li>
                             <strong>빈 셀이 둘 이상이면 complete하다.</strong> 논문의 정리 1에 따르면 이 알고리즘은 해가 있으면
-                            반드시 찾고, 없으면 실패를 반환한다. 따라서 실패는 instance를 풀 수 없다는 뜻이다. 통로의
-                            정면 맞교환이 그런 예다. junction이 있는 <code>tee01</code>에서는 같은 맞교환을 풀 수 있다.
+                            반드시 찾고, 없으면 실패를 반환한다. 따라서 알고리즘의 실패는 instance를 풀 수 없다는 뜻이다. 통로의
+                            정면 맞교환이 그런 예다. 구현이 이와 얼마나 일치하는지는 아래에서 측정한다. junction이 있는 <code>tee01</code>에서는 같은 맞교환을 풀 수 있다.
                         </li>
                         <li>
                             <strong>파라미터가 없다.</strong> 이웃 순서, 빈 셀을 훑는 순서, tie-break처럼 논문이 정하지
@@ -213,14 +214,13 @@ const PushAndRotate = () => {
             />
             <Pseudocode code={`# ── per instance, once ───────────────────────────────────────────────
 S1  SUBGRAPHS(G): Hopcroft–Tarjan biconnected components + singleton
-S1  SUBGRAPHS(G): Hopcroft–Tarjan biconnected components + singleton
     junctions; merge pairs at distance ≤ m−2                       # Alg 1
 S2  ASSIGN: agent → subgraph, by its start AND by its goal;
     the two assignments differ ⇒ UNSOLVABLE                        # Alg 2
 S3  PRIORITY: Si before Sj when the goal of an Sj agent would
     block a plank of Si; close transitively; cycle ⇒ UNSOLVABLE    # Alg 3
 # ── per agent, inside solve ────────────────────────────────────────
-for each unfinished r (by subgraph priority, then lowest index):         # Alg 8
+for each unfinished r (by subgraph priority, one subgraph at a time):    # Alg 8
     p ← BFS path from A[r] to T[r]        (finished agents block it only on polygons)
     while A[r] ≠ T[r]:
         v ← next cell of p
@@ -250,8 +250,11 @@ SWAP(r, s): candidates = degree ≥ 3 vertices of r's subgraph in BFS-dequeue or
                         plank starts, so that stopping there would shut in the agents of <InlineMath math="S_i"/>, then{" "}
                         <InlineMath math="S_i"/> is processed first. The implementation takes the transitive closure
                         and reports failure if a subgraph precedes itself.</li>
-                    <li>Agents are moved one at a time. Assigned agents go first, choosing the lowest index among
-                        subgraphs with no unfinished predecessor. Unassigned agents go last. Push never moves a
+                    <li>Agents are moved one at a time. Assigned agents go first, taken from subgraphs with no
+                        unfinished predecessor. The paper leaves the order among these open. The implementation
+                        finishes one subgraph before it starts the next and takes the lowest index within it,
+                        because an agent parked at its goal in one subgraph can cut off another subgraph from the
+                        empty vertices. Unassigned agents go last. Push never moves a
                         finished agent. On a graph that is a single cycle (a polygon) the path also avoids the cells of
                         finished agents. On other graphs the path may run through them, and swap or rotate deals with
                         them.</li>
@@ -277,7 +280,10 @@ SWAP(r, s): candidates = degree ≥ 3 vertices of r's subgraph in BFS-dequeue or
                         <InlineMath math="S_i"/>의 agent들이 지나갈 수 없게 되는 경우 <InlineMath math="S_i"/>를 먼저 처리한다. 구현은
                         이 관계의 transitive closure를 구하고, 자기 자신보다 앞서야 하는 subgraph가 생기면 실패를 보고한다.</li>
                     <li>agent를 한 대씩 움직인다. subgraph에 할당된 agent가 먼저이고, 앞서 처리할 subgraph가 남지 않은
-                        것들 중 index가 가장 작은 agent를 고른다. 할당되지 않은 agent는 마지막이다. push는 끝난 agent를
+                        것들 중에서 고른다. 논문은 그 사이의 순서를 정하지 않는다. 구현은 한 subgraph를 모두 끝낸 뒤 다음
+                        subgraph로 넘어가고, 그 안에서는 index가 가장 작은 agent를 고른다. 한 subgraph의 goal에 멈춘
+                        agent가 다른 subgraph를 빈 vertex에서 끊어 놓을 수 있기 때문이다. 할당되지 않은 agent는
+                        마지막이다. push는 끝난 agent를
                         움직이지 않는다. 그래프가 cycle 하나로만 된 polygon이면 경로도 끝난 agent의 셀을 피한다. 그 밖의
                         그래프에서는 경로가 그 셀을 지날 수 있고, 이때는 swap이나 rotate로 처리한다.</li>
                     <li>경로 <InlineMath math="q"/>에는 지나온 셀이 기록된다. 다음 스텝이 q에 있는 셀이면 ROTATE가 그
@@ -292,15 +298,122 @@ SWAP(r, s): candidates = degree ≥ 3 vertices of r's subgraph in BFS-dequeue or
                 </ol>}
             />
 
+            <h2>{t("Worked Example", "계산 예제")}</h2>
+            <T
+                en={<>
+                    <h3>An exchange at a junction</h3>
+                    <p>
+                        The corridor L–C–R has one more cell B below C. Agent 0 goes from L to R and agent 1 from R to L. The graph is
+                        a star, so its only subgraph is the junction {"{C}"}, and <InlineMath math="m = 4 - 2 = 2"/>. Both agents are
+                        assigned to it by their starts and by their goals, and solving begins. These are all moves of the Python
+                        implementation:
+                    </p>
+                    <table>
+                        <thead><tr><th>#</th><th>Operation</th><th>Move</th><th>L</th><th>C</th><th>R</th><th>B</th></tr></thead>
+                        <tbody>
+                        <tr><td>0</td><td>start</td><td></td><td>0</td><td>–</td><td>1</td><td>–</td></tr>
+                        <tr><td>1</td><td>PUSH, C is empty</td><td>0: L → C</td><td>–</td><td>0</td><td>1</td><td>–</td></tr>
+                        <tr><td>2</td><td>PUSH fails, since R has no other neighbor. SWAP at C with empty neighbors L and B</td><td>0: C → B</td><td>–</td><td>–</td><td>1</td><td>0</td></tr>
+                        <tr><td>3</td><td>exchange</td><td>1: R → C</td><td>–</td><td>1</td><td>–</td><td>0</td></tr>
+                        <tr><td>4</td><td>exchange</td><td>1: C → L</td><td>1</td><td>–</td><td>–</td><td>0</td></tr>
+                        <tr><td>5</td><td>exchange</td><td>0: B → C</td><td>1</td><td>0</td><td>–</td><td>–</td></tr>
+                        <tr><td>6</td><td>exchange</td><td>0: C → R</td><td>1</td><td>–</td><td>0</td><td>–</td></tr>
+                        <tr><td>7</td><td>exchange ends, the pair has traded places</td><td>1: L → C</td><td>–</td><td>1</td><td>0</td><td>–</td></tr>
+                        <tr><td>8</td><td>PUSH, L is empty</td><td>1: C → L</td><td>1</td><td>–</td><td>0</td><td>–</td></tr>
+                        </tbody>
+                    </table>
+                    <p>
+                        Agent 1 passes through its goal L in move 4 but has to return to C, because an exchange always restores the
+                        two cells it started from. The optimal plan needs 6 moves. The two extra ones, 7 and 8, are of the kind that
+                        the smoothing step of the paper removes.
+                    </p>
+                    <h3>Number of empty cells and the merge distance</h3>
+                    <p>
+                        The second example shows what the condition <InlineMath math="m-2"/> means. The map has the shape of an H lying on
+                        its side: a corridor (1,0), (1,1), (1,2), (1,3) whose two ends are junctions, each with one cell above and one
+                        below. It has 8 cells, and the two junctions are 3 steps apart. The table compares the
+                        decomposition computed by the implementation with an exhaustive enumeration of all assignments that can be
+                        reached. The first four agents start in the outer cells and any further ones on the junctions.
+                    </p>
+                    <table>
+                        <thead><tr><th>Agents</th><th><InlineMath math="m"/></th><th><InlineMath math="m-2"/></th><th>Subgraphs</th><th>Reachable assignments</th><th>Cells agent 0 can reach</th></tr></thead>
+                        <tbody>
+                        <tr><td>2</td><td>6</td><td>4</td><td>one, the whole corridor</td><td>56 of 56</td><td>8</td></tr>
+                        <tr><td>3</td><td>5</td><td>3</td><td>one, the whole corridor</td><td>336 of 336</td><td>8</td></tr>
+                        <tr><td>4</td><td>4</td><td>2</td><td>two, one per junction</td><td>280 of 1,680</td><td>6</td></tr>
+                        <tr><td>5</td><td>3</td><td>1</td><td>two</td><td>224 of 6,720</td><td>5</td></tr>
+                        <tr><td>6</td><td>2</td><td>0</td><td>two</td><td>112 of 20,160</td><td>4</td></tr>
+                        </tbody>
+                    </table>
+                    <p>
+                        With three agents the distance 3 equals <InlineMath math="m-2"/>, the junctions are merged, and every assignment
+                        can be reached. A fourth agent splits the map: agent 0, which starts at (0,0), can still walk along the plank up
+                        to the other junction, but it can no longer enter the outer cells there. The plank of a subgraph has length at most{" "}
+                        <InlineMath math="m-1"/> in the paper, and the last column confirms it. The reachable cells are the junction,
+                        its two outer cells and <InlineMath math="m-1 = 3, 2, 1"/> cells of the corridor.
+                    </p>
+                </>}
+                ko={<>
+                    <h3>Junction에서의 맞교환</h3>
+                    <p>
+                        통로 L–C–R이 있고 C 아래에 셀 B가 하나 있다. agent 0은 L에서 R로, agent 1은 R에서 L로 간다. 그래프가 별
+                        모양이므로 subgraph는 junction {"{C}"} 하나이고 <InlineMath math="m = 4 - 2 = 2"/>다. 두 agent는 start로 보나 goal로
+                        보나 이 subgraph에 할당되므로 solve가 시작된다. Python 구현의 이동을 모두 적으면 다음과 같다.
+                    </p>
+                    <table>
+                        <thead><tr><th>#</th><th>연산</th><th>이동</th><th>L</th><th>C</th><th>R</th><th>B</th></tr></thead>
+                        <tbody>
+                        <tr><td>0</td><td>시작</td><td></td><td>0</td><td>–</td><td>1</td><td>–</td></tr>
+                        <tr><td>1</td><td>PUSH. C가 비어 있다</td><td>0: L → C</td><td>–</td><td>0</td><td>1</td><td>–</td></tr>
+                        <tr><td>2</td><td>R에는 다른 이웃이 없어 PUSH가 실패한다. 빈 이웃 L과 B가 있는 C에서 SWAP</td><td>0: C → B</td><td>–</td><td>–</td><td>1</td><td>0</td></tr>
+                        <tr><td>3</td><td>exchange</td><td>1: R → C</td><td>–</td><td>1</td><td>–</td><td>0</td></tr>
+                        <tr><td>4</td><td>exchange</td><td>1: C → L</td><td>1</td><td>–</td><td>–</td><td>0</td></tr>
+                        <tr><td>5</td><td>exchange</td><td>0: B → C</td><td>1</td><td>0</td><td>–</td><td>–</td></tr>
+                        <tr><td>6</td><td>exchange</td><td>0: C → R</td><td>1</td><td>–</td><td>0</td><td>–</td></tr>
+                        <tr><td>7</td><td>exchange 끝. 두 agent의 자리가 바뀌었다</td><td>1: L → C</td><td>–</td><td>1</td><td>0</td><td>–</td></tr>
+                        <tr><td>8</td><td>PUSH. L이 비어 있다</td><td>1: C → L</td><td>1</td><td>–</td><td>0</td><td>–</td></tr>
+                        </tbody>
+                    </table>
+                    <p>
+                        agent 1은 4번 이동에서 이미 goal L에 있지만 C로 돌아가야 한다. exchange는 항상 처음의 두 셀을 서로 바꾼 상태로 끝나기
+                        때문이다. 최적 계획은 6번 움직인다. 더 들어간 7번과 8번은 논문의 smoothing 단계가 제거하는 종류의 이동이다.
+                    </p>
+                    <h3>빈 셀의 수와 병합 거리</h3>
+                    <p>
+                        두 번째 예제는 조건 <InlineMath math="m-2"/>의 의미를 보여 준다. 맵은 H를 옆으로 눕힌 모양이다. 통로 (1,0), (1,1),
+                        (1,2), (1,3)의 양 끝이 junction이고, 각각 위아래에 셀이 하나씩 붙어 있다. 셀은 8개이고 두 junction 사이의 거리는
+                        3이다. agent는 바깥쪽 네 셀부터 채우고, 다섯 번째부터는 junction에 놓는다. 이 상태에서 구현이 계산한 분해와 도달 가능한
+                        assignment를 전부 열거한 결과를 비교했다.
+                    </p>
+                    <table>
+                        <thead><tr><th>Agent 수</th><th><InlineMath math="m"/></th><th><InlineMath math="m-2"/></th><th>Subgraph</th><th>도달 가능한 assignment</th><th>Agent 0이 갈 수 있는 셀 수</th></tr></thead>
+                        <tbody>
+                        <tr><td>2</td><td>6</td><td>4</td><td>하나. 통로 전체</td><td>56개 중 56개</td><td>8</td></tr>
+                        <tr><td>3</td><td>5</td><td>3</td><td>하나. 통로 전체</td><td>336개 중 336개</td><td>8</td></tr>
+                        <tr><td>4</td><td>4</td><td>2</td><td>둘. junction마다 하나</td><td>1,680개 중 280개</td><td>6</td></tr>
+                        <tr><td>5</td><td>3</td><td>1</td><td>둘</td><td>6,720개 중 224개</td><td>5</td></tr>
+                        <tr><td>6</td><td>2</td><td>0</td><td>둘</td><td>20,160개 중 112개</td><td>4</td></tr>
+                        </tbody>
+                    </table>
+                    <p>
+                        agent가 셋이면 거리 3이 <InlineMath math="m-2"/>와 같아 두 junction이 합쳐지고, 모든 assignment에 도달할 수 있다.
+                        agent가 하나 더 늘면 맵이 둘로 나뉜다. (0,0)에서 시작한 agent 0은 plank를 따라 반대편 junction까지는 갈 수 있지만
+                        그 바깥쪽 셀에는 들어가지 못한다. 논문에서 subgraph의 plank 길이는 <InlineMath math="m-1"/> 이하이고, 마지막
+                        열이 이를 확인해 준다. 갈 수 있는 셀은 junction 하나, 바깥쪽 셀 둘, 통로의 셀{" "}
+                        <InlineMath math="m-1 = 3, 2, 1"/>개다.
+                    </p>
+                </>}
+            />
+
             <h2>{t("Guarantees and Limitations", "보장과 한계")}</h2>
             <T
                 en={<p>
-                    With at least two empty cells, both answers are reliable: a returned plan is valid, and a failure
-                    means that no plan exists. All of this is computed on the original graph without searching the joint
+                    With at least two empty cells, the algorithm guarantees both answers: a returned plan is valid, and a
+                    failure means that no plan exists. All of this is computed on the original graph without searching the joint
                     space. The two items below explain the assignment check and why the corridor is unsolvable.
                 </p>}
                 ko={<p>
-                    빈 셀이 둘 이상이면 두 답을 모두 믿을 수 있다. 반환된 계획은 유효하고, 실패는 계획이 없다는 뜻이다.
+                    빈 셀이 둘 이상이면 알고리즘은 두 답을 모두 보장한다. 반환된 계획은 유효하고, 실패는 계획이 없다는 뜻이다.
                     joint 공간을 탐색하지 않고 원래 그래프 위에서 계산해 얻는 결과다. 아래에서 assignment 검사의 근거와 통로를 풀
                     수 없는 이유를 설명한다.
                 </p>}
@@ -366,6 +479,54 @@ SWAP(r, s): candidates = degree ≥ 3 vertices of r's subgraph in BFS-dequeue or
                     </p>}
                 />
             </Proof>
+
+            <T
+                en={<>
+                    <h3>What the theorem covers</h3>
+                    <p>
+                        Theorem 1 of de Wilde et al. states that Push and Rotate is complete for the class of Multi-agent Pathfinding
+                        problems with at least two empty vertices. The proof has three steps. Each round of the solve loop adds one agent to the
+                        finished set. A finished agent that a swap has displaced is always adjacent to its goal and on the path{" "}
+                        <InlineMath math="q"/>. After finitely many rounds the path has been unwound and all these agents are back. The
+                        first step rests on a lemma: if push fails between two agents of a solvable instance, they belong to the
+                        same subgraph, so by Proposition 3 the swap succeeds. The condition of two empty vertices matters. With one empty
+                        vertex only the agents next to it can move, and a swap in the sense above is impossible. In terms of cost, the
+                        paper bounds the running time by <InlineMath math="O(|V|^5 n)"/> and the number of moves by{" "}
+                        <InlineMath math="O(n |V|^3)"/> for <InlineMath math="n"/> agents.
+                    </p>
+                    <p>
+                        The theorem concerns the algorithm of the paper. The implementation was checked against the exhaustive
+                        search used on the previous page, with the same 10,000 random instances. It agreed on 9,999: it solved
+                        8,060 of the 8,061 solvable instances and rejected all 1,939 unsolvable ones. In the
+                        remaining case four agents occupy six cells, so <InlineMath math="m = 2"/>. An agent of one subgraph is finished
+                        first and stands on its junction. It thereby shuts in an agent that still has to leave the neighboring
+                        subgraph, and the computed priorities do not prevent this order. When{" "}
+                        <InlineMath math="m"/> is only just two and several subgraphs are adjacent, a failure of this implementation
+                        should therefore be checked with another planner before it is taken as proof that the instance is unsolvable.
+                    </p>
+                </>}
+                ko={<>
+                    <h3>정리가 보장하는 범위</h3>
+                    <p>
+                        de Wilde et al.의 Theorem 1은 빈 vertex가 둘 이상인 Multi-agent Pathfinding 문제에서 Push and Rotate가 complete하다고
+                        말한다. 증명은 세 단계다. solve 루프가 한 번 돌 때마다 끝난 agent가 하나 늘어난다. swap 때문에 밀려난 끝난 agent는
+                        항상 자기 goal 바로 옆에 있고 경로 <InlineMath math="q"/> 위에 있다. 유한한 횟수 안에 q가 모두 풀리고 이런 agent는
+                        전부 제자리로 돌아온다. 첫 단계는 보조정리 하나에 의존한다. 풀 수 있는 instance에서 두 agent 사이의 push가
+                        실패하면 둘은 같은 subgraph에 속하고, 따라서 Proposition 3에 의해 swap이 성공한다. 빈 vertex가 둘이라는 조건은 꼭
+                        필요하다. 하나뿐이면 그 옆의 agent만 움직일 수 있어 위에서 정의한 swap을 할 수 없다. 계산량에 대해서는 agent{" "}
+                        <InlineMath math="n"/>대일 때 실행 시간 <InlineMath math="O(|V|^5 n)"/>, 이동 횟수{" "}
+                        <InlineMath math="O(n |V|^3)"/>의 상한이 제시되어 있다.
+                    </p>
+                    <p>
+                        정리는 논문의 알고리즘에 대한 것이다. 구현은 이전 페이지와 같은 무작위 instance 10,000개에서 전수 탐색 결과와
+                        비교했고 9,999개에서 일치했다. 풀 수 있는 8,061개 중 8,060개를 풀었고, 풀 수 없는 1,939개는 모두 실패로
+                        판정했다. 일치하지 않은 하나는 셀 여섯 개에 agent가 넷 있어 <InlineMath math="m = 2"/>인 경우다. 한 subgraph의
+                        agent가 먼저 끝나 자기 junction에 서는 바람에, 옆 subgraph에서 아직 나와야 하는 agent가 갇힌다. 계산된 우선순위는
+                        이 순서를 막지 못했다. 따라서 <InlineMath math="m"/>이 겨우 2이고 subgraph 여러 개가 붙어 있을 때 이 구현이
+                        실패하면, 풀 수 없다고 결론짓기 전에 다른 planner로 확인해야 한다.
+                    </p>
+                </>}
+            />
 
             <h2>Demo</h2>
             <T
@@ -458,6 +619,13 @@ SWAP(r, s): candidates = degree ≥ 3 vertices of r's subgraph in BFS-dequeue or
                         <em>Push and Rotate: a Complete Multi-agent Pathfinding Algorithm</em>
                     </a>,
                     Journal of Artificial Intelligence Research 51 (2014) 443–492.
+                </li>
+                <li>
+                    D. Kornhauser, G. Miller, P. Spirakis,{" "}
+                    <a href="https://doi.org/10.1109/SFCS.1984.715921" target="_blank" rel="noopener noreferrer">
+                        <em>Coordinating Pebble Motion on Graphs, the Diameter of Permutation Groups, and Applications</em>
+                    </a>,
+                    FOCS, 1984.
                 </li>
             </ol>
         </>

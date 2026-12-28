@@ -239,6 +239,10 @@ def test_trace_events_and_metrics() -> None:
      [(2, 4), (1, 2), (0, 0), (1, 1)], [(1, 1), (2, 3), (1, 2), (2, 4)]),
     (["..#..", ".....", "..#.."],
      [(1, 4), (2, 3), (0, 1), (1, 0)], [(0, 0), (1, 0), (0, 4), (1, 3)]),
+    # Two junctions in separate subgraphs. Agent 0 parks at the right junction and leaves the
+    # left one a single empty vertex, so the right subgraph has to be finished first.
+    (["#.##", "....", "##.#"],
+     [(1, 3), (1, 0), (1, 1), (0, 1)], [(1, 2), (0, 1), (1, 3), (1, 1)]),
     # A 2x2 ring has no junction, but rotating along it is enough here.
     (["..", ".."], [(1, 1), (0, 0)], [(1, 0), (1, 1)]),
 ])
