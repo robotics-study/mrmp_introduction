@@ -6,11 +6,12 @@ import Header from "./components/Header";
 import Sidebar from "./components/Sidebar";
 import Toc from "./components/Toc";
 import Footer from "./components/Footer";
+import Settled from "./components/Settled";
 import Home from "./pages/home/Home";
 import AlgorithmContents from "./components/AlgorithmContents";
 import SectionContents from "./components/SectionContents";
-import {BASE_PATH} from "./libs/url";
-import {useNavigate, useLocation, BrowserRouter, Routes, Route} from "react-router-dom";
+import {BASE_PATH, splitLang, withLang} from "./libs/url";
+import {useNavigate, useLocation, BrowserRouter} from "react-router-dom";
 import {useAlgoNav} from "./libs/nav";
 import cn from "./libs/cn";
 import {LangProvider, useLang} from "./libs/i18n";
@@ -23,13 +24,11 @@ const PageSelector = () => {
     const [menuOpen, setMenuOpen] = useState(false)
     const closeMenu = useCallback(() => setMenuOpen(false), [])
 
-    // 섹션 키가 mapf → search로 바뀌었다. 예전 링크(/section/mapf)는 언어 쿼리를
-    // 유지한 채 새 경로로 정리한다.
+    // 섹션 키가 mapf → search로 바뀌었다. 예전 링크(/section/mapf)는 언어를 유지한 채 새 경로로 정리한다.
     useEffect(() => {
-        if (location.pathname === "/section/mapf") {
-            navigate({pathname: "/section/search", search: location.search}, {replace: true})
-        }
-    }, [location.pathname, location.search, navigate])
+        const {lang: asked, path} = splitLang(location.pathname)
+        if (/^\/section\/mapf\/?$/.test(path)) navigate(withLang(asked, "/section/search/"), {replace: true})
+    }, [location.pathname, navigate])
 
     // 집필되지 않은 slug(planned 항목 클릭 등)은 intro도 없어 그대로 홈이 렌더된다.
     const currentAlgo = useMemo(
@@ -66,30 +65,26 @@ const PageSelector = () => {
                             {currentIntro
                                 ? <SectionContents intro={currentIntro}/>
                                 : <AlgorithmContents {...currentAlgo!}/>}
+                            <Settled/>
                         </Suspense>
                         <Toc pageKey={currentIntro ? `section:${currentIntro.key}` : currentAlgo!.slug}/>
                     </div>
                     <div className={cn("backdrop", menuOpen && "open")} onClick={closeMenu}/>
                 </>
             ) : (
-                <Home/>
+                <>
+                    <Home/>
+                    <Settled/>
+                </>
             )}
             <Footer/>
         </>
     )
 }
 
-const App = () => {
-    return <BrowserRouter basename={BASE_PATH || "/"}>
-        <LangProvider>
-            <Routes>
-                <Route path={"/"} element={<PageSelector/>}/>
-                <Route path={"/algo/:slug"} element={<PageSelector/>}/>
-                <Route path={"/section/:key"} element={<PageSelector/>}/>
-                <Route path={"*"} element={<PageSelector/>}/>
-            </Routes>
-        </LangProvider>
-    </BrowserRouter>
-}
+// 정적 HTML을 만들 때는 StaticRouter가 감싼다.
+export const Site = () => <LangProvider><PageSelector/></LangProvider>
+
+const App = () => <BrowserRouter basename={BASE_PATH || "/"}><Site/></BrowserRouter>
 
 export default App
