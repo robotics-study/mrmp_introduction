@@ -17,7 +17,7 @@ const Chevron = () => (
 // 좌측 알고리즘 네비게이션 — 대분류 disclosure 안에 학습 순서대로 알고리즘을 묶는다.
 // 미집필 항목은 섹션별로 "+ n more soon"으로 접어, 집필된 페이지 위주로 보여 준다.
 const Sidebar = ({open: mobileOpen, onNavigate}: { open?: boolean; onNavigate?: () => void }) => {
-    const {current, currentSection: introSection, go, goSection} = useAlgoNav()
+    const {current, currentSection: introSection, toPage, toSection} = useAlgoNav()
     const {lang} = useLang()
     const t = useTr()
 
@@ -51,18 +51,10 @@ const Sidebar = ({open: mobileOpen, onNavigate}: { open?: boolean; onNavigate?: 
         return next
     })
 
-    const open = (slug: string) => {
-        go(slug)
-        onNavigate?.()
-    }
-
     return (
         <aside className={cn("sidebar", mobileOpen && "open")}>
             <h4>{t("Overview", "개요")}</h4>
-            <a className={cn(!current && !introSection && "active")} onClick={() => {
-                go(null)
-                onNavigate?.()
-            }}>{t("Home", "홈")}</a>
+            <a className={cn(!current && !introSection && "active")} {...toPage(null, onNavigate)}>{t("Home", "홈")}</a>
 
             {SECTIONS.map((sec) => {
                 const items = algorithms.filter((a) => a.section === sec.key)
@@ -81,10 +73,7 @@ const Sidebar = ({open: mobileOpen, onNavigate}: { open?: boolean; onNavigate?: 
                         <div className="sb-body">
                             <div>
                                 <a className={cn(introSection === sec.key && "active")}
-                                   onClick={() => {
-                                       goSection(sec.key)
-                                       onNavigate?.()
-                                   }}>
+                                   {...toSection(sec.key, onNavigate)}>
                                     Introduction
                                 </a>
                                 {/* 펼침 상태에서는 레지스트리(학습) 순서를 유지한 채 미집필을 dim으로 끼워 넣는다 */}
@@ -92,7 +81,7 @@ const Sidebar = ({open: mobileOpen, onNavigate}: { open?: boolean; onNavigate?: 
                                     ? (
                                         <a key={a.slug}
                                            className={cn(current === a.slug && "active")}
-                                           onClick={() => open(a.slug)}>
+                                           {...toPage(a.slug, onNavigate)}>
                                             {pick(lang, a.title)}
                                         </a>
                                     ) : (
